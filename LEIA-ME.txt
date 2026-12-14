@@ -1,0 +1,13 @@
+PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v3)
+============================================
+
+Como usar:
+1. Extraia o conteúdo deste arquivo ZIP em uma pasta no seu computador.
+2. Abra o arquivo 'index.html' diretamente no navegador (Chrome, Edge, Firefox ou Safari).
+
+Novidades incluídas na v3:
+- Horizonte de Planejamento (Etapa 1): Escolha entre Planejamento Anual Completo (2027) ou Planejamento por Período Específico (Trimestre, Semestre ou intervalo personalizado de domingos).
+- Troca de Data na Tela de Convenção (Etapa 2):
+  * Em "Episódios e Eventos Internos da PIBJI", cada evento possui um seletor de data para transferir o evento para qualquer outro domingo do ano.
+  * Em "Temas Próprios do Professor", o professor pode escolher uma data exata de domingo (e trocar essa data a qualquer momento) ou alocar por trimestre.
+- Transição Lateral entre Telas: Ao avançar nas etapas, a nova tela desliza suavemente da direita para a esquerda.

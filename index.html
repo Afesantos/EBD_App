@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejador Curricular EBD 2027 • PIBJI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">PIBJI</div>
+        <div>
+          <h1>Planejador Curricular EBD 2027</h1>
+          <p class="subtitle">Primeira Igreja Batista no Jardim Icaraí • Estudo Bíblico & Formação Devocional</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="btnOpenTeachersModal">
+          <span class="icon">👥</span> Professores Salvos (<span id="savedCount">0</span>)
+        </button>
+        <button type="button" class="btn btn-outline" id="btnOpenCalendarModal">
+          <span class="icon">📅</span> Calendário PIBJI 2027 (<span id="activeSundaysBadge">52</span> Aulas)
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / KPI Banner -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Aulas no Escopo Escolhido</span>
+        <strong class="kpi-value"><span id="kpiConfirmedCount">52</span> Domingos</strong>
+        <span class="kpi-sub" id="kpiConfirmedSub">Planejamento Anual (52 domingos)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Episódios Internos PIBJI</span>
+        <strong class="kpi-value accent-green"><span id="kpiPibjiCount">8</span> Eventos</strong>
+        <span class="kpi-sub">Com troca de data e inclusão livre na Convenção</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Domingos Próximos a Feriados</span>
+        <strong class="kpi-value accent-amber"><span id="kpiHolidayCount">10</span> Datas</strong>
+        <span class="kpi-sub">Confirmar aula ou recesso na Convenção</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Temas Extras do Professor</span>
+        <strong class="kpi-value accent-blue"><span id="kpiCustomTopicsCount">0</span> Inserido(s)</strong>
+        <span class="kpi-sub">Com data ou trimestre definidos</span>
+      </div>
+    </section>
+
+    <!-- Main Navigation Stepper (5 Etapas incluindo Convenção) -->
+    <nav class="stepper" aria-label="Etapas do planejamento">
+      <button class="step-pill active" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-text">Perfil & Escopo</span>
+      </button>
+      <div class="step-line"></div>
+      <button class="step-pill" data-step="2">
+        <span class="step-num">2</span>
+        <span class="step-text">Convenção & Calendário PIBJI</span>
+      </button>
+      <div class="step-line"></div>
+      <button class="step-pill" data-step="3">
+        <span class="step-num">3</span>
+        <span class="step-text">Estratégia Teórica & Devocional</span>
+      </button>
+      <div class="step-line"></div>
+      <button class="step-pill" data-step="4">
+        <span class="step-num">4</span>
+        <span class="step-text">Temas & Lacunas Bíblicas</span>
+      </button>
+      <div class="step-line"></div>
+      <button class="step-pill" data-step="5">
+        <span class="step-num">5</span>
+        <span class="step-text">Revisar & Gerar Grade 2027</span>
+      </button>
+    </nav>
+
+    <!-- Main Workspace (Viewport com transição lateral) -->
+    <main class="workspace">
+      <!-- STEP 1: Perguntas Iniciais, Escopo (Anual ou por Período) & Identificação -->
+      <section class="step-panel active" id="step-1">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 1 de 5</span>
+            <h2>Identificação da Classe e Horizonte do Planejamento</h2>
+            <p>Defina quem está planejando e escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período específico</strong>.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" id="btnLoadSample">
+            ✨ Preencher Exemplo (Apocalipse Cap. 8)
+          </button>
+        </div>
+
+        <div class="form-grid two-cols">
+          <div class="field-card">
+            <label for="teacherName">Nome do(a) Professor(a) *</label>
+            <input type="text" id="teacherName" placeholder="Ex.: Prof. Agnaldo Fernandes" />
+          </div>
+          <div class="field-card">
+            <label for="className">Nome / Faixa Etária da Classe *</label>
+            <select id="className">
+              <option value="Classe de Adultos em Geral">Classe de Adultos em Geral</option>
+              <option value="Ministério 50+">Ministério 50+</option>
+              <option value="Jovens e Universitários">Jovens e Universitários</option>
+              <option value="Casais e Famílias">Casais e Famílias</option>
+              <option value="Novos Convertidos / Discipulado">Novos Convertidos / Discipulado</option>
+              <option value="Toda a EBD (Unificada)">Toda a EBD (Unificada)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Escolha entre Planejamento Anual ou por Período -->
+        <div class="question-block">
+          <h3>1. Qual o horizonte deste planejamento? (Anual ou por Período)</h3>
+          <div class="option-cards two-options" data-radio-group="planScope">
+            <label class="option-card selected">
+              <input type="radio" name="planScope" value="anual" checked />
+              <div class="option-title">📅 Planejamento Anual Completo (Janeiro a Dezembro de 2027)</div>
+              <div class="option-desc">Organiza todos os 4 trimestres (52 domingos) de uma só vez, integrando feriados e eventos da PIBJI no ano todo.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="planScope" value="periodo" />
+              <div class="option-title">🗓️ Planejamento por Período Específico (1 Trimestre, 1 Semestre ou Intervalo)</div>
+              <div class="option-desc">Ideal para professores que assumem uma classe por um ciclo determinado (ex.: apenas o 1º Trimestre ou 1º Semestre).</div>
+            </label>
+          </div>
+
+          <!-- Seletor condicional quando "Por Período" está marcado -->
+          <div class="period-selector-box" id="periodSelectorBox" style="display:none;">
+            <div class="form-grid three-cols">
+              <div class="field-card">
+                <label for="periodPreset">Atalho de Período</label>
+                <select id="periodPreset">
+                  <option value="q1">1º Trimestre 2027 (Jan – Mar)</option>
+                  <option value="q2">2º Trimestre 2027 (Abr – Jun)</option>
+                  <option value="q3">3º Trimestre 2027 (Jul – Set)</option>
+                  <option value="q4">4º Trimestre 2027 (Out – Dez)</option>
+                  <option value="s1">1º Semestre 2027 (Jan – Jun)</option>
+                  <option value="s2">2º Semestre 2027 (Jul – Dez)</option>
+                  <option value="custom">Intervalo Personalizado de Domingos</option>
+                </select>
+              </div>
+              <div class="field-card">
+                <label for="periodStartSunday">Domingo Inicial</label>
+                <select id="periodStartSunday"></select>
+              </div>
+              <div class="field-card">
+                <label for="periodEndSunday">Domingo Final</label>
+                <select id="periodEndSunday"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>2. Como você prefere organizar os blocos temáticos?</h3>
+          <div class="option-cards" data-radio-group="calendarDivision">
+            <label class="option-card selected">
+              <input type="radio" name="calendarDivision" value="trimestral" checked />
+              <div class="option-title">Por Trimestres (Ciclos de 3 meses)</div>
+              <div class="option-desc">Padrão EBD: permite fechar um tema a cada trimestre e alinhar com eventos da PIBJI.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="calendarDivision" value="semestral" />
+              <div class="option-title">Por Semestres (Ciclos de 6 meses)</div>
+              <div class="option-desc">Ideal para estudos expositivos mais longos e aprofundamento contínuo.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="calendarDivision" value="por_livro" />
+              <div class="option-title">Por Livros Bíblicos (Duração Livre)</div>
+              <div class="option-desc">Avança conforme o tamanho de cada livro, sem cortar capítulos por data.</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>3. Qual o nível de profundidade desejado para as aulas?</h3>
+          <div class="option-cards" data-radio-group="depthLevel">
+            <label class="option-card">
+              <input type="radio" name="depthLevel" value="expositivo" />
+              <div class="option-title">Expositivo e Aprofundado</div>
+              <div class="option-desc">Contexto histórico, geografia bíblica, termos originais e análise versículo a versículo.</div>
+            </label>
+            <label class="option-card selected">
+              <input type="radio" name="depthLevel" value="equilibrado" checked />
+              <div class="option-title">Equilibrado (Base Sólida + Prática)</div>
+              <div class="option-desc">Combina fidelidade ao texto bíblico com aplicação clara para o dia a dia.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="depthLevel" value="panoramico" />
+              <div class="option-title">Panorâmico e Dinâmico</div>
+              <div class="option-desc">Visão geral dos grandes blocos bíblicos, ideal para conectar toda a história da redenção.</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>4. Continuidade de 2026: A turma está no meio de algum estudo?</h3>
+          <div class="form-grid two-cols">
+            <div class="field-card">
+              <label for="continuingBook">Livro ou Série em Andamento (Opcional)</label>
+              <input type="text" id="continuingBook" placeholder="Ex.: Apocalipse (estamos no capítulo 8)" />
+              <small class="hint">Se preenchido, o início do planejamento será reservado para concluir este estudo.</small>
+            </div>
+            <div class="field-card">
+              <label for="continuingLessons">Meta de aulas para concluir</label>
+              <select id="continuingLessons">
+                <option value="13">Todo o 1º Trimestre (Jan a Mar)</option>
+                <option value="6">Metade do 1º Trimestre</option>
+                <option value="0">Nenhum — começar tema novo logo na 1ª aula</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <span></span>
+          <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+            Próximo: Convenção & Calendário PIBJI →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Tela de Convenção, Revisão do Calendário PIBJI, Troca de Datas, Feriados e Temas Extras -->
+      <section class="step-panel" id="step-2">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 2 de 5 • Tela de Convenção</span>
+            <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
+            <p>Revise o calendário, <strong>troque a data</strong> ou inclua episódios internos da igreja, confirme se haverá aula em domingos próximos a feriados e insira temas próprios com data ou trimestre definido.</p>
+          </div>
+          <div class="convention-counter-pill">
+            <span>Aulas Confirmadas no Escopo:</span>
+            <strong id="convActiveLessonsCount">52 domingos</strong>
+          </div>
+        </div>
+
+        <div class="convention-grid">
+          <!-- Bloco A: Confirmação de Aulas em Domingos com Feriado Próximo -->
+          <div class="conv-card">
+            <div class="conv-card-header">
+              <div>
+                <h3>1. Domingos Próximos a Feriados (Confirmar Aula)</h3>
+                <p>Informe se haverá aula normal da EBD ou recesso em cada domingo próximo a feriado dentro do período escolhido.</p>
+              </div>
+            </div>
+            <div class="holiday-confirm-list" id="holidayConfirmList"></div>
+          </div>
+
+          <!-- Bloco B: Revisão, Troca de Data e Inclusão de Episódios / Eventos Internos da PIBJI -->
+          <div class="conv-card">
+            <div class="conv-card-header">
+              <div>
+                <h3>2. Episódios e Eventos Internos da PIBJI (Trocar Data / Incluir)</h3>
+                <p>Altere o domingo de qualquer evento projetado, edite o nome ou adicione um novo episódio no ano.</p>
+              </div>
+            </div>
+
+            <form id="addEpisodeForm" class="inline-add-box">
+              <div class="inline-row">
+                <select id="newEpisodeSunday" required></select>
+                <input type="text" id="newEpisodeTitle" placeholder="Ex.: Conferência Missionária / Batismo / Santa Ceia" required />
+              </div>
+              <div class="inline-row" style="margin-top:8px;">
+                <select id="newEpisodeHasClass">
+                  <option value="yes">Haverá aula EBD neste domingo</option>
+                  <option value="no">Sem aula EBD (Evento ocupa o horário)</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-success">+ Incluir Episódio</button>
+              </div>
+            </form>
+
+            <div class="pibji-events-list" id="pibjiEventsList"></div>
+          </div>
+        </div>
+
+        <!-- Bloco C: Acrescentar Temas Específicos do Professor na Grade (Com Data ou Trimestre) -->
+        <div class="conv-card full-width" style="margin-top: 20px;">
+          <div class="conv-card-header">
+            <div>
+              <h3>3. Temas Próprios que o Professor Pretende Inserir (Com Escolha de Data)</h3>
+              <p>Acrescente temas específicos e escolha uma <strong>data exata de domingo</strong> (que também pode ser trocada depois) ou o trimestre desejado.</p>
+            </div>
+          </div>
+
+          <form id="addCustomTopicForm" class="custom-topic-form">
+            <input type="text" id="customTopicTitle" placeholder="Título do tema (Ex.: Mordomia do Tempo e Prioridades Cristãs)" required />
+            <input type="text" id="customTopicRef" placeholder="Texto Bíblico (Ex.: Ef 5:15-17; Sl 90)" required />
+            <select id="customTopicTargetDate" title="Escolha a data ou trimestre">
+              <!-- Preenchido dinamicamente com domingos + trimestres -->
+            </select>
+            <button type="submit" class="btn btn-primary">+ Inserir Tema</button>
+          </form>
+
+          <div class="custom-topics-chips" id="customTopicsList"></div>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Voltar</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+            Próximo: Estratégia Teórica & Devocional →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Estratégia Teórica & Devocional -->
+      <section class="step-panel" id="step-3">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 3 de 5</span>
+            <h2>Estratégia Pedagógica: Teoria + Vida Devocional</h2>
+            <p>Uma EBD transformadora não apenas informa a mente, mas forma hábitos espirituais. Defina como sua classe vai unir estudo bíblico e vivência.</p>
+          </div>
+        </div>
+
+        <div class="strategy-balance-card">
+          <div class="balance-header">
+            <h3>Proporção da Aula Dominical (50 minutos)</h3>
+            <span class="badge-pill" id="balanceBadge">60% Teoria Bíblica • 40% Prática Devocional</span>
+          </div>
+          <input type="range" id="theoryDevotionalSlider" min="30" max="80" step="5" value="60" />
+          <div class="balance-labels">
+            <span>📖 Exposição & Contexto Histórico (<strong id="theoryPct">60%</strong> / <strong id="theoryMin">30 min</strong>)</span>
+            <span>🙏 Devocional, Oração & Aplicação (<strong id="devPct">40%</strong> / <strong id="devMin">20 min</strong>)</span>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>Selecione as práticas devocionais que serão integradas às aulas:</h3>
+          <div class="chip-grid" id="devotionalPractices">
+            <label class="chip-card selected">
+              <input type="checkbox" value="Leitura Bíblica Guiada na Semana" checked />
+              <span class="chip-title">📅 Plano de Leitura Semanal</span>
+              <span class="chip-sub">Capítulos preparatórios enviados antes do domingo.</span>
+            </label>
+            <label class="chip-card selected">
+              <input type="checkbox" value="Pergunta Reflexiva no WhatsApp (Ensino Híbrido)" checked />
+              <span class="chip-title">💬 Pergunta no WhatsApp (Quarta-feira)</span>
+              <span class="chip-sub">Engaja a turma durante a semana com uma reflexão prática.</span>
+            </label>
+            <label class="chip-card selected">
+              <input type="checkbox" value="Oração Intercessória em Duplas ou Grupos" checked />
+              <span class="chip-title">🙏 Oração em Pequenos Grupos</span>
+              <span class="chip-sub">10 min finais orando pelos pedidos da própria classe.</span>
+            </label>
+            <label class="chip-card">
+              <input type="checkbox" value="Diário de Virtudes e Compromissos Práticos" />
+              <span class="chip-title">✍️ Desafio Prático da Semana</span>
+              <span class="chip-sub">Uma ação concreta de serviço, perdão ou testemunho por aula.</span>
+            </label>
+            <label class="chip-card">
+              <input type="checkbox" value="Memorização de Versículos-Chave" />
+              <span class="chip-title">🧠 Memorização de Textos-Chave</span>
+              <span class="chip-sub">1 versículo central por mês para guardar no coração.</span>
+            </label>
+            <label class="chip-card">
+              <input type="checkbox" value="Acompanhamento de Faltosos e Visitantes" />
+              <span class="chip-title">🤝 Cuidado Pastoral e Visitação</span>
+              <span class="chip-sub">Escala simples da classe para acolher quem faltou.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>Qual o foco principal dos temas?</h3>
+          <div class="chip-grid" id="curriculumFocus">
+            <label class="chip-card selected">
+              <input type="checkbox" value="Panorama Bíblico e Contexto Histórico" checked />
+              <span class="chip-title">🗺️ Panorama & Contexto Histórico</span>
+              <span class="chip-sub">Conectar AT e NT como uma única história redentora.</span>
+            </label>
+            <label class="chip-card selected">
+              <input type="checkbox" value="Temas Práticos da Vida Cristã" checked />
+              <span class="chip-title">🏠 Vida Cristã no Cotidiano</span>
+              <span class="chip-sub">Família, finanças, trabalho, emoções e comunicação.</span>
+            </label>
+            <label class="chip-card">
+              <input type="checkbox" value="Doutrinas e Identidade Batista" />
+              <span class="chip-title">⚓ Doutrinas & Identidade Batista</span>
+              <span class="chip-sub">Fundamentos da fé, ordenanças e princípios batistas.</span>
+            </label>
+            <label class="chip-card">
+              <input type="checkbox" value="Missões e Evangelismo Relacional" />
+              <span class="chip-title">🌍 Missões & Evangelismo</span>
+              <span class="chip-sub">O papel da PIBJI na evangelização local e mundial.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Voltar para Convenção</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(4)">
+            Próximo: Diagnóstico de Temas & Lacunas →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Radar de Temas Esquecidos & Seleção de Blocos -->
+      <section class="step-panel" id="step-4">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 4 de 5</span>
+            <h2>Radar de Temas Esquecidos & Escolha dos Blocos</h2>
+            <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar e configure os eixos dos trimestres ativos no seu planejamento.</p>
+          </div>
+        </div>
+
+        <div class="radar-banner">
+          <div class="radar-icon">💡</div>
+          <div>
+            <strong>Dica de Curadoria Pedagógica:</strong> Ao marcar temas pouco explorados abaixo, o gerador incluirá automaticamente lições dedicadas a eles nos trimestres ativos, somando-se aos temas próprios que você inseriu na Convenção.
+          </div>
+        </div>
+
+        <div class="gaps-grid" id="forgottenTopicsGrid"></div>
+
+        <div class="question-block">
+          <h3>Configure os Eixos Temáticos por Trimestre</h3>
+          <div class="quarters-config-grid">
+            <div class="q-config-card" id="qConfigCard-0">
+              <div class="q-badge">1º Trimestre • Jan–Mar (<span id="q0LessonCount">13</span> aulas)</div>
+              <label for="q1Theme">Eixo do 1º Trimestre</label>
+              <select id="q1Theme">
+                <option value="apocalipse_fim">Conclusão de Apocalipse (Caps. 8 a 22)</option>
+                <option value="genesis_criacao">Gênesis: Criação, Queda e Patriarcas</option>
+                <option value="evangelhos_jesus">Vida e Ensinos de Jesus nos Evangelhos</option>
+                <option value="fundamentos_fe">Fundamentos da Fé e Vida Devocional</option>
+              </select>
+            </div>
+            <div class="q-config-card" id="qConfigCard-1">
+              <div class="q-badge">2º Trimestre • Abr–Jun (<span id="q1LessonCount">13</span> aulas)</div>
+              <label for="q2Theme">Eixo do 2º Trimestre</label>
+              <select id="q2Theme">
+                <option value="panorama_at">Panorama do Antigo Testamento: Aliança e Reino</option>
+                <option value="profetas_menores">Profetas Menores e Justiça Social</option>
+                <option value="sabedoria_salmos">Livros Poéticos: Sabedoria para Dias Difíceis</option>
+                <option value="familia_aliança">Família Cristã e Aliança (Foco Dia das Mães)</option>
+              </select>
+            </div>
+            <div class="q-config-card" id="qConfigCard-2">
+              <div class="q-badge">3º Trimestre • Jul–Set (<span id="q2LessonCount">13</span> aulas)</div>
+              <label for="q3Theme">Eixo do 3º Trimestre</label>
+              <select id="q3Theme">
+                <option value="nt_atos_missao">De Malaquias a Atos: Jesus, a Igreja e a Missão</option>
+                <option value="cartas_paulo">Cartas de Paulo no Contexto Histórico</option>
+                <option value="sermao_monte">O Sermão do Monte: A Ética do Reino</option>
+                <option value="igreja_comunidade">Igreja Viva e Comunhão (Foco 46 Anos PIBJI)</option>
+              </select>
+            </div>
+            <div class="q-config-card" id="qConfigCard-3">
+              <div class="q-badge">4º Trimestre • Out–Dez (<span id="q3LessonCount">13</span> aulas)</div>
+              <label for="q4Theme">Eixo do 4º Trimestre</label>
+              <select id="q4Theme">
+                <option value="vida_crista_pratica">Fé que Funciona: Vida Cristã na Prática</option>
+                <option value="cartas_gerais">Hebreus a Judas: Perseverança na Fé</option>
+                <option value="mordomia_etica">Mordomia Cristã, Finanças e Ética no Trabalho</option>
+                <option value="saude_emocional">Saúde Emocional, Luto e Esperança à Luz da Bíblia</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-card">
+          <label for="teacherNotes">Observações Específicas ou Pedidos da Classe</label>
+          <textarea id="teacherNotes" rows="2" placeholder="Ex.: Gostaria de reservar o domingo do Dia das Mães e o Aniversário da PIBJI para aulas temáticas especiais..."></textarea>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">← Voltar</button>
+          <button type="button" class="btn btn-primary" id="btnGeneratePlan">
+            ✨ Gerar Grade Curricular 2027
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 5: Revisão Interativa, Edição & Salvamento -->
+      <section class="step-panel" id="step-5">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 5 de 5 • Revisão & Exportação</span>
+            <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
+            <p>Clique em qualquer título, texto bíblico ou foco devocional abaixo para <strong>editar e personalizar</strong> antes de salvar seu registro ou imprimir.</p>
+          </div>
+          <div class="review-actions">
+            <button type="button" class="btn btn-success" id="btnSaveTeacherProfile">
+              💾 Salvar Registro do Professor
+            </button>
+            <button type="button" class="btn btn-outline" onclick="window.print()">
+              🖨️ Imprimir / Salvar PDF
+            </button>
+            <button type="button" class="btn btn-soft" id="btnExportJson">
+              📥 Exportar Dados (.JSON)
+            </button>
+          </div>
+        </div>
+
+        <div class="plan-summary-banner" id="planSummaryBanner"></div>
+
+        <div class="quarter-tabs" id="quarterTabs">
+          <button class="q-tab active" data-q="all">Ver Todo o Escopo Planejado</button>
+          <button class="q-tab" data-q="0">1º Trimestre (Jan–Mar)</button>
+          <button class="q-tab" data-q="1">2º Trimestre (Abr–Jun)</button>
+          <button class="q-tab" data-q="2">3º Trimestre (Jul–Set)</button>
+          <button class="q-tab" data-q="3">4º Trimestre (Out–Dez)</button>
+        </div>
+
+        <div class="lessons-container" id="lessonsContainer"></div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">← Ajustar Temas</button>
+          <button type="button" class="btn btn-success" onclick="saveCurrentTeacher(true)">
+            💾 Salvar e Cadastrar Outro Professor
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Calendário Anual PIBJI 2027 -->
+  <div class="modal-backdrop" id="calendarModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>Calendário Anual EBD 2027 • PIBJI (Atualizado pela Convenção)</h3>
+          <p>Domingos com aula confirmada, domingos em recesso/evento sem aula, feriados e datas internas da igreja.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="calendarModal">✕</button>
+      </div>
+      <div class="modal-legend">
+        <span class="leg-item"><i class="dot blue"></i> Aula EBD Confirmada</span>
+        <span class="leg-item"><i class="dot green"></i> Episódio Interno PIBJI</span>
+        <span class="leg-item"><i class="dot red"></i> Feriado / Domingo Sem Aula</span>
+        <span class="leg-item"><i class="dot amber"></i> Feriado Próximo (Com Aula)</span>
+      </div>
+      <div class="modal-body calendar-grid-12" id="calendarGrid12"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Professores Salvos -->
+  <div class="modal-backdrop" id="teachersModal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3>Registros de Professores Salvos (2027)</h3>
+          <p>Gerencie, carregue para revisão ou exporte o consolidado de todos os professores da PIBJI.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="teachersModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="savedTeachersList" class="saved-teachers-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnExportAllTeachers">
+          📦 Exportar Todos os Professores (.JSON)
+        </button>
+        <button type="button" class="btn btn-primary" id="btnNewTeacherFromModal">
+          + Novo Planejamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
