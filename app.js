@@ -6,11 +6,12 @@ let customTeacherTopics = [];
 let planScopeMode = "anual"; // "anual" ou "periodo"
 let scopeStartNum = 1;
 let scopeEndNum = 52;
-const STORAGE_KEY = "pibji_ebd_2027_teachers_v3";
+const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 
 document.addEventListener("DOMContentLoaded", () => {
   initOptionCards();
   initChipCards();
+  initDevotionalPracticeCreator();
   initSlider();
   initScopeControls();
   initConventionScreen();
@@ -18,6 +19,31 @@ document.addEventListener("DOMContentLoaded", () => {
   render12MonthCalendar();
   updateSavedTeachersUI();
   updateGlobalCounters();
+
+  // Atualiza referências a professores salvos assim que o professor digita seu nome
+  const nameInput = document.getElementById("teacherName");
+  nameInput.addEventListener("input", () => {
+    updateSavedTeachersUI();
+  });
+
+  // Botão da Tela de Boas-Vindas -> Avança para a Tela 2 (Panorama)
+  document.getElementById("btnStartPlanning").addEventListener("click", () => {
+    const nameVal = nameInput.value.trim();
+    if (!nameVal) {
+      nameInput.focus();
+      showToast("Por favor, informe o nome do(a) Professor(a) para continuar.");
+      return;
+    }
+    updateSavedTeachersUI();
+    goToStep(2);
+  });
+
+  nameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      document.getElementById("btnStartPlanning").click();
+    }
+  });
 
   // Botões principais
   document.getElementById("btnLoadSample").addEventListener("click", loadSampleProfile);
@@ -54,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".step-pill").forEach(pill => {
     pill.addEventListener("click", () => {
       const targetStep = parseInt(pill.dataset.step, 10);
-      if (targetStep === 5 && !currentPlan) {
+      if (targetStep === 7 && !currentPlan) {
         generateCurriculumPlan();
       } else {
         goToStep(targetStep);
@@ -73,12 +99,14 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // =========================================================
-// TRANSIÇÃO DE TELA CORRENDO DA DIREITA PARA A ESQUERDA
+// TRANSIÇÃO DE TELA (DIREITA -> ESQUERDA) + FUNDO EM DEGRADÊ
 // =========================================================
 function goToStep(step) {
   if (step === currentStep) return;
   const isAdvancing = step > currentStep;
   currentStep = step;
+
+  document.body.className = `bg-theme-${step}`;
 
   document.querySelectorAll(".step-panel").forEach(p => {
     p.classList.remove("active", "slide-from-right", "slide-from-left");
@@ -86,7 +114,6 @@ function goToStep(step) {
 
   const targetPanel = document.getElementById(`step-${step}`);
   targetPanel.classList.add("active");
-  // Força reflow para reiniciar animação CSS sempre que trocar de tela
   void targetPanel.offsetWidth;
   targetPanel.classList.add(isAdvancing ? "slide-from-right" : "slide-from-left");
 
@@ -98,6 +125,13 @@ function goToStep(step) {
   });
 
   if (step === 2) {
+    const tName = document.getElementById("teacherName").value.trim() || "Professor(a)";
+    const cName = document.getElementById("className").value;
+    document.getElementById("welcomeTeacherDisplay").textContent = `${tName} (${cName})`;
+    updateGlobalCounters();
+  }
+
+  if (step === 4) {
     refreshConventionLists();
   }
 
@@ -105,7 +139,7 @@ function goToStep(step) {
 }
 
 // =========================================================
-// CONTROLES DE ESCOPO: ANUAL OU POR PERÍODO (ETAPA 1)
+// CONTROLES DE ESCOPO: ANUAL OU POR PERÍODO (ETAPA 3)
 // =========================================================
 function initScopeControls() {
   const startSel = document.getElementById("periodStartSunday");
@@ -197,12 +231,63 @@ function initOptionCards() {
 
 function initChipCards() {
   document.querySelectorAll(".chip-card").forEach(card => {
-    card.addEventListener("click", (e) => {
+    bindChipToggle(card);
+  });
+}
+
+function bindChipToggle(card) {
+  card.addEventListener("click", (e) => {
+    if (e.target.closest(".btn-icon-del")) return;
+    e.preventDefault();
+    const cb = card.querySelector("input[type='checkbox']");
+    cb.checked = !cb.checked;
+    card.classList.toggle("selected", cb.checked);
+  });
+}
+
+// =========================================================
+// CRIADOR DE NOVAS PRÁTICAS DEVOCIONAIS (ETAPA 5)
+// =========================================================
+function initDevotionalPracticeCreator() {
+  const btnAdd = document.getElementById("btnAddDevotionalPractice");
+  const titleInput = document.getElementById("newPracticeTitle");
+  const descInput = document.getElementById("newPracticeDesc");
+  const grid = document.getElementById("devotionalPractices");
+
+  const addPractice = () => {
+    const title = titleInput.value.trim();
+    const desc = descInput.value.trim() || "Prática devocional personalizada definida pelo professor.";
+    if (!title) {
+      titleInput.focus();
+      showToast("Informe o nome da nova prática devocional.");
+      return;
+    }
+
+    const label = document.createElement("label");
+    label.className = "chip-card selected";
+    label.innerHTML = `
+      <input type="checkbox" value="${title}" checked />
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+        <span class="chip-title">✨ ${title}</span>
+        <button type="button" class="btn-icon-del" title="Remover opção" onclick="this.closest('.chip-card').remove()">✕</button>
+      </div>
+      <span class="chip-sub">${desc}</span>
+    `;
+
+    grid.appendChild(label);
+    bindChipToggle(label);
+
+    titleInput.value = "";
+    descInput.value = "";
+    showToast(`Prática devocional "${title}" criada e selecionada!`);
+  };
+
+  btnAdd.addEventListener("click", addPractice);
+  titleInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
       e.preventDefault();
-      const cb = card.querySelector("input[type='checkbox']");
-      cb.checked = !cb.checked;
-      card.classList.toggle("selected", cb.checked);
-    });
+      addPractice();
+    }
   });
 }
 
@@ -224,7 +309,7 @@ function initSlider() {
 }
 
 // =========================================================
-// TELA DE CONVENÇÃO (ETAPA 2): TROCA DE DATA, FERIADOS E TEMAS
+// TELA DE CONVENÇÃO (ETAPA 4) & AÇÕES DE EVENTOS
 // =========================================================
 function initConventionScreen() {
   refreshConventionLists();
@@ -246,7 +331,7 @@ function initConventionScreen() {
     document.getElementById("newEpisodeTitle").value = "";
     refreshConventionLists();
     updateGlobalCounters();
-    showToast(`Episódio "${title}" incluído em ${sun.date}!`);
+    showToast(`Evento "${title}" incluído em ${sun.date}!`);
   });
 
   document.getElementById("addCustomTopicForm").addEventListener("submit", (e) => {
@@ -341,12 +426,15 @@ function renderHolidayConfirmations() {
   `).join("");
 }
 
-function toggleSundayClass(sunNum, val) {
+function toggleSundayClass(sunNum, val, regenerateAfter = false) {
   const sun = sundaysState.find(s => s.num === sunNum);
   if (!sun) return;
   sun.hasClass = val === "yes";
   refreshConventionLists();
   updateGlobalCounters();
+  if (regenerateAfter && currentStep === 7) {
+    generateCurriculumPlan(true);
+  }
   showToast(`${sun.date}: ${sun.hasClass ? "Aula confirmada" : "Marcado como sem aula"}.`);
 }
 
@@ -356,7 +444,7 @@ function renderPibjiEventsList() {
   const pibjiSundays = scoped.filter(s => s.type === "pibji");
 
   if (!pibjiSundays.length) {
-    container.innerHTML = `<p style="font-size:0.82rem;color:#64748b;padding:12px;">Nenhum episódio interno cadastrado neste período. Use o formulário acima para incluir.</p>`;
+    container.innerHTML = `<p style="font-size:0.82rem;color:#64748b;padding:12px;">Nenhum evento interno cadastrado neste período. Use o formulário acima para incluir.</p>`;
     return;
   }
 
@@ -368,11 +456,11 @@ function renderPibjiEventsList() {
     return `
       <div class="pibji-event-row ${s.hasClass ? "" : "no-class"}">
         <div class="pibji-event-top">
-          <div class="pibji-event-title-edit" contenteditable="true" title="Clique para editar o nome do episódio" onblur="editPibjiEventTitle(${s.num}, this.innerText)">${s.note}</div>
+          <div class="pibji-event-title-edit" contenteditable="true" title="Clique para editar o nome do evento" onblur="editPibjiEventTitle(${s.num}, this.innerText)">${s.note}</div>
           <button type="button" class="btn-icon-del" title="Remover evento" onclick="removePibjiEvent(${s.num})">✕</button>
         </div>
         <div class="pibji-event-controls">
-          <select class="date-swap-select" title="Trocar data do episódio" onchange="movePibjiEventDate(${s.num}, parseInt(this.value, 10))">
+          <select class="date-swap-select" title="Trocar data do evento" onchange="movePibjiEventDate(${s.num}, parseInt(this.value, 10))">
             ${dateOptions}
           </select>
           <select class="toggle-class-select" onchange="toggleSundayClass(${s.num}, this.value)">
@@ -394,12 +482,10 @@ function movePibjiEventDate(oldSunNum, newSunNum) {
   const movedTitle = oldSun.note;
   const movedHasClass = oldSun.hasClass;
 
-  // Limpa o domingo anterior
   oldSun.note = "";
   oldSun.type = "regular";
   oldSun.hasClass = true;
 
-  // Aplica no novo domingo escolhido
   newSun.note = newSun.note && newSun.type === "pibji" ? `${newSun.note} + ${movedTitle}` : movedTitle;
   newSun.type = "pibji";
   newSun.hasClass = movedHasClass;
@@ -413,18 +499,20 @@ function editPibjiEventTitle(sunNum, newText) {
   const sun = sundaysState.find(s => s.num === sunNum);
   if (sun && newText.trim()) {
     sun.note = newText.trim();
+    updateGlobalCounters();
   }
 }
 
 function removePibjiEvent(sunNum) {
   const sun = sundaysState.find(s => s.num === sunNum);
   if (!sun) return;
+  const oldName = sun.note;
   sun.note = "";
   sun.type = "regular";
   sun.hasClass = true;
   refreshConventionLists();
   updateGlobalCounters();
-  showToast(`Episódio removido de ${sun.date}.`);
+  showToast(`Evento "${oldName}" excluído de ${sun.date}.`);
 }
 
 function renderCustomTopicsList() {
@@ -491,29 +579,70 @@ function removeCustomTopic(idx) {
 }
 
 function updateGlobalCounters() {
+  const totalYearSundays = sundaysState.length; // 52 domingos no ano
+  const yearSkippedCount = sundaysState.filter(s => !s.hasClass).length;
+  const totalAvailableYear = totalYearSundays - yearSkippedCount;
+
   const scoped = getScopedSundays();
-  const activeCount = scoped.filter(s => s.hasClass).length;
-  const skippedCount = scoped.length - activeCount;
-  const pibjiCount = scoped.filter(s => s.type === "pibji").length;
-  const holidayCount = scoped.filter(s => s.type === "holiday").length;
+  const activeScopedCount = scoped.filter(s => s.hasClass).length;
+  const pibjiList = scoped.filter(s => s.type === "pibji");
+  const holidayList = scoped.filter(s => s.type === "holiday");
 
   const startSun = sundaysState.find(s => s.num === scopeStartNum);
   const endSun = sundaysState.find(s => s.num === scopeEndNum);
   const scopeLabel = planScopeMode === "anual"
-    ? "Planejamento Anual (2027)"
-    : `Período: ${startSun ? startSun.date : ""} a ${endSun ? endSun.date : ""}`;
+    ? "Planejamento Anual Completo (03/01/2027 a 26/12/2027)"
+    : `Período Escolhido: ${startSun ? startSun.date : ""} a ${endSun ? endSun.date : ""} (${activeScopedCount} aulas)`;
 
-  document.getElementById("activeSundaysBadge").textContent = activeCount;
-  document.getElementById("kpiConfirmedCount").textContent = activeCount;
-  document.getElementById("kpiConfirmedSub").textContent = skippedCount > 0
-    ? `${scopeLabel} • ${skippedCount} sem aula`
-    : scopeLabel;
-  document.getElementById("kpiPibjiCount").textContent = pibjiCount;
-  document.getElementById("kpiHolidayCount").textContent = holidayCount;
-  document.getElementById("kpiCustomTopicsCount").textContent = customTeacherTopics.length;
-  document.getElementById("convActiveLessonsCount").textContent = `${activeCount} domingos (${planScopeMode === "anual" ? "Anual" : "Período"})`;
+  document.getElementById("activeSundaysBadge").textContent = totalAvailableYear;
+  document.getElementById("kpiTotalYearCount").textContent = totalYearSundays;
+  document.getElementById("kpiAvailableLessonsCount").textContent = `${totalAvailableYear} Domingos`;
+  document.getElementById("kpiAvailableFormula").textContent = `(${totalYearSundays} domingos do ano − ${yearSkippedCount} sem aula)`;
+  document.getElementById("kpiConfirmedSub").textContent = scopeLabel;
+  document.getElementById("kpiPibjiCount").textContent = pibjiList.length;
+  document.getElementById("kpiHolidayCount").textContent = holidayList.length;
+  document.getElementById("convActiveLessonsCount").textContent = `${activeScopedCount} domingos (${totalAvailableYear} no ano)`;
 
-  // Atualizar contagem e estado visual dos cards de trimestre na Etapa 4
+  const qCounts = [0, 1, 2, 3].map(q => scoped.filter(s => s.q === q && s.hasClass).length);
+  const detailBox = document.getElementById("overviewScopeDetail");
+  if (detailBox) {
+    detailBox.textContent = `1º Trim: ${qCounts[0]} aulas • 2º Trim: ${qCounts[1]} aulas • 3º Trim: ${qCounts[2]} aulas • 4º Trim: ${qCounts[3]} aulas`;
+  }
+
+  const pibjiUl = document.getElementById("overviewPibjiList");
+  if (pibjiUl) {
+    if (!pibjiList.length) {
+      pibjiUl.innerHTML = `<li>Nenhum evento interno neste período.</li>`;
+    } else {
+      pibjiUl.innerHTML = pibjiList.map(ev => {
+        const dateOptions = sundaysState.map(opt =>
+          `<option value="${opt.num}" ${opt.num === ev.num ? "selected" : ""}>📅 ${opt.date}</option>`
+        ).join("");
+        return `
+          <li class="overview-event-item">
+            <div class="overview-event-top">
+              <span class="overview-event-name">${ev.note}</span>
+              <button type="button" class="btn-icon-del" title="Excluir evento" onclick="removePibjiEvent(${ev.num})">✕</button>
+            </div>
+            <div class="overview-event-controls">
+              <select class="date-swap-select" title="Trocar data do evento" onchange="movePibjiEventDate(${ev.num}, parseInt(this.value, 10))">
+                ${dateOptions}
+              </select>
+              <span style="font-size:0.72rem;color:#047857;font-weight:600">${ev.q + 1}º Trim.</span>
+            </div>
+          </li>
+        `;
+      }).join("");
+    }
+  }
+
+  const holidayUl = document.getElementById("overviewHolidayList");
+  if (holidayUl) {
+    holidayUl.innerHTML = holidayList.length
+      ? holidayList.map(hol => `<li><strong>${hol.date}</strong> — ${hol.note} (${hol.hasClass ? "Com aula" : "Sem aula"})</li>`).join("")
+      : `<li>Nenhum domingo próximo a feriado neste período.</li>`;
+  }
+
   for (let q = 0; q < 4; q++) {
     const qSundaysInScope = scoped.filter(s => s.q === q);
     const qActive = qSundaysInScope.filter(s => s.hasClass).length;
@@ -527,7 +656,7 @@ function updateGlobalCounters() {
 }
 
 // =========================================================
-// RADAR DE TEMAS ESQUECIDOS (ETAPA 4)
+// RADAR DE TEMAS ESQUECIDOS (ETAPA 6)
 // =========================================================
 function renderForgottenTopics() {
   const grid = document.getElementById("forgottenTopicsGrid");
@@ -556,7 +685,8 @@ function loadSampleProfile() {
   document.getElementById("q3Theme").value = "nt_atos_missao";
   document.getElementById("q4Theme").value = "vida_crista_pratica";
   document.getElementById("teacherNotes").value = "Manter equilíbrio entre exposição bíblica e aplicação prática, respeitando feriados e aniversário da PIBJI.";
-  showToast("Exemplo carregado com base no planejamento da PIBJI!");
+  updateSavedTeachersUI();
+  showToast("Exemplo carregado! Clique em 'Iniciar Planejamento Curricular'.");
 }
 
 function getTemplateForChoice(key) {
@@ -579,9 +709,9 @@ function getTemplateForChoice(key) {
 }
 
 // =========================================================
-// GERAÇÃO DA GRADE CURRICULAR (ETAPA 5)
+// GERAÇÃO E VALIDAÇÃO DA GRADE CURRICULAR (ETAPA 7)
 // =========================================================
-function generateCurriculumPlan() {
+function generateCurriculumPlan(keepCurrentStep = false) {
   const teacherName = document.getElementById("teacherName").value.trim() || "Professor(a) PIBJI";
   const className = document.getElementById("className").value;
   const division = document.querySelector("input[name='calendarDivision']:checked").value;
@@ -613,11 +743,28 @@ function generateCurriculumPlan() {
     return tpl;
   });
 
-  // Mapa de temas próprios agendados para datas exatas (sundayNum)
-  const exactDateTopicsMap = {};
+  // Agrupa temas próprios com data exata para detectar conflitos (mesma data) ou datas truncadas
+  const exactDateTopicsBySunday = {};
+  const truncatedTopics = [];
+
   customTeacherTopics.forEach(ct => {
     if (ct.sundayNum) {
-      exactDateTopicsMap[ct.sundayNum] = ct;
+      const sunObj = sundaysState.find(s => s.num === ct.sundayNum);
+      if (!sunObj || !sunObj.hasClass || ct.sundayNum < scopeStartNum || ct.sundayNum > scopeEndNum) {
+        truncatedTopics.push({
+          title: ct.title,
+          date: sunObj ? sunObj.date : "Data inválida",
+          reason: !sunObj
+            ? "Data não pertence a um domingo válido de 2027"
+            : !sunObj.hasClass
+              ? "Domingo marcado como SEM AULA (recesso/evento)"
+              : "Data fora do período selecionado na Etapa 3"
+        });
+      }
+      if (!exactDateTopicsBySunday[ct.sundayNum]) {
+        exactDateTopicsBySunday[ct.sundayNum] = [];
+      }
+      exactDateTopicsBySunday[ct.sundayNum].push(ct);
     }
   });
 
@@ -630,7 +777,6 @@ function generateCurriculumPlan() {
 
     const baseQueue = [...quarters[qIdx].lessons];
 
-    // Inserir temas próprios alocados apenas por trimestre (sem data exata)
     const quarterOnlyTopics = customTeacherTopics.filter(ct => !ct.sundayNum && ct.q === qIdx);
     quarterOnlyTopics.forEach((ct, idx) => {
       const insertPos = Math.min(2 + idx * 2, baseQueue.length - 1);
@@ -641,7 +787,6 @@ function generateCurriculumPlan() {
       });
     });
 
-    // Inserir temas do Radar de Lacunas nos trimestres seguintes ao inicial
     if (qIdx > firstActiveQ || (qIdx === firstActiveQ && !continuingBook)) {
       const gapIndex = qIdx === firstActiveQ ? 0 : qIdx - firstActiveQ;
       if (selectedGapIds[gapIndex]) {
@@ -664,14 +809,13 @@ function generateCurriculumPlan() {
         activeLessonSeq++;
         qLessonCounter++;
 
-        // Verifica se há um tema próprio do professor cravado exatamente neste domingo
-        const pinnedTopic = exactDateTopicsMap[sun.num];
+        const pinnedList = exactDateTopicsBySunday[sun.num] || [];
         let item;
-        if (pinnedTopic) {
+        if (pinnedList.length > 0) {
           item = {
-            title: `[Tema Agendado] ${pinnedTopic.title}`,
-            ref: pinnedTopic.ref,
-            devotional: pinnedTopic.devotional
+            title: pinnedList.map(p => `[Tema Agendado] ${p.title}`).join(" / "),
+            ref: pinnedList.map(p => p.ref).join(" | "),
+            devotional: pinnedList.map(p => p.devotional).join(" ")
           };
         } else {
           item = baseQueue[queueCursor] || {
@@ -691,6 +835,7 @@ function generateCurriculumPlan() {
           date: sun.date,
           calendarNote: sun.note,
           calendarType: sun.type,
+          pinnedCount: pinnedList.length,
           title: item.title,
           ref: item.ref,
           devotional: item.devotional
@@ -704,8 +849,9 @@ function generateCurriculumPlan() {
           lessonInQ: null,
           date: sun.date,
           calendarNote: sun.note || "Recesso / Domingo Sem Aula EBD",
-          calendarType: "recess",
-          title: "Sem aula regular de EBD (Confirmado na Convenção)",
+          calendarType: sun.type === "holiday" ? "holiday" : "recess",
+          pinnedCount: 0,
+          title: "Sem aula regular de EBD",
           ref: "—",
           devotional: "Participação na programação geral da igreja / família."
         });
@@ -718,6 +864,7 @@ function generateCurriculumPlan() {
 
   currentPlan = {
     id: `prof_${Date.now()}`,
+    createdAt: new Date().toLocaleString("pt-BR"),
     updatedAt: new Date().toLocaleString("pt-BR"),
     teacherName,
     className,
@@ -738,19 +885,95 @@ function generateCurriculumPlan() {
     customTeacherTopics: JSON.parse(JSON.stringify(customTeacherTopics)),
     sundaysSnapshot: JSON.parse(JSON.stringify(sundaysState)),
     totalActiveLessons: activeLessonSeq,
+    truncatedTopics,
     notes,
     quarterNames: quarters.map(q => q.name),
     lessons: allRows
   };
 
   renderReviewStep();
-  goToStep(5);
-  showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
+  if (!keepCurrentStep) {
+    goToStep(7);
+    showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
+  }
+}
+
+// Função dedicada para validar datas truncadas ou estudos que coincidam na mesma data
+function validatePlanSchedule(plan) {
+  const issues = [];
+  if (!plan) return issues;
+
+  // 1. Verificar datas truncadas (fora do padrão DD/MM/2027 ou domingo inexistente/sem aula)
+  const validDatesSet = new Set(sundaysState.map(s => s.date));
+  const seenDates = {};
+
+  plan.lessons.forEach(row => {
+    const cleanDate = (row.date || "").trim();
+    if (!/^\d{2}\/\d{2}\/2027$/.test(cleanDate) || !validDatesSet.has(cleanDate)) {
+      issues.push({
+        type: "truncated",
+        sundayNum: row.sundayNum,
+        message: `Data truncada ou inválida detectada na grade: "${cleanDate || "(vazia)"}" (${row.title}).`
+      });
+    }
+
+    if (seenDates[cleanDate]) {
+      issues.push({
+        type: "collision",
+        sundayNum: row.sundayNum,
+        message: `Conflito de data: mais de um bloco ocupa o domingo ${cleanDate}.`
+      });
+    }
+    seenDates[cleanDate] = true;
+
+    // 2. Verificar múltiplos estudos agendados para a mesma data
+    if (row.pinnedCount && row.pinnedCount > 1) {
+      issues.push({
+        type: "collision",
+        sundayNum: row.sundayNum,
+        message: `Estudos coincidentes na mesma data (${cleanDate}): ${row.pinnedCount} temas próprios foram agendados para este mesmo domingo.`
+      });
+    }
+  });
+
+  // 3. Verificar temas próprios agendados para domingos sem aula ou fora do escopo
+  if (plan.truncatedTopics && plan.truncatedTopics.length > 0) {
+    plan.truncatedTopics.forEach(tt => {
+      issues.push({
+        type: "truncated",
+        message: `Tema "${tt.title}" em ${tt.date}: ${tt.reason}.`
+      });
+    });
+  }
+
+  return issues;
+}
+
+function renderValidationBanner() {
+  const box = document.getElementById("validationStatusBox");
+  if (!box || !currentPlan) return;
+
+  const issues = validatePlanSchedule(currentPlan);
+  if (issues.length === 0) {
+    box.className = "validation-panel valid";
+    box.innerHTML = `
+      <strong>✅ Validação de Calendário Concluída:</strong> Nenhuma data truncada e nenhum conflito de estudos coincidentes na mesma data foram encontrados.
+    `;
+  } else {
+    box.className = "validation-panel warning";
+    box.innerHTML = `
+      <strong>⚠️ Atenção — Foram encontradas ${issues.length} ocorrência(s) na validação de datas:</strong>
+      <ul>
+        ${issues.map(i => `<li>${i.message}</li>`).join("")}
+      </ul>
+    `;
+  }
 }
 
 function renderReviewStep() {
   if (!currentPlan) return;
   document.getElementById("reviewTeacherHeader").textContent = `${currentPlan.teacherName} (${currentPlan.className})`;
+  renderValidationBanner();
 
   document.getElementById("planSummaryBanner").innerHTML = `
     <div class="summary-item">
@@ -771,7 +994,6 @@ function renderReviewStep() {
     </div>
   `;
 
-  // Mostrar/ocultar abas conforme trimestres presentes no plano gerado
   const presentQuarters = [...new Set(currentPlan.lessons.map(l => l.q))];
   document.querySelectorAll(".q-tab").forEach(tab => {
     tab.classList.remove("active");
@@ -801,26 +1023,51 @@ function renderLessonsTable(filterQ) {
 
     const rowsHtml = qRows.map(row => {
       const rowIdxInPlan = currentPlan.lessons.findIndex(l => l.sundayNum === row.sundayNum);
+      const sunObj = sundaysState.find(s => s.num === row.sundayNum);
+      const isHolidayRow = sunObj && (sunObj.type === "holiday" || (sunObj.note && sunObj.note.toLowerCase().includes("feriad")));
+      const hasCollision = row.pinnedCount && row.pinnedCount > 1;
+
       let badgeHtml = "";
       if (row.calendarNote) {
         const cls = !row.hasClass ? "recess" : (row.calendarType === "pibji" ? "pibji" : "holiday");
         badgeHtml = `<div class="event-badge ${cls}">${row.calendarNote}</div>`;
       }
 
+      // Controle direto na Etapa 7 para alterar domingos próximos a feriados (Com Aula / Sem Aula)
+      let holidayActionHtml = "";
+      if (isHolidayRow) {
+        holidayActionHtml = `
+          <div style="margin-top:6px;">
+            <select class="date-swap-select" style="font-size:0.72rem;padding:3px 6px;" title="Alterar status deste domingo próximo a feriado" onchange="toggleSundayClass(${row.sundayNum}, this.value, true)">
+              <option value="yes" ${row.hasClass ? "selected" : ""}>✅ Com Aula EBD</option>
+              <option value="no" ${!row.hasClass ? "selected" : ""}>🚫 Sem Aula (Recesso)</option>
+            </select>
+          </div>
+        `;
+      }
+
       if (!row.hasClass) {
         return `
           <tr class="row-no-class">
             <td><strong>Recesso</strong><br><small>Sem Aula</small></td>
-            <td><span class="date-pill" style="background:#fee2e2;color:#be123c">${row.date}</span>${badgeHtml}</td>
+            <td>
+              <span class="date-pill editable-cell" contenteditable="true" style="background:#fee2e2;color:#be123c" onblur="updateLessonDate(${rowIdxInPlan}, this.innerText)">${row.date}</span>
+              ${badgeHtml}
+              ${holidayActionHtml}
+            </td>
             <td colspan="3"><em>${row.title}</em></td>
           </tr>
         `;
       }
 
       return `
-        <tr>
+        <tr class="${hasCollision ? "row-conflict" : ""}">
           <td><strong>#${row.lessonInQ}</strong><br><small style="color:#64748b">Aula ${row.lessonSeq}</small></td>
-          <td><span class="date-pill">${row.date}</span>${badgeHtml}</td>
+          <td>
+            <span class="date-pill editable-cell" contenteditable="true" title="Clique para editar a data" onblur="updateLessonDate(${rowIdxInPlan}, this.innerText)">${row.date}</span>
+            ${badgeHtml}
+            ${holidayActionHtml}
+          </td>
           <td>
             <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
           </td>
@@ -840,21 +1087,30 @@ function renderLessonsTable(filterQ) {
           <h3>${qIdx + 1}º Trimestre (${qRanges[qIdx]}) — ${currentPlan.quarterNames[qIdx]}</h3>
           <span>${activeInQ} Aulas Confirmadas</span>
         </div>
-        <table class="lessons-table">
-          <thead>
-            <tr>
-              <th style="width:74px">Lição</th>
-              <th style="width:170px">Domingo / Evento</th>
-              <th>Tema & Conteúdo Teórico (Editável)</th>
-              <th style="width:140px">Texto Bíblico</th>
-              <th>Foco Devocional & Vivência (Editável)</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="lessons-table">
+            <thead>
+              <tr>
+                <th style="width:74px">Lição</th>
+                <th style="width:185px">Domingo / Evento</th>
+                <th>Tema & Conteúdo Teórico (Editável)</th>
+                <th style="width:140px">Texto Bíblico</th>
+                <th>Foco Devocional & Vivência (Editável)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
       </div>
     `;
   }).join("");
+}
+
+function updateLessonDate(planIdx, newDateText) {
+  if (currentPlan && currentPlan.lessons[planIdx]) {
+    currentPlan.lessons[planIdx].date = newDateText.trim();
+    renderValidationBanner();
+  }
 }
 
 function updateLessonField(planIdx, field, value) {
@@ -864,7 +1120,7 @@ function updateLessonField(planIdx, field, value) {
 }
 
 // =========================================================
-// PERSISTÊNCIA DE VÁRIOS PROFESSORES
+// PERSISTÊNCIA DE PROFESSORES (COM NOME E DATA DE CRIAÇÃO)
 // =========================================================
 function getSavedTeachers() {
   try {
@@ -874,13 +1130,40 @@ function getSavedTeachers() {
   }
 }
 
-function saveCurrentTeacher(startNewAfter) {
+function saveCurrentTeacher(returnToInitialAfter) {
   if (!currentPlan) return;
+
+  // Valida antes de salvar e alerta caso haja datas truncadas ou estudos coincidentes
+  const issues = validatePlanSchedule(currentPlan);
+  renderValidationBanner();
+
+  if (issues.length > 0) {
+    const detailsText = issues.map((i, idx) => `${idx + 1}. ${i.message}`).join("
+");
+    const proceed = window.confirm(
+      `⚠️ Atenção na Validação antes de Salvar:
+
+${detailsText}
+
+Deseja salvar o registro mesmo assim? (Clique em "Cancelar" para revisar e corrigir na grade)`
+    );
+    if (!proceed) {
+      showToast("Salvamento cancelado para revisão das datas.");
+      return;
+    }
+  }
+
   const list = getSavedTeachers();
-  const existingIdx = list.findIndex(t => t.teacherName.toLowerCase() === currentPlan.teacherName.toLowerCase() && t.className === currentPlan.className);
-  currentPlan.updatedAt = new Date().toLocaleString("pt-BR");
+  const nowStr = new Date().toLocaleString("pt-BR");
+  currentPlan.createdAt = currentPlan.createdAt || nowStr;
+  currentPlan.updatedAt = nowStr;
+
+  const existingIdx = list.findIndex(
+    t => t.teacherName.toLowerCase() === currentPlan.teacherName.toLowerCase() && t.className === currentPlan.className
+  );
 
   if (existingIdx >= 0) {
+    currentPlan.createdAt = list[existingIdx].createdAt || nowStr;
     list[existingIdx] = currentPlan;
   } else {
     list.push(currentPlan);
@@ -888,9 +1171,9 @@ function saveCurrentTeacher(startNewAfter) {
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   updateSavedTeachersUI();
-  showToast(`Registro de ${currentPlan.teacherName} salvo com sucesso!`);
+  showToast(`Registro de ${currentPlan.teacherName} salvo (${currentPlan.createdAt})!`);
 
-  if (startNewAfter) {
+  if (returnToInitialAfter) {
     resetFormForNewTeacher();
   }
 }
@@ -902,30 +1185,58 @@ function resetFormForNewTeacher() {
   customTeacherTopics = [];
   refreshConventionLists();
   updateGlobalCounters();
+  updateSavedTeachersUI();
   currentPlan = null;
   goToStep(1);
-  showToast("Pronto para cadastrar o planejamento de outro professor!");
+  showToast("Registro salvo! Você voltou à tela inicial.");
 }
 
 function updateSavedTeachersUI() {
   const list = getSavedTeachers();
-  document.getElementById("savedCount").textContent = list.length;
+  const typedName = document.getElementById("teacherName") ? document.getElementById("teacherName").value.trim() : "";
+
+  const topbarLabel = document.getElementById("topbarSavedLabel");
+  const modalTitle = document.getElementById("teachersModalTitle");
+  const modalSub = document.getElementById("teachersModalSubtitle");
+
+  if (typedName) {
+    const teacherMatches = list.filter(t => t.teacherName.toLowerCase().includes(typedName.toLowerCase()));
+    if (topbarLabel) topbarLabel.textContent = `Planos de ${typedName}`;
+    document.getElementById("savedCount").textContent = `${teacherMatches.length}/${list.length}`;
+    if (modalTitle) modalTitle.textContent = `Planejamentos Salvos — ${typedName} (PIBJI 2027)`;
+    if (modalSub) modalSub.textContent = `Exibindo registros vinculados a ${typedName} e demais professores da Primeira Igreja Batista em Jardim das Imbuias.`;
+  } else {
+    if (topbarLabel) topbarLabel.textContent = "Professores Salvos";
+    document.getElementById("savedCount").textContent = list.length;
+    if (modalTitle) modalTitle.textContent = "Registros de Professores Salvos (2027)";
+    if (modalSub) modalSub.textContent = "Gerencie, carregue para revisão ou exporte os planejamentos salvos da Primeira Igreja Batista em Jardim das Imbuias.";
+  }
+
   const container = document.getElementById("savedTeachersList");
+  if (!container) return;
 
   if (!list.length) {
-    container.innerHTML = `<p style="color:#64748b;text-align:center;padding:24px;">Nenhum professor salvo ainda. Conclua a Etapa 5 para salvar o primeiro registro.</p>`;
+    container.innerHTML = `<p style="color:#64748b;text-align:center;padding:24px;">Nenhum registro salvo ainda. Conclua a Etapa 7 para salvar o planejamento${typedName ? ` de ${typedName}` : ""}.</p>`;
     return;
   }
 
-  container.innerHTML = list.map((t, idx) => `
-    <div class="teacher-item">
+  // Ordena para destacar primeiro os registros do professor digitado
+  const indexedList = list.map((t, idx) => ({
+    ...t,
+    originalIdx: idx,
+    isCurrentTeacher: typedName && t.teacherName.toLowerCase().includes(typedName.toLowerCase())
+  })).sort((a, b) => (b.isCurrentTeacher ? 1 : 0) - (a.isCurrentTeacher ? 1 : 0));
+
+  container.innerHTML = indexedList.map(t => `
+    <div class="teacher-item" style="${t.isCurrentTeacher ? "border-color:#2563eb;background:#eff6ff;" : ""}">
       <div>
-        <strong>${t.teacherName}</strong> • <span style="color:#1d4ed8;font-weight:600">${t.className}</span>
-        <div style="font-size:0.8rem;color:#64748b">${t.scopeDescription || "Anual"} | ${t.totalActiveLessons || 52} aulas | Salvo em: ${t.updatedAt}</div>
+        <strong>${t.teacherName}</strong> ${t.isCurrentTeacher ? `<span style="background:#1d4ed8;color:#fff;font-size:0.68rem;padding:2px 6px;border-radius:4px;margin-left:4px;">Ativo</span>` : ""} • <span style="color:#1d4ed8;font-weight:600">${t.className}</span>
+        <div style="font-size:0.8rem;color:#475569">${t.scopeDescription || "Anual"} | ${t.totalActiveLessons || 52} aulas</div>
+        <div style="font-size:0.76rem;color:#047857;font-weight:600">Criado em: ${t.createdAt || t.updatedAt} • Atualizado: ${t.updatedAt}</div>
       </div>
       <div class="teacher-item-actions">
-        <button class="btn btn-sm btn-soft" onclick="loadSavedTeacher(${idx})">Abrir & Revisar</button>
-        <button class="btn btn-sm btn-outline" style="color:#be123c" onclick="deleteSavedTeacher(${idx})">Excluir</button>
+        <button class="btn btn-sm btn-soft" onclick="loadSavedTeacher(${t.originalIdx})">Abrir & Revisar</button>
+        <button class="btn btn-sm btn-outline" style="color:#be123c" onclick="deleteSavedTeacher(${t.originalIdx})">Excluir</button>
       </div>
     </div>
   `).join("");
@@ -935,6 +1246,8 @@ function loadSavedTeacher(idx) {
   const list = getSavedTeachers();
   if (!list[idx]) return;
   currentPlan = list[idx];
+  document.getElementById("teacherName").value = currentPlan.teacherName || "";
+  document.getElementById("className").value = currentPlan.className || "Classe de Adultos em Geral";
   if (currentPlan.sundaysSnapshot) {
     sundaysState = JSON.parse(JSON.stringify(currentPlan.sundaysSnapshot));
   }
@@ -947,9 +1260,10 @@ function loadSavedTeacher(idx) {
 
   refreshConventionLists();
   updateGlobalCounters();
+  updateSavedTeachersUI();
   closeModal("teachersModal");
   renderReviewStep();
-  goToStep(5);
+  goToStep(7);
   showToast(`Planejamento de ${currentPlan.teacherName} carregado!`);
 }
 
@@ -972,7 +1286,10 @@ function exportAllTeachersJson() {
     showToast("Salve pelo menos um professor antes de exportar.");
     return;
   }
-  downloadJson({ igreja: "PIBJI", ano: 2027, totalProfessores: list.length, registros: list }, "consolidado_ebd_2027_pibji.json");
+  downloadJson(
+    { igreja: "Primeira Igreja Batista em Jardim das Imbuias (PIBJI)", ano: 2027, totalRegistros: list.length, registros: list },
+    "consolidado_ebd_2027_pibji.json"
+  );
 }
 
 function downloadJson(obj, filename) {

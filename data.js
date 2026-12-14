@@ -1,4 +1,4 @@
-// Banco de dados do Calendário PIBJI 2027 (52 Domingos) e Temas Bíblicos
+// Banco de dados do Calendário PIBJI 2027 (Primeira Igreja Batista em Jardim das Imbuias)
 
 const INITIAL_PIBJI_SUNDAYS_2027 = [
   // 1º Trimestre (Jan - Mar)

@@ -1,13 +1,13 @@
-PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v3)
+PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v6)
+Primeira Igreja Batista em Jardim das Imbuias
 ============================================
 
 Como usar:
 1. Extraia o conteúdo deste arquivo ZIP em uma pasta no seu computador.
 2. Abra o arquivo 'index.html' diretamente no navegador (Chrome, Edge, Firefox ou Safari).
 
-Novidades incluídas na v3:
-- Horizonte de Planejamento (Etapa 1): Escolha entre Planejamento Anual Completo (2027) ou Planejamento por Período Específico (Trimestre, Semestre ou intervalo personalizado de domingos).
-- Troca de Data na Tela de Convenção (Etapa 2):
-  * Em "Episódios e Eventos Internos da PIBJI", cada evento possui um seletor de data para transferir o evento para qualquer outro domingo do ano.
-  * Em "Temas Próprios do Professor", o professor pode escolher uma data exata de domingo (e trocar essa data a qualquer momento) ou alocar por trimestre.
-- Transição Lateral entre Telas: Ao avançar nas etapas, a nova tela desliza suavemente da direita para a esquerda.
+Atualizações da versão v6:
+- Nome oficial da PIBJI atualizado para: Primeira Igreja Batista em Jardim das Imbuias.
+- Atualização dinâmica das referências de registros salvos assim que o professor digita seu nome na Tela Inicial.
+- Etapa 2 (Panorama 2027): Exibe "Total de Aulas no Ano" (52 domingos) e "Total de Aulas Disponíveis" (domingos do ano menos os domingos sem aula), além do aviso de que os domingos próximos aos feriados podem ser alterados na Etapa 7.
+- Etapa 7 (Grade 2027): Permite alterar diretamente os domingos próximos aos feriados, valida e alerta caso existam datas truncadas ou estudos coincidentes na mesma data antes de salvar, e grava o registro com o nome do professor e a data de criação.
