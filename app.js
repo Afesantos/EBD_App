@@ -1138,8 +1138,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
   renderValidationBanner();
 
   if (issues.length > 0) {
-    const detailsText = issues.map((i, idx) => `${idx + 1}. ${i.message}`).join("
-");
+    const detailsText = issues.map((i, idx) => `${idx + 1}. ${i.message}`).join("\n");
     const proceed = window.confirm(
       `⚠️ Atenção na Validação antes de Salvar:
 
