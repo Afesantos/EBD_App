@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Botões principais
   document.getElementById("btnLoadSample").addEventListener("click", loadSampleProfile);
-  document.getElementById("btnGeneratePlan").addEventListener("click", generateCurriculumPlan);
+  document.getElementById("btnGeneratePlan").addEventListener("click", () => generateCurriculumPlan(false));
   document.getElementById("btnSaveTeacherProfile").addEventListener("click", () => saveCurrentTeacher(false));
   document.getElementById("btnExportJson").addEventListener("click", exportCurrentPlanJson);
   document.getElementById("btnExportAllTeachers").addEventListener("click", exportAllTeachersJson);
@@ -712,6 +712,7 @@ function getTemplateForChoice(key) {
 // GERAÇÃO E VALIDAÇÃO DA GRADE CURRICULAR (ETAPA 7)
 // =========================================================
 function generateCurriculumPlan(keepCurrentStep = false) {
+  const stayOnCurrentStep = keepCurrentStep === true;
   const teacherName = document.getElementById("teacherName").value.trim() || "Professor(a) PIBJI";
   const className = document.getElementById("className").value;
   const division = document.querySelector("input[name='calendarDivision']:checked").value;
@@ -892,7 +893,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   };
 
   renderReviewStep();
-  if (!keepCurrentStep) {
+  if (!stayOnCurrentStep) {
     goToStep(7);
     showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
   }
