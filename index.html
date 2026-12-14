@@ -28,10 +28,16 @@
         <button type="button" class="btn btn-outline" id="btnOpenCalendarModal">
           <span class="icon">📅</span> Calendário PIBJI 2027 (<span id="activeSundaysBadge">52</span> Aulas)
         </button>
+        <button type="button" class="btn btn-outline topbar-nav-btn is-locked" id="btnTopbarGrade2027" disabled title="Disponível após gerar ou carregar um planejamento cadastrado">
+          <span class="icon">📋</span> Grade 2027
+        </button>
+        <button type="button" class="btn btn-soft topbar-nav-btn" id="btnTopbarLinksUteis">
+          <span class="icon">🔗</span> Links Úteis
+        </button>
       </div>
     </header>
 
-    <!-- Main Navigation Stepper (8 Etapas) -->
+    <!-- Main Navigation Stepper (9 Etapas) -->
     <nav class="stepper" aria-label="Etapas do planejamento">
       <button class="step-pill active" data-step="1">
         <span class="step-num">1</span>
@@ -40,87 +46,165 @@
       <div class="step-line"></div>
       <button class="step-pill" data-step="2">
         <span class="step-num">2</span>
-        <span class="step-text">Panorama 2027</span>
+        <span class="step-text">Professor & Sala</span>
       </button>
       <div class="step-line"></div>
       <button class="step-pill" data-step="3">
         <span class="step-num">3</span>
-        <span class="step-text">Escopo & Perfil</span>
+        <span class="step-text">Panorama 2027</span>
       </button>
       <div class="step-line"></div>
       <button class="step-pill" data-step="4">
         <span class="step-num">4</span>
-        <span class="step-text">Convenção & Eventos</span>
+        <span class="step-text">Escopo & Perfil</span>
       </button>
       <div class="step-line"></div>
       <button class="step-pill" data-step="5">
         <span class="step-num">5</span>
-        <span class="step-text">Estratégia & Devocional</span>
+        <span class="step-text">Convenção & Eventos</span>
       </button>
       <div class="step-line"></div>
       <button class="step-pill" data-step="6">
         <span class="step-num">6</span>
-        <span class="step-text">Temas & Lacunas</span>
+        <span class="step-text">Estratégia & Devocional</span>
       </button>
       <div class="step-line"></div>
       <button class="step-pill" data-step="7">
         <span class="step-num">7</span>
-        <span class="step-text">Grade 2027</span>
-      </button>
-      <div class="step-line"></div>
-      <button class="step-pill" data-step="8">
-        <span class="step-num">8</span>
-        <span class="step-text">Links Úteis</span>
+        <span class="step-text">Temas & Lacunas</span>
       </button>
     </nav>
 
     <!-- Main Workspace (Viewport com transição lateral) -->
     <main class="workspace">
-      <!-- STEP 1: Tela Inicial de Boas-Vindas & Solicitação do Nome do Professor -->
+      <!-- STEP 1: Tela Inicial Exclusiva de Boas-Vindas -->
       <section class="step-panel active welcome-panel" id="step-1">
         <div class="welcome-hero">
           <span class="welcome-pill">Escola Bíblica Dominical • Ano Letivo 2027</span>
-          <h2>Seja bem-vindo(a) ao Planejamento Curricular da PIBJI!</h2>
+          <h2>Seja bem-vindo(a) ao Planejamento Curricular EBD da PIBJI!</h2>
           <p class="welcome-lead">
             Este assistente foi preparado para ajudar você, professor(a), a estruturar suas aulas de 2027 com fidelidade bíblica, equilíbrio devocional e total sintonia com o calendário e os eventos internos da <strong>Primeira Igreja Batista em Jardim das Imbuias</strong>.
           </p>
 
-          <div class="welcome-form-card">
-            <div class="form-grid two-cols" style="margin-bottom: 14px;">
-              <div class="field-card">
-                <label for="teacherName">Qual é o seu nome, Professor(a)? *</label>
-                <input type="text" id="teacherName" placeholder="Digite seu nome completo (Ex.: Prof. Agnaldo Fernandes)" autofocus />
-              </div>
-              <div class="field-card">
-                <label for="className">Qual classe você irá ministrar? *</label>
-                <select id="className">
-                  <option value="Classe de Adultos em Geral">Classe de Adultos em Geral</option>
-                  <option value="Ministério 50+">Ministério 50+</option>
-                  <option value="Jovens e Universitários">Jovens e Universitários</option>
-                  <option value="Casais e Famílias">Casais e Famílias</option>
-                  <option value="Novos Convertidos / Discipulado">Novos Convertidos / Discipulado</option>
-                  <option value="Toda a EBD (Unificada)">Toda a EBD (Unificada)</option>
-                </select>
+          <div class="welcome-highlights">
+            <div class="welcome-highlight-item">
+              <span>📅</span>
+              <div>
+                <strong>Calendário Integrado 2027</strong>
+                <p>52 domingos mapeados com feriados e datas especiais da PIBJI.</p>
               </div>
             </div>
+            <div class="welcome-highlight-item">
+              <span>📖</span>
+              <div>
+                <strong>Teoria & Vida Devocional</strong>
+                <p>Equilíbrio pedagógico entre exposição bíblica e vivência prática.</p>
+              </div>
+            </div>
+            <div class="welcome-highlight-item">
+              <span>👥</span>
+              <div>
+                <strong>Equipe de Professores por Sala</strong>
+                <p>Cadastro do professor titular e dos demais professores da mesma sala.</p>
+              </div>
+            </div>
+          </div>
 
-            <div class="welcome-actions">
-              <button type="button" class="btn btn-primary btn-lg-welcome" id="btnStartPlanning">
-                Iniciar Planejamento Curricular →
-              </button>
-              <button type="button" class="btn btn-sm btn-soft" id="btnLoadSample">
-                ✨ Carregar Exemplo Preenchido
-              </button>
-            </div>
+          <div class="welcome-cta-box">
+            <button type="button" class="btn btn-primary btn-lg-welcome" id="btnStartWelcome">
+              Iniciar Planejamento Curricular →
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- STEP 2: Panorama Inicial -->
+      <!-- STEP 2: Cadastro do Professor, Seleção da Sala e Demais Professores na Sala -->
       <section class="step-panel" id="step-2">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 2 de 8 • Visão Geral do Calendário</span>
+            <span class="eyebrow">Etapa 2 de 9 • Identificação & Equipe Docente</span>
+            <h2>Cadastro do Professor, Seleção da Sala & Equipe da Classe</h2>
+            <p>Informe o seu nome como professor(a), selecione a sala/classe que irá ministrar em 2027 e, se houver, cadastre os <strong>demais professores que atuam nesta mesma sala</strong> (revezamento ou auxiliares).</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" id="btnLoadSample">
+            ✨ Carregar Exemplo Preenchido
+          </button>
+        </div>
+
+        <div class="welcome-form-card">
+          <div class="form-grid three-cols" style="margin-bottom: 18px;">
+            <div class="field-card">
+              <label for="teacherName">Nome do(a) Professor(a) Responsável pelo Plano *</label>
+              <input type="text" id="teacherName" placeholder="Digite seu nome completo (Ex.: Prof. Agnaldo Fernandes)" />
+            </div>
+            <div class="field-card">
+              <label for="teacherRole">Função / Regime de Revezamento na Sala *</label>
+              <select id="teacherRole">
+                <option value="Titular Único (Todas as aulas)">Titular Único (Todas as aulas)</option>
+                <option value="Revezamento Semanal (1x1 — Alterna cada domingo)" selected>Revezamento Semanal (1x1 — Alterna cada domingo)</option>
+                <option value="Revezamento Quinzenal (2 aulas seguidas cada)">Revezamento Quinzenal (2 aulas seguidas cada)</option>
+                <option value="Revezamento Mensal (1 mês cada professor)">Revezamento Mensal (1 mês cada professor)</option>
+                <option value="Revezamento por Trimestre / Bloco">Revezamento por Trimestre / Bloco</option>
+                <option value="Professor(a) Substituto(a) / Suplente">Professor(a) Substituto(a) / Suplente</option>
+                <option value="Professor(a) Auxiliar / Apoio">Professor(a) Auxiliar / Apoio</option>
+              </select>
+            </div>
+            <div class="field-card">
+              <label for="className">Seleção da Sala / Classe da EBD *</label>
+              <select id="className">
+                <option value="Classe de Adultos em Geral">Classe de Adultos em Geral</option>
+                <option value="Ministério 50+">Ministério 50+</option>
+                <option value="Jovens e Universitários">Jovens e Universitários</option>
+                <option value="Casais e Famílias">Casais e Famílias</option>
+                <option value="Novos Convertidos / Discipulado">Novos Convertidos / Discipulado</option>
+                <option value="Toda a EBD (Unificada)">Toda a EBD (Unificada)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Cadastro dos demais professores na mesma sala (se houver) -->
+          <div class="co-teachers-box">
+            <div class="co-teachers-header">
+              <div>
+                <h3>👥 Demais Professores na Sala & Escala de Revezamento (Opcional)</h3>
+                <p>Caso esta sala conte com outros professores em revezamento, substitutos ou auxiliares em 2027, cadastre-os abaixo para preencher automaticamente e permitir editar quem dará cada aula na grade.</p>
+              </div>
+              <span class="co-teachers-badge" id="coTeachersCountBadge">0 professor(es) adicional(is)</span>
+            </div>
+
+            <div class="co-teacher-form-row">
+              <input type="text" id="coTeacherNameInput" placeholder="Nome do(a) outro(a) professor(a) da sala (Ex.: Profa. Patrícia Rosa)" />
+              <select id="coTeacherRoleSelect">
+                <option value="Revezamento Semanal (1x1 — Alterna cada domingo)">Revezamento Semanal (1x1 — Alterna cada domingo)</option>
+                <option value="Revezamento Quinzenal (2 aulas seguidas cada)">Revezamento Quinzenal (2 aulas seguidas cada)</option>
+                <option value="Revezamento Mensal (1 mês cada professor)">Revezamento Mensal (1 mês cada professor)</option>
+                <option value="Revezamento por Trimestre / Bloco">Revezamento por Trimestre / Bloco</option>
+                <option value="Professor(a) Titular (Revezamento)">Professor(a) Titular (Revezamento)</option>
+                <option value="Professor(a) Substituto(a) / Suplente">Professor(a) Substituto(a) / Suplente</option>
+                <option value="Professor(a) Auxiliar / Apoio">Professor(a) Auxiliar / Apoio</option>
+              </select>
+              <button type="button" class="btn btn-success" id="btnAddCoTeacher">
+                + Adicionar Professor na Sala
+              </button>
+            </div>
+
+            <div class="co-teachers-list" id="coTeachersList"></div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Voltar às Boas-Vindas</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmTeacherAndClass">
+            Confirmar Cadastro & Ver Panorama 2027 →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Panorama Inicial -->
+      <section class="step-panel" id="step-3">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 3 de 9 • Visão Geral do Calendário</span>
             <h2>Panorama do Calendário EBD 2027 — <span id="welcomeTeacherDisplay">Professor(a)</span></h2>
             <p>Confira os indicadores essenciais do calendário da <strong>Primeira Igreja Batista em Jardim das Imbuias</strong> para 2027. No quadro de <strong>Eventos Internos da PIBJI</strong>, você pode trocar a data ou excluir qualquer evento.</p>
           </div>
@@ -154,24 +238,24 @@
             <div class="overview-icon">🗓️</div>
             <span class="overview-label">Domingos Próximos aos Feriados</span>
             <strong class="overview-number"><span id="kpiHolidayCount">10</span> Datas</strong>
-            <p class="overview-desc">As informações aos Domingos próximos aos feriados poderão ser alterados na etapa 7.</p>
+            <p class="overview-desc">As informações aos Domingos próximos aos feriados poderão ser alterados na etapa 8.</p>
             <ul class="overview-mini-list" id="overviewHolidayList"></ul>
           </div>
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Voltar às Boas-Vindas</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Voltar ao Cadastro & Sala</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(4)">
             Próximo: Escopo & Perfil do Estudo →
           </button>
         </div>
       </section>
 
       <!-- STEP 3: Horizonte (Anual ou por Período), Organização e Profundidade -->
-      <section class="step-panel" id="step-3">
+      <section class="step-panel" id="step-4">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 3 de 8</span>
+            <span class="eyebrow">Etapa 4 de 9</span>
             <h2>Horizonte do Planejamento e Perfil Didático</h2>
             <p>Escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período específico</strong> e defina a abordagem das aulas.</p>
           </div>
@@ -280,18 +364,18 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Voltar ao Panorama</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(4)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">← Voltar ao Panorama</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(5)">
             Próximo: Convenção & Eventos PIBJI →
           </button>
         </div>
       </section>
 
       <!-- STEP 4: Tela de Convenção -->
-      <section class="step-panel" id="step-4">
+      <section class="step-panel" id="step-5">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 4 de 8 • Tela de Convenção</span>
+            <span class="eyebrow">Etapa 5 de 9 • Tela de Convenção</span>
             <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja, confirme se haverá aula em domingos próximos a feriados e insira temas próprios com data ou trimestre definido.</p>
           </div>
@@ -357,18 +441,18 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">← Voltar</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(5)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">← Voltar</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(6)">
             Próximo: Estratégia Teórica & Devocional →
           </button>
         </div>
       </section>
 
       <!-- STEP 5: Estratégia Teórica & Devocional -->
-      <section class="step-panel" id="step-5">
+      <section class="step-panel" id="step-6">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 5 de 8</span>
+            <span class="eyebrow">Etapa 6 de 9</span>
             <h2>Estratégia Pedagógica: Teoria + Vida Devocional</h2>
             <p>Uma EBD transformadora não apenas informa a mente, mas forma hábitos espirituais. Defina como sua classe vai unir estudo bíblico e vivência.</p>
           </div>
@@ -461,18 +545,18 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">← Voltar para Convenção</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(6)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar para Convenção</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(7)">
             Próximo: Diagnóstico de Temas & Lacunas →
           </button>
         </div>
       </section>
 
       <!-- STEP 6: Radar de Temas Esquecidos & Seleção de Blocos -->
-      <section class="step-panel" id="step-6">
+      <section class="step-panel" id="step-7">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 6 de 8</span>
+            <span class="eyebrow">Etapa 7 de 9</span>
             <h2>Radar de Temas Esquecidos & Escolha dos Blocos</h2>
             <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar e configure os eixos dos trimestres ativos no seu planejamento.</p>
           </div>
@@ -539,7 +623,7 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Voltar</button>
           <button type="button" class="btn btn-primary" id="btnGeneratePlan">
             ✨ Gerar Grade Curricular 2027
           </button>
@@ -547,12 +631,12 @@
       </section>
 
       <!-- STEP 7: Revisão Interativa, Edição de Feriados/Aulas, Validação & Salvamento -->
-      <section class="step-panel" id="step-7">
+      <section class="step-panel" id="step-8">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 8 • Revisão, Validação & Exportação</span>
+            <span class="eyebrow">Etapa 8 de 9 • Revisão, Validação & Exportação</span>
             <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
-            <p>Clique em qualquer título, texto bíblico, foco devocional ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar e salvar.</p>
+            <p>Clique em qualquer título, texto bíblico, foco devocional, <strong>professor(a) que dará a aula</strong> ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar e salvar.</p>
           </div>
           <div class="review-actions">
             <button type="button" class="btn btn-success" id="btnSaveTeacherProfile">
@@ -601,12 +685,12 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Ajustar Temas</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Ajustar Temas</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" onclick="saveCurrentTeacher(true)">
               💾 Salvar e Voltar à Tela Inicial
             </button>
-            <button type="button" class="btn btn-primary" onclick="goToStep(8)">
+            <button type="button" class="btn btn-primary" onclick="goToStep(9)">
               Próximo: Links Úteis & Downloads CBB →
             </button>
           </div>
@@ -614,10 +698,10 @@
       </section>
 
       <!-- STEP 8: Última Página — Links Úteis & Downloads Diretos da CBB -->
-      <section class="step-panel" id="step-8">
+      <section class="step-panel" id="step-9">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 8 de 8 • Última Página • Documentos Oficiais & Apoio</span>
+            <span class="eyebrow">Etapa 9 de 9 • Última Página • Documentos Oficiais & Apoio</span>
             <h2>Links Úteis & Downloads Diretos da Convenção Batista Brasileira</h2>
             <p>Faça o download direto dos documentos oficiais da <strong>Convenção Batista Brasileira (CBB)</strong> em PDF para o planejamento de 2027 e acesse portais bíblicos de apoio ao professor.</p>
           </div>
@@ -680,29 +764,20 @@
           </div>
         </div>
 
-        <!-- Diretório Completo de Links Úteis + Cadastro de Novos Links -->
+        <!-- Diretório Completo de Links Úteis -->
         <div class="links-directory-card" style="margin-top: 22px;">
           <div class="links-header">
             <div>
-              <h3>🔗 Portais Bíblicos, Convenção Batista & Recursos da PIBJI</h3>
-              <p>Clique para abrir em nova aba ou salve novos links importantes da sua classe abaixo.</p>
+              <h3>🔗 Portais Oficiais da Convenção Batista Brasileira & Convicção Editora</h3>
+              <p>Clique para abrir os portais e materiais oficiais em uma nova aba.</p>
             </div>
           </div>
 
           <div class="useful-links-grid" id="usefulLinksList"></div>
-
-          <form id="addCustomUsefulLinkForm" class="add-link-box" style="margin-top: 16px;">
-            <div class="add-link-title">+ Adicionar Link Útil Personalizado da Classe / Igreja</div>
-            <div class="add-link-inputs">
-              <input type="text" id="customUsefulLinkTitle" placeholder="Nome do documento ou portal (Ex.: Pasta Google Drive EBD)" required />
-              <input type="url" id="customUsefulLinkUrl" placeholder="https://..." required />
-              <button type="submit" class="btn btn-sm btn-primary">+ Salvar Link</button>
-            </div>
-          </form>
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Voltar à Grade 2027</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(8)">← Voltar à Grade 2027</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppShareModal()">
               📲 Enviar Planejamento (.JSON) via WhatsApp

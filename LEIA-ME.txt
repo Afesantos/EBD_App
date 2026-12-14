@@ -1,13 +1,11 @@
-PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v12)
+PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v16)
 Primeira Igreja Batista em Jardim das Imbuias
 =============================================
 
 Como usar:
 1. Extraia o conteúdo deste arquivo ZIP em uma pasta no seu computador.
 2. Abra o arquivo 'index.html' diretamente no navegador (Chrome, Edge, Firefox ou Safari).
-3. Consulte o arquivo 'FUNCIONALIDADES.md' para ver o guia completo de todas as 8 etapas.
+3. Consulte o arquivo 'FUNCIONALIDADES.md' para ver o guia completo das etapas.
 
-Novidades desta versão:
-- Nova Etapa 8 (Última Página): "Links Úteis & Downloads Diretos da CBB", com botões de download direto para 'compromisso-facilitador-1t2027.pdf' e 'MATRIZ CURRICULAR DA CBB.pdf', além de portais bíblicos e cadastro de links personalizados.
-- Envio do planejamento em .JSON via WhatsApp para outra pessoa na Etapa 7 e Etapa 8.
-- Documentação técnica e funcional incluída em 'FUNCIONALIDADES.md'.
+Novidades desta versão (v16):
+- Tela de Links Úteis: Removidos os cartões 'Buscador Bíblico 50+ (PIBJI)', 'Minha Declaração de Fé' e o formulário '+ Adicionar Link Útil Personalizado da Classe / Igreja', mantendo apenas os downloads diretos e portais oficiais da CBB e Convicção Editora.

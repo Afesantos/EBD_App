@@ -239,21 +239,5 @@ const DEFAULT_USEFUL_LINKS = [
     desc: "Catálogo completo das revistas do 1T 2027 (Compromisso, Atitude, Conectando, Diálogo & Ação, Vivendo, Crescendo e Aprendendo).",
     url: "https://www.conviccaoeditora.com.br/1t2027",
     isPdfDownload: false
-  },
-  {
-    id: "link_buscador_pibji",
-    category: "Ferramenta Bíblica PIBJI",
-    title: "Buscador Bíblico 50+ (PIBJI)",
-    desc: "Pesquisa rápida de versículos, palavras-chave e referências bíblicas para preparação das aulas.",
-    url: "https://afesantos.github.io/Buscador-Biblico-50mais/",
-    isPdfDownload: false
-  },
-  {
-    id: "link_declaracao_fe",
-    category: "Doutrina & Fé",
-    title: "Minha Declaração de Fé",
-    desc: "Guia de fundamentos doutrinários e princípios batistas para consulta dos professores e alunos.",
-    url: "https://afesantos.github.io/Minha-Declaracao-de-Fe/#inicio",
-    isPdfDownload: false
   }
 ];
