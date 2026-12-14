@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initScopeControls();
   initConventionScreen();
   renderForgottenTopics();
+  initUsefulLinksSection();
   render12MonthCalendar();
   updateSavedTeachersUI();
   updateGlobalCounters();
@@ -51,6 +52,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnSaveTeacherProfile").addEventListener("click", () => saveCurrentTeacher(false));
   document.getElementById("btnExportJson").addEventListener("click", exportCurrentPlanJson);
   document.getElementById("btnExportAllTeachers").addEventListener("click", exportAllTeachersJson);
+  document.getElementById("btnOpenWhatsAppModal").addEventListener("click", openWhatsAppShareModal);
+  document.getElementById("btnSendWhatsAppJson").addEventListener("click", sendPlanJsonViaWhatsApp);
+  document.getElementById("btnDownloadJsonFromWaModal").addEventListener("click", exportCurrentPlanJson);
 
   // Modais
   document.getElementById("btnOpenCalendarModal").addEventListener("click", () => {
@@ -1183,6 +1187,8 @@ function resetFormForNewTeacher() {
   document.getElementById("teacherName").value = "";
   document.getElementById("continuingBook").value = "";
   document.getElementById("teacherNotes").value = "";
+  const waMsgEl = document.getElementById("waCustomMessage");
+  if (waMsgEl) waMsgEl.value = "";
   customTeacherTopics = [];
   refreshConventionLists();
   updateGlobalCounters();
@@ -1274,6 +1280,93 @@ function deleteSavedTeacher(idx) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   updateSavedTeachersUI();
   showToast("Registro removido.");
+}
+
+
+// =========================================================
+// ENVIO DO PLANEJAMENTO (.JSON) VIA WHATSAPP
+// =========================================================
+function getCurrentPlanJsonFilename() {
+  if (!currentPlan) return "grade_ebd_2027_pibji.json";
+  const slug = currentPlan.teacherName
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  return `grade_ebd_2027_${slug || "professor"}.json`;
+}
+
+function openWhatsAppShareModal() {
+  if (!currentPlan) {
+    generateCurriculumPlan(false);
+  }
+  const filename = getCurrentPlanJsonFilename();
+  const statusBox = document.getElementById("waPlanStatusBox");
+  statusBox.innerHTML = `
+    <span class="wa-file-icon">📄</span>
+    <div>
+      <strong>${filename}</strong>
+      <span>${currentPlan.teacherName} • ${currentPlan.className} • ${currentPlan.totalActiveLessons} aula(s) (${currentPlan.scopeDescription})</span>
+    </div>
+  `;
+
+  const msgInput = document.getElementById("waCustomMessage");
+  msgInput.value = `Olá! Segue o arquivo .JSON com o Planejamento Curricular EBD 2027 (${currentPlan.className}) — Prof. ${currentPlan.teacherName} (PIBJI).`;
+
+  openModal("whatsappShareModal");
+}
+
+async function sendPlanJsonViaWhatsApp() {
+  if (!currentPlan) {
+    generateCurriculumPlan(false);
+  }
+
+  const filename = getCurrentPlanJsonFilename();
+  const jsonString = JSON.stringify(currentPlan, null, 2);
+  const blob = new Blob([jsonString], { type: "application/json" });
+  const file = new File([blob], filename, { type: "application/json" });
+
+  const customMsg = document.getElementById("waCustomMessage").value.trim() ||
+    `Planejamento Curricular EBD 2027 - ${currentPlan.teacherName} (${currentPlan.className})`;
+
+  const rawPhone = document.getElementById("waRecipientPhone").value.replace(/\D/g, "");
+  const formattedPhone = rawPhone
+    ? (rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`)
+    : "";
+
+  // 1) Tenta compartilhamento nativo de arquivo (Android, iOS e navegadores compatíveis)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        title: `Planejamento EBD 2027 • ${currentPlan.teacherName}`,
+        text: customMsg,
+        files: [file]
+      });
+      closeModal("whatsappShareModal");
+      showToast("Arquivo .JSON compartilhado via WhatsApp!");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return; // Usuário cancelou o menu de compartilhamento
+      }
+      // Se o navegador/SO recusar o tipo .json no Web Share, segue para o fallback abaixo
+    }
+  }
+
+  // 2) Fallback Desktop / Navegadores sem anexo direto: baixa o .JSON e abre o WhatsApp com o destinatário e mensagem prontos
+  downloadJson(currentPlan, filename);
+
+  const encodedText = encodeURIComponent(
+    `${customMsg}\n\n📎 Arquivo gerado: ${filename} (${currentPlan.totalActiveLessons} aulas • ${currentPlan.scopeDescription})`
+  );
+  const waUrl = formattedPhone
+    ? `https://wa.me/${formattedPhone}?text=${encodedText}`
+    : `https://api.whatsapp.com/send?text=${encodedText}`;
+
+  window.open(waUrl, "_blank", "noopener,noreferrer");
+  closeModal("whatsappShareModal");
+  showToast(`Arquivo "${filename}" baixado! Anexe-o na conversa do WhatsApp aberta.`);
 }
 
 function exportCurrentPlanJson() {
@@ -1382,3 +1475,103 @@ function showToast(msg) {
 window.addEventListener("beforeprint", () => {
   render12MonthCalendar();
 });
+
+
+// =========================================================
+// LINKS ÚTEIS & DOWNLOAD DIRETO DE DOCUMENTOS CBB (ETAPA 8)
+// =========================================================
+const USEFUL_LINKS_STORAGE_KEY = "pibji_ebd_2027_custom_links_v1";
+
+function initUsefulLinksSection() {
+  renderUsefulLinks();
+  const form = document.getElementById("addCustomUsefulLinkForm");
+  if (!form) return;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const titleInput = document.getElementById("customUsefulLinkTitle");
+    const urlInput = document.getElementById("customUsefulLinkUrl");
+    const title = titleInput.value.trim();
+    const url = urlInput.value.trim();
+    if (!title || !url) return;
+
+    const customLinks = getCustomUsefulLinks();
+    customLinks.push({
+      id: `custom_link_${Date.now()}`,
+      category: "Link Salvo pelo Professor",
+      title,
+      desc: "Recurso personalizado adicionado para apoio às aulas da classe.",
+      url,
+      isCustom: true
+    });
+    localStorage.setItem(USEFUL_LINKS_STORAGE_KEY, JSON.stringify(customLinks));
+
+    titleInput.value = "";
+    urlInput.value = "";
+    renderUsefulLinks();
+    showToast(`Link "${title}" adicionado à lista de Links Úteis!`);
+  });
+}
+
+function getCustomUsefulLinks() {
+  try {
+    return JSON.parse(localStorage.getItem(USEFUL_LINKS_STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function removeCustomUsefulLink(id) {
+  const updated = getCustomUsefulLinks().filter(item => item.id !== id);
+  localStorage.setItem(USEFUL_LINKS_STORAGE_KEY, JSON.stringify(updated));
+  renderUsefulLinks();
+  showToast("Link removido.");
+}
+
+function triggerDirectPdfDownload(event, url, filename) {
+  // Tenta disparar download direto via anchor com atributo download e fallback em nova aba
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.setAttribute("download", filename);
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`Iniciando download de "${filename}"...`);
+    if (event) event.preventDefault();
+  } catch {
+    // Permite o comportamento padrão do link <a> abrir o PDF no navegador
+  }
+}
+
+function renderUsefulLinks() {
+  const container = document.getElementById("usefulLinksList");
+  if (!container) return;
+
+  const baseLinks = typeof DEFAULT_USEFUL_LINKS !== "undefined" ? DEFAULT_USEFUL_LINKS : [];
+  const allLinks = [...baseLinks, ...getCustomUsefulLinks()];
+
+  container.innerHTML = allLinks.map(link => {
+    const actionBtn = link.isPdfDownload
+      ? `<a href="${link.url}" download="${link.filename}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" onclick="triggerDirectPdfDownload(event, '${link.url}', '${link.filename}')">⬇️ Baixar PDF</a>`
+      : `<a href="${link.url}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-soft">Abrir ↗</a>`;
+
+    return `
+      <div class="useful-link-item">
+        <div>
+          <span class="link-cat-badge">${link.category}</span>
+          <a href="${link.url}" ${link.isPdfDownload ? `download="${link.filename}"` : ""} target="_blank" rel="noopener noreferrer" class="link-item-title">
+            ${link.title} ↗
+          </a>
+          <p class="link-item-desc">${link.desc}</p>
+        </div>
+        <div class="link-item-actions">
+          ${actionBtn}
+          ${link.isCustom ? `<button type="button" class="btn-icon-del" title="Excluir link" onclick="removeCustomUsefulLink('${link.id}')">✕</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}

@@ -1,13 +1,13 @@
-PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v6)
+PLANEJADOR CURRICULAR EBD 2027 • PIBJI (v12)
 Primeira Igreja Batista em Jardim das Imbuias
-============================================
+=============================================
 
 Como usar:
 1. Extraia o conteúdo deste arquivo ZIP em uma pasta no seu computador.
 2. Abra o arquivo 'index.html' diretamente no navegador (Chrome, Edge, Firefox ou Safari).
+3. Consulte o arquivo 'FUNCIONALIDADES.md' para ver o guia completo de todas as 8 etapas.
 
-Atualizações da versão v6:
-- Nome oficial da PIBJI atualizado para: Primeira Igreja Batista em Jardim das Imbuias.
-- Atualização dinâmica das referências de registros salvos assim que o professor digita seu nome na Tela Inicial.
-- Etapa 2 (Panorama 2027): Exibe "Total de Aulas no Ano" (52 domingos) e "Total de Aulas Disponíveis" (domingos do ano menos os domingos sem aula), além do aviso de que os domingos próximos aos feriados podem ser alterados na Etapa 7.
-- Etapa 7 (Grade 2027): Permite alterar diretamente os domingos próximos aos feriados, valida e alerta caso existam datas truncadas ou estudos coincidentes na mesma data antes de salvar, e grava o registro com o nome do professor e a data de criação.
+Novidades desta versão:
+- Nova Etapa 8 (Última Página): "Links Úteis & Downloads Diretos da CBB", com botões de download direto para 'compromisso-facilitador-1t2027.pdf' e 'MATRIZ CURRICULAR DA CBB.pdf', além de portais bíblicos e cadastro de links personalizados.
+- Envio do planejamento em .JSON via WhatsApp para outra pessoa na Etapa 7 e Etapa 8.
+- Documentação técnica e funcional incluída em 'FUNCIONALIDADES.md'.

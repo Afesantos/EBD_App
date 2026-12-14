@@ -31,7 +31,7 @@
       </div>
     </header>
 
-    <!-- Main Navigation Stepper (7 Etapas) -->
+    <!-- Main Navigation Stepper (8 Etapas) -->
     <nav class="stepper" aria-label="Etapas do planejamento">
       <button class="step-pill active" data-step="1">
         <span class="step-num">1</span>
@@ -66,6 +66,11 @@
       <button class="step-pill" data-step="7">
         <span class="step-num">7</span>
         <span class="step-text">Grade 2027</span>
+      </button>
+      <div class="step-line"></div>
+      <button class="step-pill" data-step="8">
+        <span class="step-num">8</span>
+        <span class="step-text">Links Úteis</span>
       </button>
     </nav>
 
@@ -115,7 +120,7 @@
       <section class="step-panel" id="step-2">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 2 de 7 • Visão Geral do Calendário</span>
+            <span class="eyebrow">Etapa 2 de 8 • Visão Geral do Calendário</span>
             <h2>Panorama do Calendário EBD 2027 — <span id="welcomeTeacherDisplay">Professor(a)</span></h2>
             <p>Confira os indicadores essenciais do calendário da <strong>Primeira Igreja Batista em Jardim das Imbuias</strong> para 2027. No quadro de <strong>Eventos Internos da PIBJI</strong>, você pode trocar a data ou excluir qualquer evento.</p>
           </div>
@@ -166,7 +171,7 @@
       <section class="step-panel" id="step-3">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 3 de 7</span>
+            <span class="eyebrow">Etapa 3 de 8</span>
             <h2>Horizonte do Planejamento e Perfil Didático</h2>
             <p>Escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período específico</strong> e defina a abordagem das aulas.</p>
           </div>
@@ -286,7 +291,7 @@
       <section class="step-panel" id="step-4">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 4 de 7 • Tela de Convenção</span>
+            <span class="eyebrow">Etapa 4 de 8 • Tela de Convenção</span>
             <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja, confirme se haverá aula em domingos próximos a feriados e insira temas próprios com data ou trimestre definido.</p>
           </div>
@@ -363,7 +368,7 @@
       <section class="step-panel" id="step-5">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 5 de 7</span>
+            <span class="eyebrow">Etapa 5 de 8</span>
             <h2>Estratégia Pedagógica: Teoria + Vida Devocional</h2>
             <p>Uma EBD transformadora não apenas informa a mente, mas forma hábitos espirituais. Defina como sua classe vai unir estudo bíblico e vivência.</p>
           </div>
@@ -467,7 +472,7 @@
       <section class="step-panel" id="step-6">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 6 de 7</span>
+            <span class="eyebrow">Etapa 6 de 8</span>
             <h2>Radar de Temas Esquecidos & Escolha dos Blocos</h2>
             <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar e configure os eixos dos trimestres ativos no seu planejamento.</p>
           </div>
@@ -545,13 +550,16 @@
       <section class="step-panel" id="step-7">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 7 • Revisão, Validação & Exportação</span>
+            <span class="eyebrow">Etapa 7 de 8 • Revisão, Validação & Exportação</span>
             <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
             <p>Clique em qualquer título, texto bíblico, foco devocional ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar e salvar.</p>
           </div>
           <div class="review-actions">
             <button type="button" class="btn btn-success" id="btnSaveTeacherProfile">
               💾 Salvar Registro do Professor
+            </button>
+            <button type="button" class="btn btn-whatsapp" id="btnOpenWhatsAppModal">
+              📲 Enviar .JSON via WhatsApp
             </button>
             <button type="button" class="btn btn-outline" onclick="window.print()">
               🖨️ Imprimir / Salvar PDF
@@ -594,9 +602,115 @@
 
         <div class="panel-footer">
           <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Ajustar Temas</button>
-          <button type="button" class="btn btn-success" onclick="saveCurrentTeacher(true)">
-            💾 Salvar e voltar a tela Inicial
-          </button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="saveCurrentTeacher(true)">
+              💾 Salvar e Voltar à Tela Inicial
+            </button>
+            <button type="button" class="btn btn-primary" onclick="goToStep(8)">
+              Próximo: Links Úteis & Downloads CBB →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 8: Última Página — Links Úteis & Downloads Diretos da CBB -->
+      <section class="step-panel" id="step-8">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 8 de 8 • Última Página • Documentos Oficiais & Apoio</span>
+            <h2>Links Úteis & Downloads Diretos da Convenção Batista Brasileira</h2>
+            <p>Faça o download direto dos documentos oficiais da <strong>Convenção Batista Brasileira (CBB)</strong> em PDF para o planejamento de 2027 e acesse portais bíblicos de apoio ao professor.</p>
+          </div>
+        </div>
+
+        <!-- Destaques de Download Direto (PDFs Oficiais CBB) -->
+        <div class="cbb-downloads-grid">
+          <div class="cbb-download-card">
+            <div class="cbb-doc-badge">PDF OFICIAL CBB • 1º TRIMESTRE 2027</div>
+            <div class="cbb-doc-main">
+              <div class="cbb-pdf-icon">📕</div>
+              <div>
+                <h3>compromisso-facilitador-1t2027.pdf</h3>
+                <p>Revista <strong>Compromisso Facilitador (1T 2027)</strong> da Convenção Batista Brasileira / Convicção Editora, com orientações didáticas para professores de adultos.</p>
+              </div>
+            </div>
+            <div class="cbb-doc-actions">
+              <a href="https://convencaobatista.com.br/site/uploads/compromisso-facilitador-1t2027.pdf"
+                 download="compromisso-facilitador-1t2027.pdf"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn btn-primary"
+                 onclick="triggerDirectPdfDownload(event, 'https://convencaobatista.com.br/site/uploads/compromisso-facilitador-1t2027.pdf', 'compromisso-facilitador-1t2027.pdf')">
+                ⬇️ Baixar compromisso-facilitador-1t2027.pdf
+              </a>
+              <a href="https://www.conviccaoeditora.com.br/compromisso-facilitador-1t-2027"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn btn-outline">
+                🌐 Página na Convicção Editora ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="cbb-download-card">
+            <div class="cbb-doc-badge">PDF OFICIAL CBB • MATRIZ CURRICULAR</div>
+            <div class="cbb-doc-main">
+              <div class="cbb-pdf-icon">📘</div>
+              <div>
+                <h3>MATRIZ CURRICULAR DA CBB.pdf</h3>
+                <p>Documento oficial da <strong>Matriz Curricular Contínua de Educação Cristã</strong> da Convenção Batista Brasileira com a sequência cíclica de estudos da EBD.</p>
+              </div>
+            </div>
+            <div class="cbb-doc-actions">
+              <a href="https://convencaobatista.com.br/site/uploads/MATRIZ%20CURRICULAR%20DA%20CBB.pdf"
+                 download="MATRIZ CURRICULAR DA CBB.pdf"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn btn-primary"
+                 onclick="triggerDirectPdfDownload(event, 'https://convencaobatista.com.br/site/uploads/MATRIZ%20CURRICULAR%20DA%20CBB.pdf', 'MATRIZ CURRICULAR DA CBB.pdf')">
+                ⬇️ Baixar MATRIZ CURRICULAR DA CBB.pdf
+              </a>
+              <a href="https://convencaobatista.com.br/site/pagina.php?DOD_ID=1125"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn btn-outline">
+                🌐 Página Oficial na CBB ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diretório Completo de Links Úteis + Cadastro de Novos Links -->
+        <div class="links-directory-card" style="margin-top: 22px;">
+          <div class="links-header">
+            <div>
+              <h3>🔗 Portais Bíblicos, Convenção Batista & Recursos da PIBJI</h3>
+              <p>Clique para abrir em nova aba ou salve novos links importantes da sua classe abaixo.</p>
+            </div>
+          </div>
+
+          <div class="useful-links-grid" id="usefulLinksList"></div>
+
+          <form id="addCustomUsefulLinkForm" class="add-link-box" style="margin-top: 16px;">
+            <div class="add-link-title">+ Adicionar Link Útil Personalizado da Classe / Igreja</div>
+            <div class="add-link-inputs">
+              <input type="text" id="customUsefulLinkTitle" placeholder="Nome do documento ou portal (Ex.: Pasta Google Drive EBD)" required />
+              <input type="url" id="customUsefulLinkUrl" placeholder="https://..." required />
+              <button type="submit" class="btn btn-sm btn-primary">+ Salvar Link</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Voltar à Grade 2027</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppShareModal()">
+              📲 Enviar Planejamento (.JSON) via WhatsApp
+            </button>
+            <button type="button" class="btn btn-success" onclick="saveCurrentTeacher(true)">
+              💾 Salvar Registro e Voltar à Tela Inicial
+            </button>
+          </div>
         </div>
       </section>
     </main>
@@ -641,6 +755,51 @@
         </button>
         <button type="button" class="btn btn-primary" id="btnNewTeacherFromModal">
           + Novo Planejamento
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: Enviar Planejamento (.JSON) via WhatsApp -->
+  <div class="modal-backdrop" id="whatsappShareModal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header wa-modal-header">
+        <div>
+          <h3>📲 Enviar Planejamento (.JSON) via WhatsApp</h3>
+          <p>Envie o arquivo oficial da grade curricular 2027 para a Superintendência da EBD, secretaria ou outro professor.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="whatsappShareModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="wa-file-pill" id="waPlanStatusBox"></div>
+
+        <div class="wa-form-grid">
+          <div class="field-card">
+            <label for="waRecipientPhone">WhatsApp do Destinatário (Opcional)</label>
+            <input type="tel" id="waRecipientPhone" placeholder="Ex.: 11999999999 (DDD + número)" />
+            <small class="hint">Deixe em branco para escolher o contato ou grupo diretamente na lista do WhatsApp.</small>
+          </div>
+          <div class="field-card">
+            <label for="waCustomMessage">Mensagem de Acompanhamento</label>
+            <textarea id="waCustomMessage" rows="2" placeholder="Mensagem enviada junto com o planejamento..."></textarea>
+          </div>
+        </div>
+
+        <div class="wa-helper-note">
+          <strong>Como o arquivo .JSON é enviado:</strong>
+          <ul>
+            <li><strong>No celular (Android / iPhone) ou navegadores com suporte a anexo:</strong> Abre o menu nativo de compartilhamento do sistema já com o arquivo <code>.json</code> anexado para envio direto no WhatsApp.</li>
+            <li><strong>No computador (WhatsApp Web / Desktop):</strong> Faz o download automático do arquivo <code>.json</code> e abre a conversa no WhatsApp pronta para você anexar o arquivo baixado.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnDownloadJsonFromWaModal">
+          📥 Baixar Cópia .JSON
+        </button>
+        <button type="button" class="btn btn-whatsapp" id="btnSendWhatsAppJson">
+          📤 Enviar .JSON pelo WhatsApp
         </button>
       </div>
     </div>

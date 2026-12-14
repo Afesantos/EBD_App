@@ -200,3 +200,60 @@ const QUARTER_TEMPLATES = {
     ]
   }
 };
+
+
+// Links Úteis e Documentos Oficiais da CBB & Apoio ao Professor PIBJI
+const DEFAULT_USEFUL_LINKS = [
+  {
+    id: "link_compromisso_facilitador_1t2027",
+    category: "Download Direto • Revista CBB 2027",
+    title: "compromisso-facilitador-1t2027.pdf (Revista Compromisso Facilitador • 1º Trimestre 2027)",
+    desc: "Material oficial de apoio ao professor/facilitador da Convenção Batista Brasileira (Convicção Editora) para o 1º Trimestre de 2027.",
+    url: "https://convencaobatista.com.br/site/uploads/compromisso-facilitador-1t2027.pdf",
+    altUrl: "https://www.conviccaoeditora.com.br/compromisso-facilitador-1t-2027",
+    filename: "compromisso-facilitador-1t2027.pdf",
+    isPdfDownload: true
+  },
+  {
+    id: "link_matriz_curricular_cbb",
+    category: "Download Direto • Documento Oficial CBB",
+    title: "MATRIZ CURRICULAR DA CBB.pdf (Matriz Curricular Contínua de Educação Cristã)",
+    desc: "Documento oficial da Convenção Batista Brasileira com a estrutura cíclica/contínua das revistas e faixas etárias da Escola Bíblica Dominical.",
+    url: "https://convencaobatista.com.br/site/uploads/MATRIZ%20CURRICULAR%20DA%20CBB.pdf",
+    altUrl: "https://convencaobatista.com.br/site/pagina.php?DOD_ID=1125",
+    filename: "MATRIZ CURRICULAR DA CBB.pdf",
+    isPdfDownload: true
+  },
+  {
+    id: "link_cbb_portal",
+    category: "Convenção Batista Brasileira",
+    title: "Portal Oficial da Convenção Batista Brasileira (CBB) — Educação Cristã",
+    desc: "Acesso à página institucional de Educação Cristã, documentos batistas, calendário 2027 e publicações oficiais.",
+    url: "https://convencaobatista.com.br/site/pagina.php?DOD_ID=1125",
+    isPdfDownload: false
+  },
+  {
+    id: "link_conviccao_1t2027",
+    category: "Editora Oficial CBB",
+    title: "Convicção Editora — Catálogo EBD 1º Trimestre 2027",
+    desc: "Catálogo completo das revistas do 1T 2027 (Compromisso, Atitude, Conectando, Diálogo & Ação, Vivendo, Crescendo e Aprendendo).",
+    url: "https://www.conviccaoeditora.com.br/1t2027",
+    isPdfDownload: false
+  },
+  {
+    id: "link_buscador_pibji",
+    category: "Ferramenta Bíblica PIBJI",
+    title: "Buscador Bíblico 50+ (PIBJI)",
+    desc: "Pesquisa rápida de versículos, palavras-chave e referências bíblicas para preparação das aulas.",
+    url: "https://afesantos.github.io/Buscador-Biblico-50mais/",
+    isPdfDownload: false
+  },
+  {
+    id: "link_declaracao_fe",
+    category: "Doutrina & Fé",
+    title: "Minha Declaração de Fé",
+    desc: "Guia de fundamentos doutrinários e princípios batistas para consulta dos professores e alunos.",
+    url: "https://afesantos.github.io/Minha-Declaracao-de-Fe/#inicio",
+    isPdfDownload: false
+  }
+];
