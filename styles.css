@@ -1666,12 +1666,24 @@ input[type="range"] {
   }
 }
 
+.print-only-calendar {
+  display: none;
+}
+
 @media print {
-  .topbar-actions, .stepper, .panel-footer, .review-actions, .quarter-tabs {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .topbar-actions, .stepper, .panel-footer, .review-actions, .quarter-tabs, .modal-backdrop, .toast {
     display: none !important;
   }
   body {
     background: #fff !important;
+  }
+  .app-shell {
+    max-width: 100%;
+    padding: 0;
   }
   .step-panel {
     box-shadow: none;
@@ -1680,5 +1692,59 @@ input[type="range"] {
   }
   .table-responsive {
     overflow: visible;
+  }
+  .table-responsive .lessons-table {
+    min-width: 100%;
+  }
+  .print-only-calendar {
+    display: block !important;
+    page-break-before: always;
+    break-before: page;
+    padding-top: 8px;
+  }
+  .print-cal-header {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .print-cal-header h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+  }
+  .print-cal-header p {
+    font-size: 0.8rem;
+    color: #475569;
+    margin: 0;
+  }
+  .print-cal-legend {
+    padding: 8px 12px !important;
+    margin-bottom: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc !important;
+    font-size: 0.74rem;
+  }
+  .print-only-calendar .calendar-grid-12 {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px !important;
+  }
+  .print-only-calendar .cal-month-card {
+    padding: 7px 8px;
+    border-radius: 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-only-calendar .cal-month-title {
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+  }
+  .print-only-calendar .cal-mini-table {
+    font-size: 0.66rem;
+  }
+  .print-only-calendar .cal-mini-table td {
+    padding: 2.5px 1px;
   }
 }

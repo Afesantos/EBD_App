@@ -975,6 +975,7 @@ function renderReviewStep() {
   if (!currentPlan) return;
   document.getElementById("reviewTeacherHeader").textContent = `${currentPlan.teacherName} (${currentPlan.className})`;
   renderValidationBanner();
+  render12MonthCalendar();
 
   document.getElementById("planSummaryBanner").innerHTML = `
     <div class="summary-item">
@@ -1306,6 +1307,7 @@ function downloadJson(obj, filename) {
 function render12MonthCalendar() {
   const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
   const grid = document.getElementById("calendarGrid12");
+  const printGrid = document.getElementById("printCalendarGrid12");
 
   const sundayMap = {};
   sundaysState.forEach(s => { sundayMap[`${s.month}-${s.day}`] = s; });
@@ -1358,7 +1360,8 @@ function render12MonthCalendar() {
       </div>
     `;
   }
-  grid.innerHTML = html;
+  if (grid) grid.innerHTML = html;
+  if (printGrid) printGrid.innerHTML = html;
 }
 
 function openModal(id) {
@@ -1375,3 +1378,7 @@ function showToast(msg) {
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 3200);
 }
+
+window.addEventListener("beforeprint", () => {
+  render12MonthCalendar();
+});
