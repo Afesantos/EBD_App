@@ -289,21 +289,25 @@ function handleGoHomeFromBrand() {
   goToStep(1);
 }
 
-function goToStep(step) {
-  if (step === currentStep) return;
-  const isAdvancing = step > currentStep;
-  currentStep = step;
+function scrollToStepBoxTop(targetPanel) {
+  if (!targetPanel) return;
+  const rect = targetPanel.getBoundingClientRect();
+  const targetTop = Math.max(0, window.scrollY + rect.top - 12);
+  window.scrollTo({ top: targetTop, behavior: "auto" });
+}
 
+function goToStep(step) {
+  const targetPanel = document.getElementById(`step-${step}`);
+  if (!targetPanel) return;
+
+  currentStep = step;
   document.body.className = `bg-theme-${step}`;
 
   document.querySelectorAll(".step-panel").forEach(p => {
     p.classList.remove("active", "slide-from-right", "slide-from-left");
   });
 
-  const targetPanel = document.getElementById(`step-${step}`);
   targetPanel.classList.add("active");
-  void targetPanel.offsetWidth;
-  targetPanel.classList.add(isAdvancing ? "slide-from-right" : "slide-from-left");
 
   syncStepComboboxUI(step);
 
@@ -327,7 +331,7 @@ function goToStep(step) {
   }
 
   updateTopbarNavState();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  scrollToStepBoxTop(targetPanel);
 }
 
 // =========================================================
