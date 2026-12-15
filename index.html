@@ -27,7 +27,7 @@
           <button type="button" class="step-combobox-trigger" id="stepComboboxTrigger" aria-haspopup="listbox" aria-expanded="false" title="Selecionar etapa do planejamento">
             <span class="step-combo-badge" id="stepComboBadge">1</span>
             <span class="step-combo-info">
-              <span class="step-combo-eyebrow">ETAPA ATUAL • 1 DE 9</span>
+              <span class="step-combo-eyebrow">ETAPA ATUAL • 1 DE 8</span>
               <span class="step-combo-label" id="stepComboLabel">Boas-Vindas</span>
             </span>
             <span class="step-combo-chevron" aria-hidden="true">▾</span>
@@ -54,53 +54,45 @@
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="3">
               <span class="step-opt-num">3</span>
               <span class="step-opt-body">
-                <strong>Panorama 2027</strong>
-                <small>Indicadores, eventos PIBJI e feriados</small>
+                <strong>Escopo & Perfil</strong>
+                <small>Anual ou período, blocos e profundidade</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="4">
               <span class="step-opt-num">4</span>
               <span class="step-opt-body">
-                <strong>Escopo & Perfil</strong>
-                <small>Anual ou período, blocos e profundidade</small>
+                <strong>Convenção & Eventos</strong>
+                <small>Calendário, feriados e datas internas PIBJI</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="5">
               <span class="step-opt-num">5</span>
               <span class="step-opt-body">
-                <strong>Convenção & Eventos</strong>
-                <small>Confirmação de feriados e datas internas</small>
+                <strong>Estratégia & Devocional</strong>
+                <small>Práticas devocionais e foco temático</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="6">
               <span class="step-opt-num">6</span>
               <span class="step-opt-body">
-                <strong>Estratégia & Devocional</strong>
-                <small>Práticas devocionais e foco temático</small>
+                <strong>Temas & Lacunas</strong>
+                <small>Radar de temas e eixos trimestrais</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="7">
               <span class="step-opt-num">7</span>
               <span class="step-opt-body">
-                <strong>Temas & Lacunas</strong>
-                <small>Radar de temas e eixos trimestrais</small>
-              </span>
-              <span class="step-opt-status"></span>
-            </button>
-            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="8">
-              <span class="step-opt-num">8</span>
-              <span class="step-opt-body">
                 <strong>Grade Curricular 2027</strong>
                 <small>Revisão, validação, PDF e WhatsApp</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
-            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="9">
-              <span class="step-opt-num">9</span>
+            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="8">
+              <span class="step-opt-num">8</span>
               <span class="step-opt-body">
                 <strong>Links Úteis & CBB</strong>
                 <small>Downloads oficiais e portais batistas</small>
@@ -174,7 +166,7 @@
       <section class="step-panel" id="step-2">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 2 de 9 • Cadastro de Professores</span>
+            <span class="eyebrow">Etapa 2 de 8 • Cadastro de Professores</span>
             <h2>Professor e Sala da EBD</h2>
             <p>Preencha seu nome, sua classe e, se desejar, adicione outros professores da mesma sala.</p>
           </div>
@@ -251,59 +243,11 @@
         </div>
       </section>
 
-      <!-- STEP 2: Panorama Inicial -->
+      <!-- STEP 3: Horizonte (Anual ou por Período), Organização e Profundidade -->
       <section class="step-panel" id="step-3">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 3 de 9 • Visão Geral do Calendário</span>
-            <h2>Panorama do Calendário EBD 2027 — O que você precisa saber!</h2>
-            <p>Confira os indicadores essenciais do calendário da <strong>Primeira Igreja Batista em Jardim das Imbuias</strong> para 2027. No quadro de <strong>Eventos Internos da PIBJI</strong>, você pode trocar a data ou excluir qualquer evento.</p>
-          </div>
-        </div>
-
-        <div class="overview-cards-grid">
-          <div class="overview-card card-blue">
-            <div class="overview-icon">📚</div>
-            <span class="overview-label">Total de Aulas no Ano</span>
-            <strong class="overview-number"><span id="kpiTotalYearCount">52</span> Domingos</strong>
-            <div class="available-lessons-highlight">
-              <span>Total de Aulas Disponíveis:</span>
-              <strong id="kpiAvailableLessonsCount">52 Domingos</strong>
-              <small id="kpiAvailableFormula">(52 domingos do ano − 0 sem aula)</small>
-            </div>
-
-          </div>
-
-          <div class="overview-card card-green">
-            <div class="overview-icon">⛪</div>
-            <span class="overview-label">Eventos Internos da PIBJI</span>
-            <strong class="overview-number"><span id="kpiPibjiCount">8</span> Eventos</strong>
-            <p class="overview-desc">Troque a data do domingo ou exclua eventos abaixo:</p>
-            <ul class="overview-mini-list" id="overviewPibjiList"></ul>
-          </div>
-
-          <div class="overview-card card-amber">
-            <div class="overview-icon">🗓️</div>
-            <span class="overview-label">Domingos Próximos aos Feriados</span>
-            <strong class="overview-number"><span id="kpiHolidayCount">10</span> Datas</strong>
-            <p class="overview-desc">As informações aos Domingos próximos aos feriados poderão ser alterados na etapa 8.</p>
-            <ul class="overview-mini-list" id="overviewHolidayList"></ul>
-          </div>
-        </div>
-
-        <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Voltar ao Cadastro & Sala</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(4)">
-            Próximo: Escopo & Perfil do Estudo →
-          </button>
-        </div>
-      </section>
-
-      <!-- STEP 3: Horizonte (Anual ou por Período), Organização e Profundidade -->
-      <section class="step-panel" id="step-4">
-        <div class="panel-header">
-          <div>
-            <span class="eyebrow">Etapa 4 de 9</span>
+            <span class="eyebrow">Etapa 3 de 8</span>
             <h2>Horizonte do Planejamento e Perfil Didático</h2>
             <p>Escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período específico</strong> e defina a abordagem das aulas.</p>
           </div>
@@ -412,24 +356,25 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">← Voltar ao Panorama</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(5)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">← Voltar ao Cadastro & Sala</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(4)">
             Próximo: Convenção & Eventos PIBJI →
           </button>
         </div>
       </section>
 
       <!-- STEP 4: Tela de Convenção -->
-      <section class="step-panel" id="step-5">
+      <section class="step-panel" id="step-4">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 5 de 9 • Tela de Convenção</span>
+            <span class="eyebrow">Etapa 4 de 8 • Tela de Convenção & Calendário</span>
             <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja e confirme se haverá aula em domingos próximos a feriados.</p>
           </div>
           <div class="convention-counter-pill">
-            <span>Total de Aulas Disponíveis:</span>
+            <span>Aulas Disponíveis • Eventos • Feriados</span>
             <strong id="convActiveLessonsCount">52/52</strong>
+            <small id="convCountersDetail" style="font-size:0.74rem;color:#475569;font-weight:600;">8 eventos PIBJI • 10 feriados próximos</small>
           </div>
         </div>
 
@@ -471,18 +416,18 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">← Voltar</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(6)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">← Voltar ao Escopo & Perfil</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(5)">
             Próximo: Estratégia Teórica & Devocional →
           </button>
         </div>
       </section>
 
       <!-- STEP 5: Estratégia Teórica & Devocional -->
-      <section class="step-panel" id="step-6">
+      <section class="step-panel" id="step-5">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 6 de 9</span>
+            <span class="eyebrow">Etapa 5 de 8</span>
             <h2>Estratégia Pedagógica: Teoria + Vida Devocional</h2>
             <p>Uma EBD transformadora não apenas informa a mente, mas forma hábitos espirituais. Defina como sua classe vai unir estudo bíblico e vivência.</p>
           </div>
@@ -563,18 +508,18 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar para Convenção</button>
-          <button type="button" class="btn btn-primary" onclick="goToStep(7)">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">← Voltar para Convenção</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(6)">
             Próximo: Diagnóstico de Temas & Lacunas →
           </button>
         </div>
       </section>
 
       <!-- STEP 6: Radar de Temas Esquecidos & Seleção de Blocos -->
-      <section class="step-panel" id="step-7">
+      <section class="step-panel" id="step-6">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 9</span>
+            <span class="eyebrow">Etapa 6 de 8</span>
             <h2>Radar de Temas Esquecidos & Escolha dos Blocos</h2>
             <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar e configure os eixos dos trimestres ativos no seu planejamento.</p>
           </div>
@@ -641,7 +586,7 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Voltar</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar</button>
           <button type="button" class="btn btn-primary" id="btnGeneratePlan">
             ✨ Gerar Grade Curricular 2027
           </button>
@@ -649,10 +594,10 @@
       </section>
 
       <!-- STEP 7: Revisão Interativa, Edição de Feriados/Aulas, Validação & Salvamento -->
-      <section class="step-panel" id="step-8">
+      <section class="step-panel" id="step-7">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 8 de 9 • Revisão, Validação & Exportação</span>
+            <span class="eyebrow">Etapa 7 de 8 • Revisão, Validação & Exportação</span>
             <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
             <p>Clique em qualquer título, texto bíblico, foco devocional, <strong>professor(a) que dará a aula</strong> ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar e salvar.</p>
           </div>
@@ -663,8 +608,8 @@
             <button type="button" class="btn btn-whatsapp" id="btnShareCurriculumWhatsApp" disabled>
               📲 Enviar Grade Curricular via WhatsApp
             </button>
-            <button type="button" class="btn btn-outline" id="btnPrintCurriculumPdf" onclick="window.print()" disabled>
-              🖨️ Imprimir / Salvar PDF
+            <button type="button" class="btn btn-outline" id="btnOpenReportsModal" onclick="openReportsCenterModal()" disabled>
+              🖨️ Relatórios & PDF
             </button>
             <button type="button" class="btn btn-danger" id="btnClearAllAppData" title="Excluir todos os registros e limpar o aplicativo">
               🗑️ Limpar tudo!
@@ -712,12 +657,12 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Ajustar Temas</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Ajustar Temas</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" id="btnSaveAndReturnHome" onclick="saveCurrentTeacher(true)" disabled>
               💾 Salvar e Voltar à Tela Inicial
             </button>
-            <button type="button" class="btn btn-primary" onclick="goToStep(9)">
+            <button type="button" class="btn btn-primary" onclick="goToStep(8)">
               Próximo: Links Úteis & Downloads CBB →
             </button>
           </div>
@@ -725,10 +670,10 @@
       </section>
 
       <!-- STEP 8: Última Página — Links Úteis & Downloads Diretos da CBB -->
-      <section class="step-panel" id="step-9">
+      <section class="step-panel" id="step-8">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 9 de 9 • Última Página • Documentos Oficiais & Apoio</span>
+            <span class="eyebrow">Etapa 8 de 8 • Última Página • Documentos Oficiais & Apoio</span>
             <h2>Links Úteis & Downloads Diretos da Convenção Batista Brasileira</h2>
             <p>Faça o download direto dos documentos oficiais da <strong>Convenção Batista Brasileira (CBB)</strong> em PDF para o planejamento de 2027 e acesse portais bíblicos de apoio ao professor.</p>
           </div>
@@ -804,7 +749,7 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(8)">← Voltar à Grade 2027</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Voltar à Grade 2027</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-whatsapp" onclick="sendCurriculumViaWhatsAppDirect()">
               📲 Enviar Grade Curricular via WhatsApp
@@ -863,8 +808,74 @@
   </div>
 
 
+  
+  <!-- MODAL: Central de Relatórios & Exportação PDF -->
+  <div class="modal-backdrop" id="reportsModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>🖨️ Central de Relatórios EBD 2027 • PIBJI</h3>
+          <p>Escolha o modelo de relatório que deseja gerar em PDF e abrir para visualização ou impressão.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="reportsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="reports-grid">
+          <div class="report-card">
+            <div class="report-card-icon">📋</div>
+            <div class="report-card-body">
+              <strong>1. Grade Curricular Completa + Calendário 2027</strong>
+              <p>Relatório oficial completo em paisagem com todas as aulas do escopo, professores responsáveis, conteúdo teórico, foco devocional e calendário anual PIBJI.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateReportPdf('grade_completa')">Gerar & Abrir PDF</button>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-icon">👥</div>
+            <div class="report-card-body">
+              <strong>2. Escala de Professores & Cronograma de Aulas</strong>
+              <p>Resumo organizado por data e professor responsável para mural da sala e grupo de WhatsApp dos professores.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateReportPdf('escala_professores')">Gerar & Abrir PDF</button>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-icon">⛪</div>
+            <div class="report-card-body">
+              <strong>3. Calendário Anual PIBJI, Eventos & Feriados 2027</strong>
+              <p>Mapa visual dos 12 meses de 2027 com lista detalhada de eventos internos da igreja, feriados e domingos com/sem aula.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateReportPdf('calendario_eventos')">Gerar & Abrir PDF</button>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-icon">🙏</div>
+            <div class="report-card-body">
+              <strong>4. Guia Pedagógico, Práticas Devocionais & Temas</strong>
+              <p>Síntese metodológica da classe: horizonte, profundidade, práticas devocionais adotadas, temas reforçados e observações.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateReportPdf('guia_devocional')">Gerar & Abrir PDF</button>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-icon">🗂️</div>
+            <div class="report-card-body">
+              <strong>5. Consolidado Geral de Todos os Professores Salvos</strong>
+              <p>Relatório unificado reunindo todas as salas e planejamentos salvos no navegador/aplicativo.</p>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" onclick="generateReportPdf('consolidado_geral')">Gerar & Abrir PDF</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="reportsModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

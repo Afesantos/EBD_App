@@ -181,14 +181,14 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       }
-      goToStep(8);
+      goToStep(7);
     });
   }
 
   const btnTopbarLinks = document.getElementById("btnTopbarLinksUteis");
   if (btnTopbarLinks) {
     btnTopbarLinks.addEventListener("click", () => {
-      goToStep(9);
+      goToStep(8);
     });
   }
 
@@ -249,13 +249,13 @@ function updateTopbarNavState() {
   if (btnGrade) {
     btnGrade.disabled = !available;
     btnGrade.classList.toggle("is-locked", !available);
-    btnGrade.classList.toggle("active-view", currentStep === 8);
+    btnGrade.classList.toggle("active-view", currentStep === 7);
     btnGrade.title = available
       ? "Abrir a Grade Curricular 2027 cadastrada"
       : "Disponível somente após gerar ou cadastrar um Planejamento";
   }
   if (btnLinks) {
-    btnLinks.classList.toggle("active-view", currentStep === 9);
+    btnLinks.classList.toggle("active-view", currentStep === 8);
   }
 }
 
@@ -333,22 +333,15 @@ function goToStep(step) {
 
   syncStepComboboxUI(step);
 
-  if (step === 3) {
-    const welcomeEl = document.getElementById("welcomeTeacherDisplay");
-    if (welcomeEl) {
-      const tName = document.getElementById("teacherName").value.trim() || "Professor(a)";
-      const cName = document.getElementById("className").value;
-      const teamSuffix = coTeachers.length > 0 ? ` + ${coTeachers.length} prof. na sala` : "";
-      welcomeEl.textContent = `${tName} (${cName}${teamSuffix})`;
-    }
+  if (step === 3 || step === 4) {
     updateGlobalCounters();
   }
 
-  if (step === 5) {
+  if (step === 4) {
     refreshConventionLists();
   }
 
-  if (step === 8 && !currentPlan) {
+  if (step === 7 && !currentPlan) {
     renderEmptyStep8State();
   }
 
@@ -652,7 +645,7 @@ function toggleSundayClass(sunNum, val, regenerateAfter = false) {
   });
   refreshConventionLists();
   updateGlobalCounters();
-  if (regenerateAfter && currentStep === 8) {
+  if (regenerateAfter && currentStep === 7) {
     generateCurriculumPlan(true);
   }
   showToast(`${sun.date}: ${sun.hasClass ? "Aula confirmada" : "Marcado como sem aula"}.`);
@@ -858,65 +851,18 @@ function updateGlobalCounters() {
   const totalAvailableYear = totalYearSundays - yearSkippedCount;
 
   const scoped = getScopedSundays();
-  const activeScopedCount = scoped.filter(s => s.hasClass).length;
   const pibjiList = scoped.filter(s => s.type === "pibji");
   const holidayList = scoped.filter(s => s.type === "holiday");
 
-  const startSun = sundaysState.find(s => s.num === scopeStartNum);
-  const endSun = sundaysState.find(s => s.num === scopeEndNum);
-  const scopeLabel = planScopeMode === "anual"
-    ? "Planejamento Anual Completo (03/01/2027 a 26/12/2027)"
-    : `Período Escolhido: ${startSun ? startSun.date : ""} a ${endSun ? endSun.date : ""} (${activeScopedCount} aulas)`;
-
   const activeBadgeEl = document.getElementById("activeSundaysBadge");
   if (activeBadgeEl) activeBadgeEl.textContent = totalAvailableYear;
-  document.getElementById("kpiTotalYearCount").textContent = totalYearSundays;
-  document.getElementById("kpiAvailableLessonsCount").textContent = `${totalAvailableYear} Domingos`;
-  document.getElementById("kpiAvailableFormula").textContent = `(${totalYearSundays} domingos do ano − ${yearSkippedCount} sem aula)`;
-  const kpiSubEl = document.getElementById("kpiConfirmedSub");
-  if (kpiSubEl) kpiSubEl.textContent = scopeLabel;
-  document.getElementById("kpiPibjiCount").textContent = pibjiList.length;
-  document.getElementById("kpiHolidayCount").textContent = holidayList.length;
-  document.getElementById("convActiveLessonsCount").textContent = `${totalAvailableYear}/${totalYearSundays}`;
 
-  const qCounts = [0, 1, 2, 3].map(q => scoped.filter(s => s.q === q && s.hasClass).length);
-  const detailBox = document.getElementById("overviewScopeDetail");
-  if (detailBox) {
-    detailBox.textContent = `1º Trim: ${qCounts[0]} aulas • 2º Trim: ${qCounts[1]} aulas • 3º Trim: ${qCounts[2]} aulas • 4º Trim: ${qCounts[3]} aulas`;
-  }
+  const convCountEl = document.getElementById("convActiveLessonsCount");
+  if (convCountEl) convCountEl.textContent = `${totalAvailableYear}/${totalYearSundays}`;
 
-  const pibjiUl = document.getElementById("overviewPibjiList");
-  if (pibjiUl) {
-    if (!pibjiList.length) {
-      pibjiUl.innerHTML = `<li>Nenhum evento interno neste período.</li>`;
-    } else {
-      pibjiUl.innerHTML = pibjiList.map(ev => {
-        const dateOptions = sundaysState.map(opt =>
-          `<option value="${opt.num}" ${opt.num === ev.num ? "selected" : ""}>📅 ${opt.date}</option>`
-        ).join("");
-        return `
-          <li class="overview-event-item">
-            <div class="overview-event-top">
-              <span class="overview-event-name">${ev.note}</span>
-              <button type="button" class="btn-icon-del" title="Excluir evento" onclick="removePibjiEvent(${ev.num})">✕</button>
-            </div>
-            <div class="overview-event-controls">
-              <select class="date-swap-select" title="Trocar data do evento" onchange="movePibjiEventDate(${ev.num}, parseInt(this.value, 10))">
-                ${dateOptions}
-              </select>
-              <span style="font-size:0.72rem;color:#047857;font-weight:600">${ev.q + 1}º Trim.</span>
-            </div>
-          </li>
-        `;
-      }).join("");
-    }
-  }
-
-  const holidayUl = document.getElementById("overviewHolidayList");
-  if (holidayUl) {
-    holidayUl.innerHTML = holidayList.length
-      ? holidayList.map(hol => `<li><strong>${hol.date}</strong> — ${hol.note} (${hol.hasClass ? "Com aula" : "Sem aula"})</li>`).join("")
-      : `<li>Nenhum domingo próximo a feriado neste período.</li>`;
+  const convDetailEl = document.getElementById("convCountersDetail");
+  if (convDetailEl) {
+    convDetailEl.textContent = `${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s) próximo(s)`;
   }
 
   for (let q = 0; q < 4; q++) {
@@ -1206,6 +1152,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
 
   currentPlan = {
     id: `prof_${Date.now()}`,
+    schemaSteps: 8,
     createdAt: new Date().toLocaleString("pt-BR"),
     updatedAt: new Date().toLocaleString("pt-BR"),
     teacherName,
@@ -1239,7 +1186,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   updateTopbarNavState();
   renderReviewStep();
   if (!stayOnCurrentStep) {
-    goToStep(8);
+    goToStep(7);
     showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
   }
 }
@@ -1360,8 +1307,8 @@ function renderReviewStep() {
 
   document.getElementById("planSummaryBanner").innerHTML = `
     <div class="summary-item">
-      <span>Horizonte & Revezamento</span>
-      <strong>${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s) (${currentPlan.teacherRole || "Titular"})</strong>
+      <span>Horizonte & Aulas</span>
+      <strong>${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s)</strong>
     </div>
     <div class="summary-item">
       <span>Práticas Devocionais</span>
@@ -1451,9 +1398,6 @@ function renderLessonsTable(filterQ) {
         `<option value="${rt.name.replace(/"/g, '&quot;')}" ${rt.name === assignedName ? "selected" : ""}>👤 ${rt.name}</option>`
       ).join("") + `<option value="__custom__">✏️ Digitar outro nome...</option>`;
 
-      const matchedMember = roomTeachers.find(rt => rt.name === assignedName);
-      const roleCaption = matchedMember ? matchedMember.role : "Professor(a) da Aula";
-
       return `
         <tr class="${hasCollision ? "row-conflict" : ""}">
           <td><strong>#${row.lessonInQ}</strong><br><small style="color:#64748b">Aula ${row.lessonSeq}</small></td>
@@ -1466,7 +1410,6 @@ function renderLessonsTable(filterQ) {
               ${teacherOptionsHtml}
             </select>
             <span class="print-teacher-name">${assignedName}</span>
-            <span class="lesson-teacher-tag">${roleCaption}</span>
           </td>
           <td>
             <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
@@ -1624,6 +1567,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
   currentPlan.unforeseenEvents = JSON.parse(JSON.stringify(unforeseenEvents || []));
   currentPlan.sundaysSnapshot = JSON.parse(JSON.stringify(sundaysState));
 
+  currentPlan.schemaSteps = 8;
   const list = getSavedTeachers();
   if (typeof updateTopbarNavState === "function") updateTopbarNavState();
   const nowStr = new Date().toLocaleString("pt-BR");
@@ -1756,7 +1700,7 @@ function loadSavedTeacher(idx) {
   updateSavedTeachersUI();
   closeModal("teachersModal");
   renderReviewStep();
-  goToStep(8);
+  goToStep(7);
   showToast(`Planejamento de ${currentPlan.teacherName} carregado!`);
 }
 
@@ -2104,13 +2048,12 @@ function renderCoTeachersList() {
 const STEP_COMBO_TITLES = {
   1: "Boas-Vindas",
   2: "Professor & Sala",
-  3: "Panorama 2027",
-  4: "Escopo & Perfil",
-  5: "Convenção & Eventos",
-  6: "Estratégia & Devocional",
-  7: "Temas & Lacunas",
-  8: "Grade Curricular 2027",
-  9: "Links Úteis & CBB"
+  3: "Escopo & Perfil",
+  4: "Convenção & Eventos",
+  5: "Estratégia & Devocional",
+  6: "Temas & Lacunas",
+  7: "Grade Curricular 2027",
+  8: "Links Úteis & CBB"
 };
 
 function initStepCombobox() {
@@ -2160,7 +2103,7 @@ function syncStepComboboxUI(step) {
 
   if (badgeEl) badgeEl.textContent = String(step);
   if (labelEl) labelEl.textContent = STEP_COMBO_TITLES[step] || `Etapa ${step}`;
-  if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${step} DE 9`;
+  if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${step} DE 8`;
 
   document.querySelectorAll(".step-combo-option").forEach(opt => {
     const s = parseInt(opt.dataset.step, 10);
@@ -2180,12 +2123,24 @@ function syncStepComboboxUI(step) {
 }
 
 
+function normalizeImportedPlanSchema(planObj) {
+  if (!planObj || typeof planObj !== "object") return planObj;
+  const normalized = { ...planObj };
+  if (normalized.schemaSteps === 9 || !normalized.schemaSteps) {
+    normalized.schemaSteps = 8;
+  }
+  if (!Array.isArray(normalized.coTeachers)) normalized.coTeachers = [];
+  if (!Array.isArray(normalized.customTeacherTopics)) normalized.customTeacherTopics = [];
+  if (!Array.isArray(normalized.unforeseenEvents)) normalized.unforeseenEvents = [];
+  return normalized;
+}
+
 function applyImportedPlanObject(planObj) {
   if (!planObj || !Array.isArray(planObj.lessons)) {
     throw new Error("Formato de grade inválido.");
   }
   try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) {}
-  currentPlan = planObj;
+  currentPlan = normalizeImportedPlanSchema(planObj);
   document.getElementById("teacherName").value = currentPlan.teacherName || "";
   if (document.getElementById("teacherRole") && currentPlan.teacherRole) {
     document.getElementById("teacherRole").value = currentPlan.teacherRole;
@@ -2251,7 +2206,7 @@ function applyImportedPlanObject(planObj) {
   updateSavedTeachersUI();
   updateTopbarNavState();
   renderReviewStep();
-  goToStep(8);
+  goToStep(7);
   showToast(`Grade de ${currentPlan.teacherName || "Professor(a)"} importada com sucesso!`);
 }
 
@@ -2435,7 +2390,7 @@ function updateStep8ActionButtonsState() {
   const idsToToggle = [
     "btnSaveTeacherProfile",
     "btnShareCurriculumWhatsApp",
-    "btnPrintCurriculumPdf",
+    "btnOpenReportsModal",
     "btnViewAllScope",
     "btnSaveAndReturnHome"
   ];
@@ -2448,4 +2403,364 @@ function updateStep8ActionButtonsState() {
   document.querySelectorAll("#quarterTabs .q-tab").forEach(tab => {
     tab.disabled = !hasData;
   });
+}
+
+
+// =========================================================
+// CENTRAL DE RELATÓRIOS & GERAÇÃO/ABERTURA AUTOMÁTICA DE PDF
+// =========================================================
+function openReportsCenterModal() {
+  if (!currentPlan && !getSavedTeachers().length) {
+    showToast("Gere ou carregue um planejamento antes de emitir relatórios.");
+    return;
+  }
+  openModal("reportsModal");
+}
+
+function getAllRoomTeachersNames(plan) {
+  const names = [plan.teacherName, ...(plan.coTeachers || []).map(c => c.name)].filter(Boolean);
+  if (Array.isArray(plan.lessons)) {
+    plan.lessons.forEach(l => {
+      if (l.hasClass && l.teacher && l.teacher !== "—" && !names.includes(l.teacher)) {
+        names.push(l.teacher);
+      }
+    });
+  }
+  return names;
+}
+
+function buildReportContainerElement(reportType) {
+  const wrapper = document.createElement("div");
+  wrapper.style.background = "#ffffff";
+  wrapper.style.padding = "14px";
+  wrapper.style.color = "#0f172a";
+  wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
+  wrapper.style.width = "1040px";
+
+  const nowStr = new Date().toLocaleString("pt-BR");
+
+  if (reportType === "consolidado_geral") {
+    const saved = getSavedTeachers();
+    const listToRender = saved.length ? saved : (currentPlan ? [currentPlan] : []);
+    wrapper.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:8px;margin-bottom:14px;">
+        <div>
+          <strong style="font-size:1.05rem;color:#1e3a8a;">Relatório Consolidado EBD 2027 • PIBJI</strong>
+          <div style="font-size:0.8rem;color:#475569;">Primeira Igreja Batista em Jardim das Imbuias • Emitido em ${nowStr}</div>
+        </div>
+        <div style="font-size:0.84rem;font-weight:700;color:#1e3a8a;">Total de Registros: ${listToRender.length}</div>
+      </div>
+      ${listToRender.map((p, idx) => {
+        const profs = getAllRoomTeachersNames(p).join(" • ");
+        const activeLessons = (p.lessons || []).filter(l => l.hasClass);
+        return `
+          <div style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;overflow:hidden;page-break-inside:avoid;">
+            <div style="background:#1e3a8a;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
+              <span>${idx + 1}. Classe: ${p.className} — Professores: ${profs}</span>
+              <span>${p.scopeDescription || "Anual"} (${activeLessons.length} aulas)</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:0.74rem;">
+              <thead>
+                <tr style="background:#f1f5f9;text-align:left;color:#475569;">
+                  <th style="padding:5px 8px;width:95px;">Data</th>
+                  <th style="padding:5px 8px;width:160px;">Professor(a)</th>
+                  <th style="padding:5px 8px;">Tema da Lição</th>
+                  <th style="padding:5px 8px;width:140px;">Texto Bíblico</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${activeLessons.map(l => `
+                  <tr style="border-top:1px solid #e2e8f0;">
+                    <td style="padding:4px 8px;font-weight:700;color:#1e3a8a;">${l.date}</td>
+                    <td style="padding:4px 8px;font-weight:600;">${l.teacher || p.teacherName}</td>
+                    <td style="padding:4px 8px;">${l.title}</td>
+                    <td style="padding:4px 8px;font-weight:600;">${l.ref}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join("")}
+    `;
+    return wrapper;
+  }
+
+  const allProfsStr = getAllRoomTeachersNames(currentPlan).join(" • ");
+  const headerBannerHtml = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;margin-bottom:14px;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:8px;color:#0f172a;">
+      <div>
+        <div style="font-size:1.02rem;font-weight:800;color:#1e3a8a;">Planejamento Curricular EBD 2027 • PIBJI</div>
+        <div style="font-size:0.76rem;color:#475569;">Primeira Igreja Batista em Jardim das Imbuias • Emitido em ${nowStr}</div>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.84rem;">
+        <span><strong style="color:#1e3a8a;">Sala / Classe:</strong> ${currentPlan.className}</span>
+        <span><strong style="color:#1e3a8a;">Professores:</strong> ${allProfsStr}</span>
+      </div>
+    </div>
+  `;
+
+  if (reportType === "escala_professores") {
+    const qRanges = ["1º Trimestre (Jan–Mar)", "2º Trimestre (Abr–Jun)", "3º Trimestre (Jul–Set)", "4º Trimestre (Out–Dez)"];
+    const presentQuarters = [...new Set(currentPlan.lessons.map(l => l.q))];
+    const teacherCounts = {};
+    currentPlan.lessons.filter(l => l.hasClass).forEach(l => {
+      const t = l.teacher || currentPlan.teacherName;
+      teacherCounts[t] = (teacherCounts[t] || 0) + 1;
+    });
+
+    const summaryBadges = Object.entries(teacherCounts)
+      .map(([name, cnt]) => `<span style="background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;">👤 ${name}: ${cnt} aula(s)</span>`)
+      .join(" ");
+
+    wrapper.innerHTML = `
+      ${headerBannerHtml}
+      <div style="margin-bottom:12px;">
+        <h3 style="font-size:0.96rem;color:#1e3a8a;margin-bottom:6px;">Escala de Professores & Cronograma de Aulas (2027)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">${summaryBadges}</div>
+      </div>
+      ${presentQuarters.map(qIdx => {
+        const qRows = currentPlan.lessons.filter(l => l.q === qIdx);
+        return `
+          <div style="border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;overflow:hidden;">
+            <div style="background:#1e3a8a;color:#fff;padding:6px 10px;font-size:0.82rem;font-weight:700;">
+              ${qRanges[qIdx]} — ${currentPlan.quarterNames[qIdx]}
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:0.75rem;">
+              <thead>
+                <tr style="background:#f1f5f9;text-align:left;color:#475569;">
+                  <th style="padding:5px 8px;width:65px;">Aula</th>
+                  <th style="padding:5px 8px;width:95px;">Data</th>
+                  <th style="padding:5px 8px;width:190px;">Professor(a)</th>
+                  <th style="padding:5px 8px;">Tema & Texto Bíblico</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${qRows.map(r => !r.hasClass ? `
+                  <tr style="background:#fff1f2;color:#881337;border-top:1px solid #fecdd3;">
+                    <td style="padding:4px 8px;font-weight:700;">Recesso</td>
+                    <td style="padding:4px 8px;font-weight:700;">${r.date}</td>
+                    <td colspan="2" style="padding:4px 8px;"><em>${r.calendarNote || r.title}</em></td>
+                  </tr>
+                ` : `
+                  <tr style="border-top:1px solid #e2e8f0;">
+                    <td style="padding:4px 8px;font-weight:700;">#${r.lessonInQ}</td>
+                    <td style="padding:4px 8px;font-weight:700;color:#1e3a8a;">${r.date}</td>
+                    <td style="padding:4px 8px;font-weight:700;">${r.teacher || currentPlan.teacherName}</td>
+                    <td style="padding:4px 8px;">${r.title} <strong style="color:#047857;">(${r.ref})</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join("")}
+    `;
+    return wrapper;
+  }
+
+  if (reportType === "calendario_eventos") {
+    const specialSundays = sundaysState.filter(s => s.type === "pibji" || s.type === "holiday" || s.type === "unforeseen" || !s.hasClass);
+    const calClone = document.getElementById("printCalendarSection").cloneNode(true);
+    calClone.style.display = "block";
+
+    wrapper.innerHTML = `
+      ${headerBannerHtml}
+      <div style="margin-bottom:14px;">
+        <h3 style="font-size:0.96rem;color:#1e3a8a;margin-bottom:8px;">Datas Especiais, Eventos Internos PIBJI & Feriados 2027</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:0.75rem;border:1px solid #cbd5e1;">
+          <thead>
+            <tr style="background:#f1f5f9;text-align:left;color:#475569;">
+              <th style="padding:5px 8px;width:95px;">Data</th>
+              <th style="padding:5px 8px;width:95px;">Trimestre</th>
+              <th style="padding:5px 8px;">Evento / Feriado</th>
+              <th style="padding:5px 8px;width:140px;">Status EBD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${specialSundays.map(s => `
+              <tr style="border-top:1px solid #e2e8f0;background:${!s.hasClass ? "#fff1f2" : "#ffffff"};">
+                <td style="padding:4px 8px;font-weight:700;color:#1e3a8a;">${s.date}</td>
+                <td style="padding:4px 8px;">${s.q + 1}º Trimestre</td>
+                <td style="padding:4px 8px;font-weight:600;">${s.note || "Recesso EBD"}</td>
+                <td style="padding:4px 8px;font-weight:700;color:${s.hasClass ? "#047857" : "#be123c"};">${s.hasClass ? "✅ Com Aula EBD" : "🚫 Sem Aula EBD"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    const calContainer = document.createElement("div");
+    calContainer.style.pageBreakBefore = "always";
+    calContainer.appendChild(calClone);
+    wrapper.appendChild(calContainer);
+    return wrapper;
+  }
+
+  if (reportType === "guia_devocional") {
+    const gapTitles = (currentPlan.selectedGapIds || []).map(id => {
+      const g = FORGOTTEN_TOPICS.find(item => item.id === id);
+      return g ? `${g.title} (${g.tag})` : id;
+    });
+
+    wrapper.innerHTML = `
+      ${headerBannerHtml}
+      <h3 style="font-size:1rem;color:#1e3a8a;margin-bottom:10px;">Guia Pedagógico, Práticas Devocionais & Eixos Temáticos</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;font-size:0.82rem;">
+        <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
+          <strong style="color:#1e3a8a;display:block;margin-bottom:4px;">Escopo & Estrutura</strong>
+          <div>• <strong>Horizonte:</strong> ${currentPlan.scopeDescription}</div>
+          <div>• <strong>Aulas Confirmadas:</strong> ${currentPlan.totalActiveLessons} domingo(s)</div>
+          <div>• <strong>Organização:</strong> ${currentPlan.division || "trimestral"} | <strong>Profundidade:</strong> ${currentPlan.depth || "equilibrado"}</div>
+          ${currentPlan.continuingBook ? `<div>• <strong>Continuidade 2026:</strong> ${currentPlan.continuingBook}</div>` : ""}
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
+          <strong style="color:#047857;display:block;margin-bottom:4px;">Práticas Devocionais Adotadas</strong>
+          ${(currentPlan.practices && currentPlan.practices.length)
+            ? currentPlan.practices.map(p => `<div>✓ ${p}</div>`).join("")
+            : "<div>✓ Leitura bíblica e oração em classe</div>"}
+        </div>
+      </div>
+
+      <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:14px;font-size:0.82rem;">
+        <strong style="color:#1e3a8a;display:block;margin-bottom:6px;">Eixos Temáticos por Trimestre</strong>
+        ${(currentPlan.quarterNames || []).map((qn, idx) => `<div><strong>${idx + 1}º Trimestre:</strong> ${qn}</div>`).join("")}
+      </div>
+
+      <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:14px;font-size:0.82rem;">
+        <strong style="color:#b45309;display:block;margin-bottom:6px;">Temas Reforçados do Radar Pedagógico</strong>
+        ${gapTitles.length ? gapTitles.map(t => `<div>• ${t}</div>`).join("") : "<div>Nenhum tema adicional selecionado no radar.</div>"}
+      </div>
+
+      ${currentPlan.notes ? `
+        <div style="border:1px solid #93c5fd;border-radius:8px;padding:10px;background:#eff6ff;font-size:0.82rem;">
+          <strong style="color:#1e3a8a;display:block;margin-bottom:4px;">Observações & Pedidos da Classe</strong>
+          <div>${currentPlan.notes}</div>
+        </div>
+      ` : ""}
+    `;
+    return wrapper;
+  }
+
+  // Padrão: "grade_completa"
+  const headerClone = document.getElementById("printPlanHeader").cloneNode(true);
+  headerClone.style.display = "flex";
+
+  const lessonsClone = document.getElementById("lessonsContainer").cloneNode(true);
+  lessonsClone.querySelectorAll(".lesson-teacher-select, select, .lesson-teacher-tag, .screen-only-label").forEach(el => el.remove());
+  lessonsClone.querySelectorAll(".print-teacher-name, .print-only-label").forEach(el => {
+    el.style.display = "inline-block";
+  });
+
+  const calClone = document.getElementById("printCalendarSection").cloneNode(true);
+  calClone.style.display = "block";
+  calClone.style.marginTop = "20px";
+  calClone.style.pageBreakBefore = "always";
+
+  wrapper.appendChild(headerClone);
+  wrapper.appendChild(lessonsClone);
+  wrapper.appendChild(calClone);
+  return wrapper;
+}
+
+async function generateReportPdf(reportType = "grade_completa") {
+  closeModal("reportsModal");
+
+  if (!currentPlan && reportType !== "consolidado_geral") {
+    generateCurriculumPlan(true);
+  }
+  if (!currentPlan && reportType !== "consolidado_geral") {
+    showToast("Gere uma grade curricular antes de exportar o PDF.");
+    return;
+  }
+
+  if (currentPlan) {
+    reapplyRotationIfNeeded();
+    updatePrintHeaderInfo();
+  }
+  render12MonthCalendar();
+
+  const teacherSlug = currentPlan ? (sanitizeFilenamePart(currentPlan.teacherName || "professor") || "professor") : "pibji";
+  const classSlug = currentPlan ? (sanitizeFilenamePart(currentPlan.className || "sala") || "sala") : "geral";
+
+  const prefixMap = {
+    grade_completa: `Grade_Curricular_EBD_2027_${teacherSlug}_${classSlug}`,
+    escala_professores: `Escala_Professores_EBD_2027_${classSlug}`,
+    calendario_eventos: `Calendario_Eventos_PIBJI_2027`,
+    guia_devocional: `Guia_Pedagogico_Devocional_2027_${classSlug}`,
+    consolidado_geral: `Consolidado_Geral_EBD_2027_PIBJI`
+  };
+  const pdfFilename = `${prefixMap[reportType] || prefixMap.grade_completa}.pdf`;
+
+  if (typeof html2pdf === "undefined") {
+    window.print();
+    return;
+  }
+
+  // Abre a janela antes do await para evitar bloqueio de pop-up no navegador/celular
+  const previewWindow = window.open("", "_blank");
+  if (previewWindow) {
+    previewWindow.document.write(
+      `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Gerando PDF • ${pdfFilename}</title></head>` +
+      `<body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#1e3a8a;">` +
+      `<div style="text-align:center;padding:24px;"><h2>⏳ Gerando e abrindo o relatório PDF...</h2><p>${pdfFilename}</p></div>` +
+      `</body></html>`
+    );
+  }
+
+  const exportWrapper = buildReportContainerElement(reportType);
+
+  document.body.classList.add("pdf-export-mode");
+  const offscreenHost = document.createElement("div");
+  offscreenHost.style.position = "fixed";
+  offscreenHost.style.left = "-99999px";
+  offscreenHost.style.top = "0";
+  offscreenHost.appendChild(exportWrapper);
+  document.body.appendChild(offscreenHost);
+
+  try {
+    const opt = {
+      margin: [8, 8, 8, 8],
+      filename: pdfFilename,
+      image: { type: "jpeg", quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+      pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+    };
+
+    const worker = html2pdf().set(opt).from(exportWrapper);
+    const pdfBlob = await worker.outputPdf("blob");
+
+    // 1. Salva (baixa) o arquivo PDF
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const downloadLink = document.createElement("a");
+    downloadLink.href = blobUrl;
+    downloadLink.download = pdfFilename;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+
+    // 2. Abre o PDF automaticamente para visualização do conteúdo
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.location.href = blobUrl;
+    } else {
+      window.open(blobUrl, "_blank");
+    }
+
+    showToast(`Relatório "${pdfFilename}" salvo e aberto para visualização!`);
+  } catch (err) {
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.close();
+    }
+    window.print();
+  } finally {
+    document.body.classList.remove("pdf-export-mode");
+    if (offscreenHost.parentNode) {
+      offscreenHost.parentNode.removeChild(offscreenHost);
+    }
+  }
+}
+
+async function generateAndOpenCurriculumPdf() {
+  return generateReportPdf("grade_completa");
 }
