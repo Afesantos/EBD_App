@@ -27,7 +27,7 @@ Aplicação web interativa desenvolvida para apoiar os professores e a coordena�
 ### Etapa 1 — Boas-Vindas
 * **Apresentação institucional:** Tela dedicada exclusivamente às boas-vindas ao **Planejamento Curricular EBD da PIBJI!** para o ano letivo de 2027, destacando os pilares do planejamento (Calendário Integrado, Teoria & Vida Devocional e Equipe de Professores por Sala) e o botão **"Iniciar Planejamento Curricular"**.
 
-### Etapa 2 — Cadastro do Professor, Função / Revezamento, Seleção da Sala & Equipe da Classe
+### Etapa 2 — Cadastro Simplificado de Professor & Sala
 * **Cadastro do professor responsável:** Solicita o nome completo do(a) professor(a) e vincula dinamicamente o contador e o modal de **Registros Salvos**.
 * **Função e Regime de Revezamento na Sala:** Permite definir a atuação e a escala de revezamento do professor na classe:
   * *Titular Único (Todas as aulas)*
