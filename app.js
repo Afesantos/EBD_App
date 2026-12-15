@@ -81,6 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderEmptyStep8State();
   }
   updateStep8ActionButtonsState();
+  // ATUALIZAÇÃO COMENTADA: Vincula o botão "Gerar PDF" à geração de PDF do recorte/trimestre selecionado
   const pdfBtn = document.getElementById("btnPrintSelectedQuarterTable");
   if (pdfBtn) {
     pdfBtn.disabled = false;
@@ -139,15 +140,30 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 
-  // Botão na Etapa 2 para importar uma grade salva (.JSON)
+  // Botão na Etapa 2 para abrir janela com listagem dos arquivos disponíveis para importação (ebd_*.json)
   const btnImportStep2 = document.getElementById("btnImportSavedPlanStep2");
   const fileInputStep2 = document.getElementById("importSavedPlanInput");
-  if (btnImportStep2 && fileInputStep2) {
-    btnImportStep2.addEventListener("click", () => {
+  const dirFallbackInput = document.getElementById("importDirectoryFallbackInput");
+  const btnPickDir = document.getElementById("btnPickImportDirectory");
+  const btnSingleFallback = document.getElementById("btnSelectSingleJsonFallback");
+
+  if (btnImportStep2) {
+    btnImportStep2.addEventListener("click", openImportPlansModal);
+  }
+  if (fileInputStep2) {
+    fileInputStep2.addEventListener("change", handleImportSavedPlanFile);
+  }
+  if (dirFallbackInput) {
+    dirFallbackInput.addEventListener("change", handleDirectoryFallbackFiles);
+  }
+  if (btnPickDir) {
+    btnPickDir.addEventListener("click", selectImportDirectoryAndListFiles);
+  }
+  if (btnSingleFallback && fileInputStep2) {
+    btnSingleFallback.addEventListener("click", () => {
       fileInputStep2.value = "";
       fileInputStep2.click();
     });
-    fileInputStep2.addEventListener("change", handleImportSavedPlanFile);
   }
 
   // Botão da Tela 2 (Cadastro do Professor & Sala) -> Valida, sincroniza se já houver plano e avança para a Tela 3
@@ -1856,6 +1872,21 @@ function sanitizeFilenamePart(str) {
     .toLowerCase();
 }
 
+function enforceEbdJsonFilename(filename) {
+  let clean = (filename || "").trim().replace(/[\\/:*?"<>|]+/g, "_");
+  if (!clean) return "";
+  clean = clean.replace(/\.json$/i, "");
+  clean = clean.replace(/^ebd_+/i, "");
+  clean = clean.replace(/^_+|_+$/g, "");
+  if (!clean) clean = "planejamento";
+  return `ebd_${clean}.json`;
+}
+
+function isCompatibleEbdJsonFilename(filename) {
+  const lower = (filename || "").trim().toLowerCase();
+  return lower.startsWith("ebd_") && lower.endsWith(".json");
+}
+
 function buildTeacherBackupFilename(plan) {
   const rawName = (plan.teacherName || "professor").trim();
   // Ignora títulos como "Prof." ou "Profa." para pegar o primeiro nome próprio do usuário
@@ -1872,13 +1903,11 @@ function buildTeacherBackupFilename(plan) {
   const yyyy = now.getFullYear();
   const dateSlug = `${dd}-${mm}-${yyyy}`;
 
-  return `${firstNameSlug}_${classSlug}_${dateSlug}.json`;
+  return enforceEbdJsonFilename(`${firstNameSlug}_${classSlug}_${dateSlug}`);
 }
 
 function ensureJsonExtension(filename) {
-  const clean = (filename || "").trim().replace(/[\\/:*?"<>|]+/g, "_");
-  if (!clean) return "";
-  return clean.toLowerCase().endsWith(".json") ? clean : `${clean}.json`;
+  return enforceEbdJsonFilename(filename);
 }
 
 function resolveTargetSaveFilename(plan) {
@@ -2289,7 +2318,8 @@ async function sendCurriculumViaWhatsAppDirect() {
 
 function exportCurrentPlanJson() {
   if (!currentPlan) return;
-  downloadJson(currentPlan, `grade_ebd_2027_${currentPlan.teacherName.toLowerCase().replace(/\s+/g, "_")}.json`);
+  const slug = sanitizeFilenamePart(currentPlan.teacherName) || "professor";
+  downloadJson(currentPlan, enforceEbdJsonFilename(`grade_2027_${slug}`));
 }
 
 function exportAllTeachersJson() {
@@ -2300,16 +2330,17 @@ function exportAllTeachersJson() {
   }
   downloadJson(
     { igreja: "Primeira Igreja Batista em Jardim das Imbuias (PIBJI)", ano: 2027, availableClasses: [...availableClasses], totalRegistros: list.length, registros: list },
-    "consolidado_ebd_2027_pibji.json"
+    enforceEbdJsonFilename("consolidado_2027_pibji")
   );
 }
 
 function downloadJson(obj, filename) {
+  const finalFilename = enforceEbdJsonFilename(filename);
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = finalFilename;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -2982,6 +3013,15 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
 function handleImportSavedPlanFile(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (file.webkitRelativePath) {
+    const parts = file.webkitRelativePath.split("/");
+    if (parts.length > 1) {
+      updateSelectedImportDirectoryUI(parts.slice(0, -1).join("/"));
+    }
+  } else if (!selectedImportDirectoryLabel) {
+    updateSelectedImportDirectoryUI(`Seleção manual (${file.name})`);
+  }
+  closeModal("importPlansModal");
 
   const reader = new FileReader();
   reader.onload = (ev) => {
@@ -4780,4 +4820,272 @@ if (btnDismissSaveConf) {
     const b = document.getElementById("step8SaveConfirmationBanner");
     if (b) b.style.display = "none";
   });
+}
+
+
+// =========================================================
+// JANELA DE IMPORTAÇÃO DE ARQUIVOS COMPATÍVEIS (ebd_*.json)
+// =========================================================
+let listedDirectoryFiles = [];
+let lastDirectoryHandle = null;
+let selectedImportDirectoryLabel = "";
+
+function updateSelectedImportDirectoryUI(dirPathLabel) {
+  const dirLabel = document.getElementById("importSelectedDirName");
+  const dirBox = document.getElementById("importSelectedDirBox");
+  if (dirPathLabel) {
+    selectedImportDirectoryLabel = dirPathLabel;
+  }
+  if (dirLabel) {
+    dirLabel.textContent = selectedImportDirectoryLabel
+      ? `📁 ${selectedImportDirectoryLabel}`
+      : "Nenhum diretório selecionado";
+  }
+  if (dirBox) {
+    dirBox.classList.toggle("has-directory", Boolean(selectedImportDirectoryLabel));
+  }
+}
+
+function openImportPlansModal() {
+  renderLocalPlansInImportModal();
+  const emptyBox = document.getElementById("importEmptyMessageBox");
+  const dirSection = document.getElementById("importDirectoryFilesSection");
+
+  updateSelectedImportDirectoryUI(selectedImportDirectoryLabel);
+
+  if (listedDirectoryFiles.length > 0) {
+    if (emptyBox) emptyBox.style.display = "none";
+    if (dirSection) dirSection.style.display = "block";
+    renderDirectoryFilesList(listedDirectoryFiles);
+  } else {
+    if (dirSection) dirSection.style.display = "none";
+    const localSaved = getSavedTeachers();
+    if ((!localSaved.length || selectedImportDirectoryLabel) && emptyBox) {
+      emptyBox.style.display = "flex";
+      const detailEl = document.getElementById("importEmptyMessageDetail");
+      if (detailEl) {
+        detailEl.innerHTML = selectedImportDirectoryLabel
+          ? `Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado no diretório <strong>"${selectedImportDirectoryLabel}"</strong>.`
+          : 'Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado ainda. Clique em <strong>"Selecionar Pasta / Diretório"</strong> para verificar uma pasta do computador ou salve um planejamento na Etapa 8.';
+      }
+    } else if (emptyBox) {
+      emptyBox.style.display = "none";
+    }
+  }
+
+  openModal("importPlansModal");
+}
+
+function renderLocalPlansInImportModal() {
+  const container = document.getElementById("importLocalPlansList");
+  const countEl = document.getElementById("importLocalFilesCount");
+  const sectionEl = document.getElementById("importLocalStorageSection");
+  if (!container) return;
+
+  const list = getSavedTeachers();
+  if (countEl) countEl.textContent = String(list.length);
+
+  if (!list.length) {
+    if (sectionEl) sectionEl.style.display = "none";
+    container.innerHTML = "";
+    return;
+  }
+
+  if (sectionEl) sectionEl.style.display = "block";
+  container.innerHTML = list.map((t, idx) => {
+    const fileLabel = enforceEbdJsonFilename(t.importedFilename || buildTeacherBackupFilename(t));
+    return `
+      <div class="teacher-item">
+        <div>
+          <strong>📄 ${fileLabel}</strong>
+          <div style="font-size:0.82rem;color:#1e3a8a;font-weight:600;">${t.teacherName} • ${t.className}</div>
+          <div style="font-size:0.76rem;color:#475569;">${t.scopeDescription || "Anual"} • ${t.totalActiveLessons || 52} aula(s) • Atualizado em ${t.updatedAt || t.createdAt || "—"}</div>
+        </div>
+        <div class="teacher-item-actions">
+          <button type="button" class="btn btn-sm btn-primary" onclick="importFromLocalSavedList(${idx})">Importar</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function importFromLocalSavedList(idx) {
+  closeModal("importPlansModal");
+  loadSavedTeacher(idx);
+}
+
+async function selectImportDirectoryAndListFiles() {
+  const emptyBox = document.getElementById("importEmptyMessageBox");
+  const emptyDetail = document.getElementById("importEmptyMessageDetail");
+  const dirSection = document.getElementById("importDirectoryFilesSection");
+  const dirLabel = document.getElementById("importSelectedDirName");
+
+  if (typeof window.showDirectoryPicker === "function") {
+    try {
+      const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+      lastDirectoryHandle = dirHandle;
+      updateSelectedImportDirectoryUI(dirHandle.name);
+
+      const matchedFiles = [];
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === "file" && isCompatibleEbdJsonFilename(entry.name)) {
+          const fileObj = await entry.getFile();
+          matchedFiles.push({
+            name: fileObj.name,
+            size: fileObj.size,
+            lastModified: fileObj.lastModified,
+            file: fileObj
+          });
+        }
+      }
+
+      matchedFiles.sort((a, b) => b.lastModified - a.lastModified);
+      listedDirectoryFiles = matchedFiles;
+
+      if (matchedFiles.length === 0) {
+        if (dirSection) dirSection.style.display = "none";
+        if (emptyBox) {
+          emptyBox.style.display = "flex";
+          if (emptyDetail) {
+            emptyDetail.innerHTML = `Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado no diretório <strong>"${dirHandle.name}"</strong>.`;
+          }
+        }
+        showToast("Não existem nenhum arquivo criado ainda neste diretório.");
+      } else {
+        if (emptyBox) emptyBox.style.display = "none";
+        if (dirSection) dirSection.style.display = "block";
+        renderDirectoryFilesList(matchedFiles);
+        showToast(`${matchedFiles.length} arquivo(s) compatível(is) encontrado(s)!`);
+      }
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  // Fallback para navegadores sem File System Access API
+  const dirFallbackInput = document.getElementById("importDirectoryFallbackInput");
+  if (dirFallbackInput) {
+    dirFallbackInput.value = "";
+    dirFallbackInput.click();
+  }
+}
+
+function handleDirectoryFallbackFiles(e) {
+  const files = Array.from(e.target.files || []);
+  const emptyBox = document.getElementById("importEmptyMessageBox");
+  const emptyDetail = document.getElementById("importEmptyMessageDetail");
+  const dirSection = document.getElementById("importDirectoryFilesSection");
+  const dirLabel = document.getElementById("importSelectedDirName");
+
+  let folderName = "Diretório selecionado";
+  if (files.length > 0 && files[0].webkitRelativePath) {
+    const parts = files[0].webkitRelativePath.split("/");
+    if (parts[0]) folderName = parts[0];
+  }
+  updateSelectedImportDirectoryUI(folderName);
+
+  const matchedFiles = files
+    .filter(f => isCompatibleEbdJsonFilename(f.name))
+    .map(f => ({
+      name: f.name,
+      size: f.size,
+      lastModified: f.lastModified,
+      file: f
+    }))
+    .sort((a, b) => b.lastModified - a.lastModified);
+
+  listedDirectoryFiles = matchedFiles;
+
+  if (matchedFiles.length === 0) {
+    if (dirSection) dirSection.style.display = "none";
+    if (emptyBox) {
+      emptyBox.style.display = "flex";
+      if (emptyDetail) {
+        emptyDetail.innerHTML = `Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado no diretório <strong>"${folderName}"</strong>.`;
+      }
+    }
+    showToast("Não existem nenhum arquivo criado ainda neste diretório.");
+  } else {
+    if (emptyBox) emptyBox.style.display = "none";
+    if (dirSection) dirSection.style.display = "block";
+    renderDirectoryFilesList(matchedFiles);
+    showToast(`${matchedFiles.length} arquivo(s) compatível(is) encontrado(s)!`);
+  }
+}
+
+function renderDirectoryFilesList(filesList) {
+  const container = document.getElementById("importDirectoryFilesList");
+  const countEl = document.getElementById("importDirFilesCount");
+  if (!container) return;
+
+  if (countEl) countEl.textContent = String(filesList.length);
+
+  container.innerHTML = filesList.map((item, idx) => {
+    const dtStr = item.lastModified ? new Date(item.lastModified).toLocaleString("pt-BR") : "";
+    const kbSize = Math.max(1, Math.round((item.size || 0) / 1024));
+    return `
+      <div class="teacher-item" style="border-color:#93c5fd;background:#eff6ff;">
+        <div>
+          <strong>📄 ${item.name}</strong>
+          <div style="font-size:0.78rem;color:#475569;">Tamanho: ${kbSize} KB${dtStr ? ` • Modificado em: ${dtStr}` : ""}</div>
+        </div>
+        <div class="teacher-item-actions">
+          <button type="button" class="btn btn-sm btn-success" onclick="importListedDirectoryFile(${idx})">
+            📥 Importar Arquivo
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function importListedDirectoryFile(idx) {
+  const item = listedDirectoryFiles[idx];
+  if (!item || !item.file) return;
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      closeModal("importPlansModal");
+
+      if (parsed && Array.isArray(parsed.registros)) {
+        if (Array.isArray(parsed.availableClasses) && parsed.availableClasses.length) {
+          saveStoredClasses(parsed.availableClasses);
+          renderClassSelectOptions(parsed.availableClasses[0]);
+          renderClassManagerList();
+        }
+        if (!parsed.registros.length) {
+          showToast("O arquivo consolidado não possui grades salvas.");
+          return;
+        }
+        const list = getSavedTeachers();
+        parsed.registros.forEach(reg => {
+          if (reg && Array.isArray(reg.lessons)) {
+            const existingIdx = list.findIndex(
+              t => t.teacherName.toLowerCase() === (reg.teacherName || "").toLowerCase() && t.className === reg.className
+            );
+            if (existingIdx >= 0) list[existingIdx] = reg;
+            else list.push(reg);
+          }
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        localStorage.removeItem(CLEAN_STATE_KEY);
+        updateSavedTeachersUI();
+        if (parsed.registros.length === 1) {
+          applyImportedPlanObject(parsed.registros[0], item.name);
+        } else {
+          openModal("teachersModal");
+          showToast(`${parsed.registros.length} grades importadas! Selecione qual deseja abrir.`);
+        }
+        return;
+      }
+
+      applyImportedPlanObject(parsed, item.name);
+    } catch (err) {
+      showToast("Não foi possível ler o arquivo JSON selecionado.");
+    }
+  };
+  reader.readAsText(item.file, "utf-8");
 }
