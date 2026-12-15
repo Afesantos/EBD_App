@@ -1918,7 +1918,7 @@ input[type="range"] {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  .topbar, .topbar-actions, .step-combobox, .stepper, #step-7 .panel-header, #validationStatusBox, #planSummaryBanner, .panel-footer, .review-actions, .quarter-tabs, .modal-backdrop, .toast {
+  .topbar, .topbar-actions, .step-combobox, .stepper, #step-8 .panel-header, #validationStatusBox, #planSummaryBanner, .panel-footer, .review-actions, .quarter-tabs, .modal-backdrop, .toast {
     display: none !important;
   }
   .print-only-header {
@@ -2688,6 +2688,16 @@ body.pdf-export-mode .print-only-header {
   border-radius: 8px;
   color: #0f172a;
 }
+body.pdf-export-mode .table-responsive {
+  overflow: visible !important;
+}
+body.pdf-export-mode .quarter-block {
+  overflow: visible !important;
+}
+body.pdf-export-mode .lessons-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
 body.pdf-export-mode .print-only-calendar {
   display: block !important;
   margin-top: 18px;
@@ -3093,4 +3103,10 @@ body.bg-theme-8 {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+body.pdf-export-mode > :first-child,
+body.pdf-export-mode .print-only-header:first-child {
+  page-break-before: auto !important;
+  break-before: auto !important;
 }

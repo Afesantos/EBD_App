@@ -8,6 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    #manualDatesModal .editable-cell:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      font-style: italic;
+      font-weight: 400;
+    }
+  </style>
 </head>
 <body class="bg-theme-1">
   <div class="app-shell">
@@ -86,7 +94,7 @@
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="7">
               <span class="step-opt-num">7</span>
               <span class="step-opt-body">
-                <strong>Modo da Grade & Eixos</strong>
+                <strong>Definição da Grade e Temas</strong>
                 <small>Grade Manual ou Grade Automática</small>
               </span>
               <span class="step-opt-status"></span>
@@ -144,13 +152,6 @@
               <div>
                 <strong>Calendário Integrado 2027</strong>
                 <p>52 domingos mapeados com feriados e datas especiais da PIBJI.</p>
-              </div>
-            </div>
-            <div class="welcome-highlight-item">
-              <span>📖</span>
-              <div>
-                <strong>Teoria & Vida Devocional</strong>
-                <p>Equilíbrio pedagógico entre exposição bíblica e vivência prática.</p>
               </div>
             </div>
             <div class="welcome-highlight-item">
@@ -450,10 +451,31 @@
             <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja e confirme se haverá aula em domingos próximos a feriados.</p>
           </div>
-          <div class="convention-counter-pill">
-            <span>Aulas Disponíveis • Eventos • Feriados</span>
-            <strong id="convActiveLessonsCount">52/52</strong>
-            <small id="convCountersDetail" style="font-size:0.74rem;color:#475569;font-weight:600;">8 eventos PIBJI • 10 feriados próximos</small>
+        </div>
+
+        <div class="conv-card" style="margin-bottom: 20px;">
+          <div class="conv-card-header">
+            <div>
+              <h3>0. Período Letivo: Data da Primeira Aula e Data da Última Aula</h3>
+              <p>Selecione a data de início (primeira aula) e a data de encerramento (última aula). Somente os domingos dentro deste intervalo serão considerados como aulas disponíveis.</p>
+            </div>
+          </div>
+          <div class="form-grid three-cols" style="margin-bottom: 0; align-items: stretch;">
+            <div class="field-card">
+              <label for="firstClassSundaySelect">📅 Data da Primeira Aula</label>
+              <select id="firstClassSundaySelect"></select>
+            </div>
+            <div class="field-card">
+              <label for="lastClassSundaySelect">🏁 Data da Última Aula</label>
+              <select id="lastClassSundaySelect"></select>
+            </div>
+            <div class="field-card" style="background: #eff6ff; border-color: #93c5fd; justify-content: center; align-items: center; text-align: center;">
+              <label style="color: #1e3a8a; text-align: center; width: 100%;">Aulas Disponíveis • Eventos • Feriados</label>
+              <div style="display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 2px; width: 100%;">
+                <strong id="convActiveLessonsCount" style="font-size: 1.55rem; font-weight: 800; color: #1d4ed8; line-height: 1.1; text-align: center;">52/52</strong>
+              </div>
+              <small id="convCountersDetail" style="font-size: 0.74rem; color: #475569; font-weight: 600; margin-top: 4px; text-align: center; width: 100%;">03/01/2027 a 26/12/2027 • 8 evento(s) PIBJI • 12 feriado(s)</small>
+            </div>
           </div>
         </div>
 
@@ -621,17 +643,17 @@
         </div>
       </section>
 
-      <!-- STEP 7 (NOVA TELA): Modo de Montagem da Grade (Manual ou Automática) & Eixos Temáticos -->
+      <!-- STEP 7: Modo de Montagem da Grade (Manual ou Automática) & Cadastro de Temas -->
       <section class="step-panel" id="step-7">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 9 • Montagem da Grade</span>
-            <h2>Escolha o Modo da Grade: Manual ou Automática</h2>
-            <p>Defina se deseja montar a grade manualmente escolhendo a divisão do ano e os títulos de cada aula, ou se prefere a geração automática a partir dos temas desejados. Em ambos os casos, a grade poderá ser editada posteriormente.</p>
+            <span class="eyebrow">Etapa 7 de 9 • Montagem da Grade & Temas</span>
+            <h2>Definição da Grade e Temas</h2>
+            <p>Defina se deseja montar a grade no modo <strong>Manual</strong> ou <strong>Automático</strong> e cadastre os temas que serão abordados nas aulas disponíveis.</p>
           </div>
           <div class="panel-header-actions">
             <button type="button" class="btn btn-soft" id="btnOpenCustomTopicsModal" onclick="openCustomTopicsModal()">
-              ➕ Incluir Temas (<span id="customTopicsCountBadge">0</span>)
+              ➕ Cadastrar Temas (<span id="customTopicsCountBadge">0</span>)
             </button>
           </div>
         </div>
@@ -643,12 +665,12 @@
             <label class="option-card" id="cardModeManual">
               <input type="radio" name="gradeBuildMode" value="manual" />
               <div class="option-title">✍️ Grade Manual</div>
-              <div class="option-desc">Você escolhe como dividir o ano (Trimestre, Bimestre ou Quadrimestre), visualiza as datas disponíveis e define os títulos das aulas. Editável posteriormente.</div>
+              <div class="option-desc">Você escolhe como dividir o ano (Trimestre, Bimestre ou Quadrimestre) e informa manualmente em quais datas cada tema será ministrado.</div>
             </label>
             <label class="option-card selected" id="cardModeAuto">
               <input type="radio" name="gradeBuildMode" value="automatica" checked />
               <div class="option-title">✨ Grade Automática</div>
-              <div class="option-desc">O aplicativo organiza automaticamente a divisão e o cronograma a partir dos temas e eixos solicitados abaixo. Editável posteriormente.</div>
+              <div class="option-desc">Os temas cadastrados e os eixos escolhidos são divididos e distribuídos automaticamente entre todas as aulas disponíveis do período.</div>
             </label>
           </div>
         </div>
@@ -659,14 +681,14 @@
             <h3>2. Como pretende dividir o ano de 2027?</h3>
             <div class="option-cards" data-radio-group="manualYearDivision">
               <label class="option-card selected">
-                <input type="radio" name="manualYearDivision" value="trimestre" checked />
-                <div class="option-title">📅 Por Trimestre (4 ciclos)</div>
-                <div class="option-desc">Jan–Mar, Abr–Jun, Jul–Set e Out–Dez (3 meses por bloco).</div>
-              </label>
-              <label class="option-card">
-                <input type="radio" name="manualYearDivision" value="bimestre" />
+                <input type="radio" name="manualYearDivision" value="bimestre" checked />
                 <div class="option-title">🗓️ Por Bimestre (6 ciclos)</div>
                 <div class="option-desc">Jan–Fev, Mar–Abr, Mai–Jun, Jul–Ago, Set–Out e Nov–Dez (2 meses por bloco).</div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="manualYearDivision" value="trimestre" />
+                <div class="option-title">📅 Por Trimestre (4 ciclos)</div>
+                <div class="option-desc">Jan–Mar, Abr–Jun, Jul–Set e Out–Dez (3 meses por bloco).</div>
               </label>
               <label class="option-card">
                 <input type="radio" name="manualYearDivision" value="quadrimestre" />
@@ -677,20 +699,40 @@
           </div>
 
           <div class="question-block">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-              <h3 style="margin:0;">3. Datas Disponíveis e Títulos das Aulas</h3>
-              <span class="badge-pill" id="manualAvailableDatesBadge">52 datas disponíveis</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h3 style="margin:0 0 4px 0;">3. Definição e criação da Grade</h3>
+                <p class="hint" style="margin:0;">Abra a janela exclusiva para selecionar os temas cadastrados ou digitar manualmente o título e o texto bíblico de cada data disponível.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="badge-pill" id="manualAvailableDatesBadge">52 datas disponíveis</span>
+                <button type="button" class="btn btn-primary" id="btnOpenManualDatesWindow" onclick="openManualDatesModal()">
+                  🗂️ Abrir Janela de Datas & Títulos
+                </button>
+              </div>
             </div>
-            <p class="hint" style="margin-bottom:14px;">Preencha o título (e, se desejar, a referência bíblica) para cada domingo disponível abaixo. Qualquer título deixado em branco receberá um tema padrão e poderá ser editado na próxima etapa.</p>
-            <div id="manualDatesContainer" class="manual-blocks-container"></div>
+            <div id="manualDatesSummaryBox" style="margin-top:12px;padding:12px 14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;font-size:0.84rem;color:#334155;">
+              Clique em <strong>"Abrir Janela de Datas & Títulos"</strong> para preencher ou selecionar os temas de cada domingo disponível.
+            </div>
           </div>
         </div>
 
-        <!-- PAINEL MODO AUTOMÁTICO (Informações retiradas da Etapa 6) -->
+        <!-- PAINEL MODO AUTOMÁTICO -->
         <div id="autoGradeModePanel" class="mode-subpanel">
           <div class="question-block">
-            <h3>2. Configure os Eixos Temáticos que deverão ser abordados</h3>
-            <p class="hint" style="margin-bottom:12px;">O aplicativo cuidará da divisão do calendário e distribuirá automaticamente as lições conforme os temas escolhidos abaixo.</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+              <div>
+                <h3 style="margin:0 0 4px 0;">2. Temas Cadastrados para Divisão Automática nas Aulas Disponíveis</h3>
+                <p class="hint" style="margin:0;">Todos os temas cadastrados abaixo serão divididos proporcionalmente entre as <strong id="autoAvailableLessonsInfo">52</strong> aulas disponíveis do período selecionado.</p>
+              </div>
+              <button type="button" class="btn btn-success btn-sm" onclick="openCustomTopicsModal()">
+                + Cadastrar / Gerenciar Temas (<span id="autoThemesInlineCount">0</span>)
+              </button>
+            </div>
+            <div id="step7ThemesPreviewList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+
+            <h3>3. Eixos Temáticos de Apoio por Trimestre</h3>
+            <p class="hint" style="margin-bottom:12px;">Caso sobrem aulas além dos temas cadastrados acima, o aplicativo completará automaticamente com os eixos selecionados abaixo.</p>
             <div class="quarters-config-grid">
               <div class="q-config-card" id="qConfigCard-0">
                 <div class="q-badge">1º Trimestre • Jan–Mar (<span id="q0LessonCount">13</span> aulas)</div>
@@ -744,7 +786,7 @@
         <div class="panel-footer">
           <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Voltar ao Radar de Temas</button>
           <button type="button" class="btn btn-primary" id="btnGeneratePlan">
-            ✨ Gerar Grade Curricular 2027
+            ✨ Resumo da Grade Curricular <span id="btnGradeSummaryYear">2027</span>
           </button>
         </div>
       </section>
@@ -784,6 +826,7 @@
           <button type="button" class="q-tab" data-q="1" disabled>2º Trimestre (Abr–Jun)</button>
           <button type="button" class="q-tab" data-q="2" disabled>3º Trimestre (Jul–Set)</button>
           <button type="button" class="q-tab" data-q="3" disabled>4º Trimestre (Out–Dez)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintSelectedQuarterTable" onclick="if(typeof generateSelectedQuarterPdf==='function')generateSelectedQuarterPdf()">📄 Gerar PDF</button>
         </div>
 
         <!-- Cabeçalho exclusivo para Impressão / PDF: Sala e Professores -->
@@ -1053,13 +1096,13 @@
     </div>
   </div>
 
-  <!-- MODAL: Incluir Temas Personalizados (Etapa 7) -->
+  <!-- MODAL: Cadastrar Temas que serão abordados (Etapa 7) -->
   <div class="modal-backdrop" id="customTopicsModal" aria-hidden="true">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
         <div>
-          <h3>📚 Incluir Temas Próprios na Grade Curricular 2027</h3>
-          <p>Cadastre temas específicos do professor, informando o título, o texto bíblico, o foco devocional e se deseja agendar para uma data exata ou distribuir no trimestre.</p>
+          <h3>📚 Cadastrar Temas que Serão Abordados (2027)</h3>
+          <p>Cadastre os temas da sua classe. No <strong>Modo Automático</strong>, eles serão divididos proporcionalmente entre as aulas disponíveis. No <strong>Modo Manual</strong>, você escolherá exatamente em qual(is) data(s) cada tema será dado.</p>
         </div>
         <button type="button" class="modal-close" data-close-modal="customTopicsModal">✕</button>
       </div>
@@ -1067,7 +1110,7 @@
         <form id="customTopicModalForm" class="welcome-form-card" style="margin-bottom:18px;">
           <div class="form-grid two-cols" style="margin-bottom:12px;">
             <div class="field-card">
-              <label for="modalTopicTitle">Título do Tema / Lição *</label>
+              <label for="modalTopicTitle">Título do Tema / Série de Estudos *</label>
               <input type="text" id="modalTopicTitle" placeholder="Ex.: O Papel da Família Cristã na Sociedade Atual" required />
             </div>
             <div class="field-card">
@@ -1078,13 +1121,14 @@
 
           <div class="form-grid two-cols" style="margin-bottom:12px;">
             <div class="field-card">
-              <label for="modalTopicPlacement">Onde alocar este tema na Grade?</label>
+              <label for="modalTopicPlacement">Modo de Alocação / Data</label>
               <select id="modalTopicPlacement">
-                <option value="quarter">Distribuir no Trimestre escolhido (automático)</option>
-                <option value="sunday">Agendar em um Domingo específico de 2027</option>
+                <option value="auto_divide">Dividir automaticamente com as aulas disponíveis (Modo Automático)</option>
+                <option value="quarter">Alocar no Trimestre escolhido (Modo Automático)</option>
+                <option value="sunday">Informar Data Específica (Modo Manual / Data Fixa)</option>
               </select>
             </div>
-            <div class="field-card" id="modalTopicQuarterWrap">
+            <div class="field-card" id="modalTopicQuarterWrap" style="display:none;">
               <label for="modalTopicQuarter">Trimestre de Destino</label>
               <select id="modalTopicQuarter">
                 <option value="0">1º Trimestre (Jan – Mar 2027)</option>
@@ -1097,6 +1141,12 @@
               <label for="modalTopicSunday">Domingo Específico (2027)</label>
               <select id="modalTopicSunday"></select>
             </div>
+            <div class="field-card" id="modalTopicAutoInfoWrap">
+              <label>Distribuição Proporcional</label>
+              <div style="font-size:0.8rem;color:#1e3a8a;background:#eff6ff;padding:8px 10px;border-radius:8px;font-weight:600;">
+                ✨ Este tema entrará na divisão automática das aulas disponíveis do período.
+              </div>
+            </div>
           </div>
 
           <div class="field-card" style="margin-bottom:14px;">
@@ -1106,21 +1156,48 @@
 
           <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
             <button type="submit" class="btn btn-success">
-              + Adicionar Tema à Grade
+              + Adicionar Tema à Lista
             </button>
           </div>
         </form>
 
         <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <strong style="font-size:0.92rem;color:#1e3a8a;">Temas Incluídos pelo Professor (<span id="modalCustomTopicsTotal">0</span>)</strong>
-            <span class="hint">Estes temas serão integrados automaticamente ao gerar a Grade Curricular 2027.</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:0.92rem;color:#1e3a8a;">Temas Cadastrados (<span id="modalCustomTopicsTotal">0</span>)</strong>
+            <span class="hint">No Modo Automático, todos os temas abaixo são divididos entre as aulas disponíveis.</span>
           </div>
           <div id="modalCustomTopicsList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary" data-close-modal="customTopicsModal">Concluir e Voltar à Etapa 7</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EXCLUSIVA (ITEM 3): Datas Disponíveis e Títulos das Aulas (Modo Manual) -->
+  <div class="modal-backdrop" id="manualDatesModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg" style="max-width:1240px;width:96%;">
+      <div class="modal-header">
+        <div>
+          <h3>🗂️ Definição da Grade</h3>
+          <p>Edite diretamente na tabela abaixo o professor, tema, texto bíblico e foco devocional de cada aula, no mesmo formato da Grade Curricular 2027 (Etapa 8).</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="manualDatesModal">✕</button>
+      </div>
+      <div class="modal-body" style="padding:18px 22px;overflow-y:auto;max-height:72vh;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;">
+          <span style="font-size:0.84rem;color:#1e3a8a;font-weight:700;" id="manualModalPeriodSummary">Período selecionado</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft btn-sm" onclick="closeModal('manualDatesModal'); openCustomTopicsModal();">
+              ➕ Cadastrar Novos Temas
+            </button>
+          </div>
+        </div>
+        <div id="manualDatesContainer" class="manual-blocks-container"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="manualDatesModal">💾 Confirmar Datas e Voltar à Etapa 7</button>
       </div>
     </div>
   </div>

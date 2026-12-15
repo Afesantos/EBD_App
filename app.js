@@ -9,7 +9,7 @@ let coTeachers = [];
 let editingCoTeacherId = null;
 let importedJsonFilename = null;
 let gradeBuildMode = "automatica"; // "manual" ou "automatica"
-let manualYearDivision = "trimestre"; // "trimestre", "bimestre" ou "quadrimestre"
+let manualYearDivision = "bimestre"; // "trimestre", "bimestre" ou "quadrimestre"
 let manualLessonsData = {}; // { [sundayNum]: { title, ref } }
 let planScopeMode = "anual"; // "anual" ou "periodo"
 let scopeStartNum = 1;
@@ -67,6 +67,16 @@ document.addEventListener("DOMContentLoaded", () => {
     renderEmptyStep8State();
   }
   updateStep8ActionButtonsState();
+  const pdfBtn = document.getElementById("btnPrintSelectedQuarterTable");
+  if (pdfBtn) {
+    pdfBtn.disabled = false;
+    pdfBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (typeof generateSelectedQuarterPdf === "function") {
+        generateSelectedQuarterPdf();
+      }
+    });
+  }
 
   // Atualiza referências a professores salvos assim que o professor digita seu nome
   const nameInput = document.getElementById("teacherName");
@@ -408,11 +418,24 @@ function goToStep(step) {
   }
 
   if (step === 7) {
+    updateCustomTopicsUI();
     renderManualModeDates();
   }
 
   if (step === 4) {
+    const selectedScope = document.querySelector("input[name='planScope']:checked")?.value;
+    if (selectedScope === "periodo") {
+      const s3Start = parseInt(document.getElementById("periodStartSunday")?.value, 10);
+      const s3End = parseInt(document.getElementById("periodEndSunday")?.value, 10);
+      if (!isNaN(s3Start)) scopeStartNum = s3Start;
+      if (!isNaN(s3End)) scopeEndNum = Math.max(scopeStartNum, s3End);
+      planScopeMode = "periodo";
+    } else if (selectedScope === "anual") {
+      planScopeMode = "anual";
+    }
+    syncClassRangeDropdowns(false);
     refreshConventionLists();
+    updateGlobalCounters();
   }
 
   if (step === 8 && !currentPlan) {
@@ -597,7 +620,98 @@ function initSlider() {
 // =========================================================
 // TELA DE CONVENÇÃO (ETAPA 4) & AÇÕES DE EVENTOS
 // =========================================================
+function initClassRangeControls() {
+  const firstSel = document.getElementById("firstClassSundaySelect");
+  const lastSel = document.getElementById("lastClassSundaySelect");
+  if (!firstSel || !lastSel) return;
+
+  const optionsHtml = sundaysState.map(s =>
+    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+  ).join("");
+
+  firstSel.innerHTML = optionsHtml;
+  lastSel.innerHTML = optionsHtml;
+  firstSel.value = String(scopeStartNum);
+  lastSel.value = String(scopeEndNum);
+
+  const onRangeChange = () => {
+    let startNum = parseInt(firstSel.value, 10);
+    let endNum = parseInt(lastSel.value, 10);
+    if (isNaN(startNum)) startNum = 1;
+    if (isNaN(endNum)) endNum = sundaysState.length;
+
+    if (endNum < startNum) {
+      endNum = startNum;
+      lastSel.value = String(endNum);
+    }
+
+    scopeStartNum = startNum;
+    scopeEndNum = endNum;
+    planScopeMode = (scopeStartNum === 1 && scopeEndNum === sundaysState.length) ? "anual" : "periodo";
+
+    // Sincroniza também os controles da Etapa 3 para manter total coerência
+    const step3Start = document.getElementById("periodStartSunday");
+    const step3End = document.getElementById("periodEndSunday");
+    const step3Preset = document.getElementById("periodPreset");
+    const periodBox = document.getElementById("periodSelectorBox");
+    if (step3Start) step3Start.value = String(scopeStartNum);
+    if (step3End) step3End.value = String(scopeEndNum);
+    if (step3Preset) step3Preset.value = "custom";
+
+    const scopeRadios = document.querySelectorAll("input[name='planScope']");
+    scopeRadios.forEach(r => {
+      const match = r.value === planScopeMode;
+      r.checked = match;
+      const card = r.closest(".option-card");
+      if (card) card.classList.toggle("selected", match);
+    });
+    if (periodBox) {
+      periodBox.style.display = planScopeMode === "periodo" ? "block" : "none";
+    }
+
+    hasUnsavedEdits = true;
+    refreshConventionLists();
+    updateGlobalCounters();
+  };
+
+  firstSel.addEventListener("change", onRangeChange);
+  lastSel.addEventListener("change", onRangeChange);
+}
+
+function syncClassRangeDropdowns(readFromSelects = false) {
+  const firstSel = document.getElementById("firstClassSundaySelect");
+  const lastSel = document.getElementById("lastClassSundaySelect");
+  if (!firstSel || !lastSel) return;
+
+  const prevFirstVal = firstSel.value;
+  const prevLastVal = lastSel.value;
+  const hadOptions = firstSel.options.length === sundaysState.length;
+
+  if (!hadOptions) {
+    const optionsHtml = sundaysState.map(s =>
+      `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+    ).join("");
+    firstSel.innerHTML = optionsHtml;
+    lastSel.innerHTML = optionsHtml;
+  }
+
+  if (readFromSelects && hadOptions) {
+    let sNum = parseInt(prevFirstVal, 10);
+    let eNum = parseInt(prevLastVal, 10);
+    if (!isNaN(sNum)) scopeStartNum = sNum;
+    if (!isNaN(eNum)) scopeEndNum = eNum;
+  }
+
+  if (scopeEndNum < scopeStartNum) {
+    scopeEndNum = scopeStartNum;
+  }
+
+  firstSel.value = String(scopeStartNum);
+  lastSel.value = String(scopeEndNum);
+}
+
 function initConventionScreen() {
+  initClassRangeControls();
   refreshConventionLists();
 
   document.getElementById("addEpisodeForm").addEventListener("submit", (e) => {
@@ -663,6 +777,7 @@ function initConventionScreen() {
 }
 
 function refreshConventionLists() {
+  syncClassRangeDropdowns();
   populateSundayDropdowns();
   renderHolidayConfirmations();
   renderPibjiEventsList();
@@ -920,23 +1035,46 @@ function removeUnforeseenEvent(idx) {
 }
 
 function updateGlobalCounters() {
-  const totalYearSundays = sundaysState.length; // 52 domingos no ano
-  const yearSkippedCount = sundaysState.filter(s => !s.hasClass).length;
-  const totalAvailableYear = totalYearSundays - yearSkippedCount;
+  const firstSel = document.getElementById("firstClassSundaySelect");
+  const lastSel = document.getElementById("lastClassSundaySelect");
+  if (firstSel && lastSel && firstSel.options.length === sundaysState.length && lastSel.options.length === sundaysState.length) {
+    const sVal = parseInt(firstSel.value, 10);
+    const eVal = parseInt(lastSel.value, 10);
+    if (!isNaN(sVal) && !isNaN(eVal)) {
+      scopeStartNum = sVal;
+      scopeEndNum = Math.max(sVal, eVal);
+      if (lastSel.value !== String(scopeEndNum)) {
+        lastSel.value = String(scopeEndNum);
+      }
+    }
+  }
 
   const scoped = getScopedSundays();
+  const totalScopedSundays = scoped.length;
+  const scopedSkippedCount = scoped.filter(s => !s.hasClass).length;
+  const totalAvailableScoped = totalScopedSundays - scopedSkippedCount;
+
   const pibjiList = scoped.filter(s => s.type === "pibji");
   const holidayList = scoped.filter(s => s.type === "holiday");
 
   const activeBadgeEl = document.getElementById("activeSundaysBadge");
-  if (activeBadgeEl) activeBadgeEl.textContent = totalAvailableYear;
+  if (activeBadgeEl) activeBadgeEl.textContent = totalAvailableScoped;
 
+  const autoInfoEl = document.getElementById("autoAvailableLessonsInfo");
+  if (autoInfoEl) autoInfoEl.textContent = totalAvailableScoped;
+
+  const totalYearSundays = sundaysState.length;
   const convCountEl = document.getElementById("convActiveLessonsCount");
-  if (convCountEl) convCountEl.textContent = `${totalAvailableYear}/${totalYearSundays}`;
+  if (convCountEl) convCountEl.textContent = `${totalAvailableScoped}/${totalYearSundays}`;
+
+  const firstSun = scoped[0];
+  const lastSun = scoped[scoped.length - 1];
+  const rangeDatesText = (firstSun && lastSun) ? `${firstSun.date} a ${lastSun.date}` : "";
 
   const convDetailEl = document.getElementById("convCountersDetail");
   if (convDetailEl) {
-    convDetailEl.textContent = `${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s) próximo(s)`;
+    const rangeInfo = rangeDatesText ? `${rangeDatesText} • ` : "";
+    convDetailEl.textContent = `${rangeInfo}${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s)`;
   }
 
   for (let q = 0; q < 4; q++) {
@@ -1116,7 +1254,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
             ? "Data não pertence a um domingo válido de 2027"
             : !sunObj.hasClass
               ? "Domingo marcado como SEM AULA (recesso/evento)"
-              : "Data fora do período selecionado na Etapa 3"
+              : "Data fora do período selecionado"
         });
       }
       if (!exactDateTopicsBySunday[ct.sundayNum]) {
@@ -1125,6 +1263,32 @@ function generateCurriculumPlan(keepCurrentStep = false) {
       exactDateTopicsBySunday[ct.sundayNum].push(ct);
     }
   });
+
+  // No Modo Automático: divide proporcionalmente os temas cadastrados (sem data fixa e sem trimestre fixo, ou todos os temas flexíveis) entre todas as aulas disponíveis
+  const allAvailableScopedSundays = scopedSundays.filter(s => s.hasClass);
+  const autoDividedTopicBySunday = {};
+  if (gradeBuildMode === "automatica") {
+    const flexibleTopics = customTeacherTopics.filter(ct => !ct.sundayNum && (ct.placement === "auto_divide" || ct.placement === undefined));
+    const unpinnedSundays = allAvailableScopedSundays.filter(s => !exactDateTopicsBySunday[s.num]);
+    if (flexibleTopics.length > 0 && unpinnedSundays.length > 0) {
+      const totalSlots = unpinnedSundays.length;
+      const totalTopics = flexibleTopics.length;
+      unpinnedSundays.forEach((sun, idx) => {
+        const topicIdx = Math.min(totalTopics - 1, Math.floor((idx * totalTopics) / totalSlots));
+        const chosenTopic = flexibleTopics[topicIdx];
+        // Calcula qual aula dentro do bloco deste tema (ex.: Parte 1/4)
+        const blockStart = Math.ceil((topicIdx * totalSlots) / totalTopics);
+        const blockEnd = Math.ceil(((topicIdx + 1) * totalSlots) / totalTopics) - 1;
+        const partCount = Math.max(1, blockEnd - blockStart + 1);
+        const partNum = idx - blockStart + 1;
+        autoDividedTopicBySunday[sun.num] = {
+          topic: chosenTopic,
+          partNum,
+          partCount
+        };
+      });
+    }
+  }
 
   let activeLessonSeq = 0;
   const allRows = [];
@@ -1135,7 +1299,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
 
     const baseQueue = [...quarters[qIdx].lessons];
 
-    const quarterOnlyTopics = customTeacherTopics.filter(ct => !ct.sundayNum && ct.q === qIdx);
+    const quarterOnlyTopics = customTeacherTopics.filter(ct => !ct.sundayNum && ct.placement === "quarter" && ct.q === qIdx);
     quarterOnlyTopics.forEach((ct, idx) => {
       const insertPos = Math.min(2 + idx * 2, baseQueue.length - 1);
       baseQueue.splice(insertPos, 0, {
@@ -1169,20 +1333,42 @@ function generateCurriculumPlan(keepCurrentStep = false) {
 
         const manualEntry = gradeBuildMode === "manual" ? manualLessonsData[sun.num] : null;
         const pinnedList = exactDateTopicsBySunday[sun.num] || [];
+        const autoDivEntry = autoDividedTopicBySunday[sun.num] || null;
         let item;
         if (gradeBuildMode === "manual") {
           const customTitle = manualEntry && manualEntry.title ? manualEntry.title.trim() : "";
           const customRef = manualEntry && manualEntry.ref ? manualEntry.ref.trim() : "";
-          item = {
-            title: customTitle || `Aula #${activeLessonSeq} — Tema a definir pelo professor`,
-            ref: customRef || "Texto bíblico a definir",
-            devotional: "Aplicação devocional e vivência em classe (editável)."
-          };
+          if (customTitle || customRef) {
+            item = {
+              title: customTitle || `Aula #${activeLessonSeq} — Tema a definir pelo professor`,
+              ref: customRef || "Texto bíblico a definir",
+              devotional: (manualEntry && manualEntry.devotional) || "Aplicação devocional e vivência em classe (editável)."
+            };
+          } else if (pinnedList.length > 0) {
+            item = {
+              title: pinnedList.map(p => p.title).join(" / "),
+              ref: pinnedList.map(p => p.ref).join(" | "),
+              devotional: pinnedList.map(p => p.devotional).join(" ")
+            };
+          } else {
+            item = {
+              title: `Aula #${activeLessonSeq} — Tema a definir pelo professor`,
+              ref: "Texto bíblico a definir",
+              devotional: "Aplicação devocional e vivência em classe (editável)."
+            };
+          }
         } else if (pinnedList.length > 0) {
           item = {
             title: pinnedList.map(p => `[Tema Agendado] ${p.title}`).join(" / "),
             ref: pinnedList.map(p => p.ref).join(" | "),
             devotional: pinnedList.map(p => p.devotional).join(" ")
+          };
+        } else if (autoDivEntry) {
+          const partSuffix = autoDivEntry.partCount > 1 ? ` (Aula ${autoDivEntry.partNum}/${autoDivEntry.partCount})` : "";
+          item = {
+            title: `${autoDivEntry.topic.title}${partSuffix}`,
+            ref: autoDivEntry.topic.ref,
+            devotional: autoDivEntry.topic.devotional
           };
         } else {
           item = baseQueue[queueCursor] || {
@@ -1193,7 +1379,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
           queueCursor++;
         }
 
-        const assignedTeacher = assignLessonTeacher(rotatingPool, teacherRole, activeLessonSeq - 1, qIdx, sun.month);
+        const assignedTeacher = (gradeBuildMode === "manual" && manualEntry && manualEntry.teacher && manualEntry.teacher.trim()) ? manualEntry.teacher.trim() : assignLessonTeacher(rotatingPool, teacherRole, activeLessonSeq - 1, qIdx, sun.month);
 
         allRows.push({
           sundayNum: sun.num,
@@ -1511,7 +1697,7 @@ function renderLessonsTable(filterQ) {
     }).join("");
 
     return `
-      <div class="quarter-block">
+      <div class="quarter-block" data-quarter-index="${qIdx}">
         <div class="quarter-block-header">
           <h3>${qIdx + 1}º Trimestre (${qRanges[qIdx]}) — ${currentPlan.quarterNames[qIdx]}</h3>
           <span>${activeInQ} Aulas Confirmadas</span>
@@ -1669,6 +1855,9 @@ function saveCurrentTeacher(returnToInitialAfter) {
   currentPlan.teacherRole = (document.getElementById("teacherRole")?.value) || currentPlan.teacherRole;
   currentPlan.className = (document.getElementById("className")?.value) || currentPlan.className;
   currentPlan.coTeachers = JSON.parse(JSON.stringify(coTeachers || []));
+  currentPlan.gradeBuildMode = gradeBuildMode;
+  currentPlan.manualYearDivision = manualYearDivision;
+  currentPlan.manualLessonsData = JSON.parse(JSON.stringify(manualLessonsData || {}));
   currentPlan.planScopeMode = planScopeMode;
   currentPlan.scopeStartNum = scopeStartNum;
   currentPlan.scopeEndNum = scopeEndNum;
@@ -1830,6 +2019,27 @@ function loadSavedTeacher(idx) {
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
+  gradeBuildMode = currentPlan.gradeBuildMode || "automatica";
+  manualYearDivision = currentPlan.manualYearDivision || "bimestre";
+  manualLessonsData = currentPlan.manualLessonsData ? JSON.parse(JSON.stringify(currentPlan.manualLessonsData)) : {};
+  document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
+    const match = r.value === gradeBuildMode;
+    r.checked = match;
+    const card = r.closest(".option-card");
+    if (card) card.classList.toggle("selected", match);
+  });
+  document.querySelectorAll("input[name='manualYearDivision']").forEach(r => {
+    const match = r.value === manualYearDivision;
+    r.checked = match;
+    const card = r.closest(".option-card");
+    if (card) card.classList.toggle("selected", match);
+  });
+  const manualPanelEl = document.getElementById("manualGradeModePanel");
+  const autoPanelEl = document.getElementById("autoGradeModePanel");
+  if (manualPanelEl && autoPanelEl) {
+    manualPanelEl.style.display = gradeBuildMode === "manual" ? "block" : "none";
+    autoPanelEl.style.display = gradeBuildMode === "manual" ? "none" : "block";
+  }
   planScopeMode = currentPlan.planScopeMode || "anual";
   scopeStartNum = currentPlan.scopeStartNum || 1;
   scopeEndNum = currentPlan.scopeEndNum || 52;
@@ -2573,6 +2783,27 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
+  gradeBuildMode = currentPlan.gradeBuildMode || "automatica";
+  manualYearDivision = currentPlan.manualYearDivision || "bimestre";
+  manualLessonsData = currentPlan.manualLessonsData ? JSON.parse(JSON.stringify(currentPlan.manualLessonsData)) : {};
+  document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
+    const match = r.value === gradeBuildMode;
+    r.checked = match;
+    const card = r.closest(".option-card");
+    if (card) card.classList.toggle("selected", match);
+  });
+  document.querySelectorAll("input[name='manualYearDivision']").forEach(r => {
+    const match = r.value === manualYearDivision;
+    r.checked = match;
+    const card = r.closest(".option-card");
+    if (card) card.classList.toggle("selected", match);
+  });
+  const manualPanelEl = document.getElementById("manualGradeModePanel");
+  const autoPanelEl = document.getElementById("autoGradeModePanel");
+  if (manualPanelEl && autoPanelEl) {
+    manualPanelEl.style.display = gradeBuildMode === "manual" ? "block" : "none";
+    autoPanelEl.style.display = gradeBuildMode === "manual" ? "none" : "block";
+  }
   planScopeMode = currentPlan.planScopeMode || "anual";
   scopeStartNum = currentPlan.scopeStartNum || 1;
   scopeEndNum = currentPlan.scopeEndNum || 52;
@@ -2777,7 +3008,8 @@ function updateStep8ActionButtonsState() {
     "btnShareCurriculumWhatsApp",
     "btnOpenReportsModal",
     "btnViewAllScope",
-    "btnSaveAndReturnHome"
+    "btnSaveAndReturnHome",
+    "btnPrintSelectedQuarterTable"
   ];
   idsToToggle.forEach(id => {
     const el = document.getElementById(id);
@@ -2788,6 +3020,9 @@ function updateStep8ActionButtonsState() {
   document.querySelectorAll("#quarterTabs .q-tab").forEach(tab => {
     tab.disabled = !hasData;
   });
+  if (typeof syncQuarterPrintButtonState === "function") {
+    syncQuarterPrintButtonState();
+  }
 }
 
 
@@ -3057,6 +3292,40 @@ function buildReportContainerElement(reportType) {
   return wrapper;
 }
 
+function isPdfPageBlank(pdfDoc, pageNumber = 1) {
+  if (!pdfDoc || !pdfDoc.internal || !Array.isArray(pdfDoc.internal.pages)) {
+    return false;
+  }
+  const pageChunks = pdfDoc.internal.pages[pageNumber];
+  if (!pageChunks) {
+    return true;
+  }
+  const rawStream = Array.isArray(pageChunks) ? pageChunks.join("\n") : String(pageChunks || "");
+  const cleaned = rawStream.trim();
+  if (!cleaned) {
+    return true;
+  }
+
+  // Verifica se há desenho de imagem (XObject), texto ou traçado/preenchimento visível
+  const hasImageDraw = /\/\S+\s+Do\b/.test(cleaned);
+  const hasTextOperator = /\b(?:Tj|TJ|'|")\b/.test(cleaned);
+  const hasPathDraw = /\b(?:re|m)\b[\s\S]{0,120}\b(?:S|s|B|b|f|F|f\*|B\*)\b/.test(cleaned);
+
+  return !hasImageDraw && !hasTextOperator && !hasPathDraw;
+}
+
+function removeLeadingBlankPdfPages(pdfDoc) {
+  if (!pdfDoc || !pdfDoc.internal || typeof pdfDoc.internal.getNumberOfPages !== "function" || typeof pdfDoc.deletePage !== "function") {
+    return;
+  }
+  let safetyCounter = 0;
+  while (pdfDoc.internal.getNumberOfPages() > 1 && isPdfPageBlank(pdfDoc, 1) && safetyCounter < 20) {
+    pdfDoc.deletePage(1);
+    safetyCounter += 1;
+  }
+}
+
+
 async function generateReportPdf(reportType = "grade_completa") {
   closeModal("reportsModal");
 
@@ -3103,12 +3372,21 @@ async function generateReportPdf(reportType = "grade_completa") {
   }
 
   const exportWrapper = buildReportContainerElement(reportType);
+  if (exportWrapper.firstElementChild) {
+    exportWrapper.firstElementChild.style.pageBreakBefore = "auto";
+    exportWrapper.firstElementChild.style.breakBefore = "auto";
+  }
 
   document.body.classList.add("pdf-export-mode");
   const offscreenHost = document.createElement("div");
   offscreenHost.style.position = "fixed";
-  offscreenHost.style.left = "-99999px";
+  offscreenHost.style.left = "0";
   offscreenHost.style.top = "0";
+  offscreenHost.style.opacity = "0.01";
+  offscreenHost.style.width = "1060px";
+  offscreenHost.style.overflow = "hidden";
+  offscreenHost.style.pointerEvents = "none";
+  offscreenHost.style.zIndex = "-1";
   offscreenHost.appendChild(exportWrapper);
   document.body.appendChild(offscreenHost);
 
@@ -3119,11 +3397,13 @@ async function generateReportPdf(reportType = "grade_completa") {
       image: { type: "jpeg", quality: 0.96 },
       html2canvas: { scale: 2, useCORS: true, logging: false },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-      pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
     };
 
     const worker = html2pdf().set(opt).from(exportWrapper);
-    const pdfBlob = await worker.outputPdf("blob");
+    const pdfDoc = await worker.toPdf().get("pdf");
+    removeLeadingBlankPdfPages(pdfDoc);
+    const pdfBlob = pdfDoc.output("blob");
 
     // 1. Salva (baixa) o arquivo PDF
     const blobUrl = URL.createObjectURL(pdfBlob);
@@ -3276,12 +3556,95 @@ function getManualDivisionGroupInfo(monthIdx, divisionType) {
   return { index: tIdx, label: names[tIdx] || "Trimestre" };
 }
 
+function getManualRoomTeachersList() {
+  const mainName = (document.getElementById("teacherName")?.value || "").trim() || (currentPlan && currentPlan.teacherName) || "Professor(a) Titular";
+  const mainRole = document.getElementById("teacherRole")?.value || (currentPlan && currentPlan.teacherRole) || "Responsável";
+  const list = [{ name: mainName, role: mainRole }];
+  (coTeachers || []).forEach(ct => {
+    if (ct && ct.name && !list.some(item => item.name === ct.name)) {
+      list.push({ name: ct.name, role: ct.role || "Equipe" });
+    }
+  });
+  return list;
+}
+
 function updateManualLessonEntry(sundayNum, field, value) {
   if (!manualLessonsData[sundayNum]) {
-    manualLessonsData[sundayNum] = { title: "", ref: "" };
+    manualLessonsData[sundayNum] = { title: "", ref: "", devotional: "", teacher: "" };
   }
   manualLessonsData[sundayNum][field] = value;
   hasUnsavedEdits = true;
+  updateManualDatesSummaryBox();
+}
+
+function handleManualLessonTeacherSelect(sundayNum, selectEl) {
+  if (!manualLessonsData[sundayNum]) {
+    manualLessonsData[sundayNum] = { title: "", ref: "", devotional: "", teacher: "" };
+  }
+  let chosen = selectEl.value;
+  if (chosen === "__custom__") {
+    const customName = window.prompt("Digite o nome do(a) professor(a) que ministrará esta aula:", manualLessonsData[sundayNum].teacher || "");
+    if (!customName || !customName.trim()) {
+      renderManualModeDates();
+      return;
+    }
+    chosen = customName.trim();
+  }
+  manualLessonsData[sundayNum].teacher = chosen;
+  hasUnsavedEdits = true;
+  renderManualModeDates();
+  showToast(`Aula atribuída a ${chosen}.`);
+}
+
+function applyRegisteredTopicToManualDate(sundayNum, topicId) {
+  if (!topicId) return;
+  const topic = customTeacherTopics.find(t => t.id === topicId);
+  if (!topic) return;
+  if (!manualLessonsData[sundayNum]) {
+    manualLessonsData[sundayNum] = { title: "", ref: "", devotional: "", teacher: "" };
+  }
+  manualLessonsData[sundayNum].title = topic.title;
+  manualLessonsData[sundayNum].ref = topic.ref;
+  manualLessonsData[sundayNum].devotional = topic.devotional || "";
+  hasUnsavedEdits = true;
+  renderManualModeDates();
+  showToast(`Tema "${topic.title}" aplicado à data selecionada!`);
+}
+
+function openManualDatesModal() {
+  renderManualModeDates();
+  openModal("manualDatesModal");
+}
+
+function updateManualDatesSummaryBox() {
+  const summaryBox = document.getElementById("manualDatesSummaryBox");
+  const modalSummary = document.getElementById("manualModalPeriodSummary");
+  const scoped = getScopedSundays();
+  const availableSundays = scoped.filter(s => s.hasClass);
+  const filledCount = availableSundays.filter(s => {
+    const entry = manualLessonsData[s.num];
+    const hasCustom = customTeacherTopics.some(ct => ct.sundayNum === s.num);
+    return (entry && ((entry.title && entry.title.trim()) || (entry.ref && entry.ref.trim()))) || hasCustom;
+  }).length;
+
+  const divLabels = {
+    trimestre: "Por Trimestre (4 ciclos)",
+    bimestre: "Por Bimestre (6 ciclos)",
+    quadrimestre: "Por Quadrimestre (3 ciclos)"
+  };
+
+  if (modalSummary) {
+    modalSummary.textContent = `${divLabels[manualYearDivision] || "Bimestre"} • ${filledCount} de ${availableSundays.length} aula(s) preenchida(s)`;
+  }
+
+  if (summaryBox) {
+    summaryBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span>📋 <strong>Divisão escolhida:</strong> ${divLabels[manualYearDivision] || "Bimestre"} • <strong>${filledCount}</strong> de <strong>${availableSundays.length}</strong> data(s) já preenchida(s).</span>
+        <span style="color:#1d4ed8;font-weight:700;">Use o botão acima para abrir a janela exclusiva de definição da grade.</span>
+      </div>
+    `;
+  }
 }
 
 function renderManualModeDates() {
@@ -3296,62 +3659,129 @@ function renderManualModeDates() {
     badgeEl.textContent = `${availableSundays.length} data(s) disponível(is)`;
   }
 
-  if (!availableSundays.length) {
-    container.innerHTML = `<div style="padding:18px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#be123c;font-size:0.86rem;">Nenhuma data com aula disponível no período selecionado. Verifique as datas na Etapa 4 (Convenção & Eventos).</div>`;
+  updateManualDatesSummaryBox();
+
+  if (!scoped.length) {
+    container.innerHTML = `<div style="padding:18px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#be123c;font-size:0.86rem;">Nenhum domingo encontrado no período selecionado. Verifique as datas na Etapa 4 (Convenção & Eventos).</div>`;
     return;
   }
+
+  const roomTeachers = getManualRoomTeachersList();
+  const mainRole = document.getElementById("teacherRole")?.value || (currentPlan && currentPlan.teacherRole) || "Revezamento Semanal (1x1 — Alterna cada domingo)";
+  const hasRegisteredTopics = Array.isArray(customTeacherTopics) && customTeacherTopics.length > 0;
 
   const groupsMap = new Map();
   let seqCounter = 0;
 
-  availableSundays.forEach(sun => {
-    seqCounter++;
+  scoped.forEach(sun => {
     const grp = getManualDivisionGroupInfo(sun.month, manualYearDivision);
     if (!groupsMap.has(grp.index)) {
       groupsMap.set(grp.index, { label: grp.label, items: [] });
     }
-    groupsMap.get(grp.index).items.push({ sun, seq: seqCounter });
+    if (sun.hasClass) {
+      seqCounter++;
+      groupsMap.get(grp.index).items.push({ sun, seq: seqCounter });
+    } else {
+      groupsMap.get(grp.index).items.push({ sun, seq: null });
+    }
   });
 
   let html = "";
   groupsMap.forEach(group => {
+    let lessonInGroup = 0;
+    const activeInGroup = group.items.filter(it => it.sun.hasClass).length;
+
     const rowsHtml = group.items.map(({ sun, seq }) => {
-      const savedEntry = manualLessonsData[sun.num] || { title: "", ref: "" };
-      const safeTitle = (savedEntry.title || "").replace(/"/g, "&quot;");
-      const safeRef = (savedEntry.ref || "").replace(/"/g, "&quot;");
-      const noteBadge = sun.note
-        ? `<span class="event-badge ${sun.type === "pibji" ? "pibji" : "holiday"}" style="margin-left:6px;">${sun.note}</span>`
+      let badgeHtml = "";
+      if (sun.note) {
+        const cls = !sun.hasClass ? "recess" : (sun.type === "pibji" ? "pibji" : "holiday");
+        badgeHtml = `<div class="event-badge ${cls}">${sun.note}</div>`;
+      }
+
+      if (!sun.hasClass) {
+        return `
+          <tr class="row-no-class">
+            <td><strong>Recesso</strong><br><small>Sem Aula</small></td>
+            <td>
+              <span class="date-pill" style="background:#fee2e2;color:#be123c">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
+            </td>
+            <td colspan="4"><em>${sun.note || "Domingo sem aula regular da EBD"}</em></td>
+          </tr>
+        `;
+      }
+
+      lessonInGroup++;
+      const savedEntry = manualLessonsData[sun.num] || { title: "", ref: "", devotional: "", teacher: "" };
+      const defaultAssigned = assignLessonTeacher(roomTeachers, mainRole, seq - 1, sun.q, sun.month);
+      const assignedName = (savedEntry.teacher && savedEntry.teacher.trim()) ? savedEntry.teacher.trim() : defaultAssigned;
+
+      const teachersForSelect = [...roomTeachers];
+      if (!teachersForSelect.some(rt => rt.name === assignedName)) {
+        teachersForSelect.push({ name: assignedName, role: "Convidado(a)" });
+      }
+
+      const teacherOptionsHtml = teachersForSelect.map(rt =>
+        `<option value="${rt.name.replace(/"/g, "&quot;")}" ${rt.name === assignedName ? "selected" : ""}>👤 ${rt.name}</option>`
+      ).join("") + `<option value="__custom__">✏️ Digitar outro nome...</option>`;
+
+      const topicPickerHtml = hasRegisteredTopics
+        ? `<div style="margin-bottom:6px;">
+            <select class="date-swap-select" style="width:100%;font-size:0.76rem;padding:4px 6px;" title="Preencher com um tema cadastrado" onchange="applyRegisteredTopicToManualDate(${sun.num}, this.value)">
+              <option value="">📚 Selecionar tema cadastrado...</option>
+              ${customTeacherTopics.map(ct => `<option value="${ct.id}" ${savedEntry.title === ct.title ? "selected" : ""}>${ct.title}</option>`).join("")}
+            </select>
+          </div>`
         : "";
 
+      const titleDisplay = savedEntry.title || "";
+      const refDisplay = savedEntry.ref || "";
+      const devDisplay = savedEntry.devotional || "";
+
       return `
-        <div class="manual-lesson-row">
-          <div class="manual-lesson-date">
-            <span class="date-pill">📅 ${sun.date}</span>
-            <small style="color:#64748b;font-weight:600;">Aula #${seq}</small>
-            ${noteBadge}
-          </div>
-          <div class="manual-lesson-inputs">
-            <input type="text"
-                   placeholder="Título da aula #${seq} (Ex.: A Criação e o Propósito de Deus)"
-                   value="${safeTitle}"
-                   oninput="updateManualLessonEntry(${sun.num}, 'title', this.value)" />
-            <input type="text"
-                   placeholder="Texto bíblico (opcional, Ex.: Gn 1.1-31)"
-                   value="${safeRef}"
-                   oninput="updateManualLessonEntry(${sun.num}, 'ref', this.value)" />
-          </div>
-        </div>
+        <tr>
+          <td><strong>#${lessonInGroup}</strong><br><small style="color:#64748b">Aula ${seq}</small></td>
+          <td>
+            <span class="date-pill">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
+          </td>
+          <td>
+            <select class="lesson-teacher-select" title="Selecione o(a) professor(a) que dará esta aula" onchange="handleManualLessonTeacherSelect(${sun.num}, this)">
+              ${teacherOptionsHtml}
+            </select>
+          </td>
+          <td>
+            ${topicPickerHtml}
+            <div class="editable-cell" contenteditable="true" data-placeholder="Clique para digitar o tema da aula #${seq}..." onblur="updateManualLessonEntry(${sun.num}, 'title', this.innerText)">${titleDisplay}</div>
+          </td>
+          <td>
+            <div class="editable-cell" contenteditable="true" data-placeholder="Ex.: Gn 1.1-31" onblur="updateManualLessonEntry(${sun.num}, 'ref', this.innerText)"><strong>${refDisplay}</strong></div>
+          </td>
+          <td>
+            <div class="editable-cell" contenteditable="true" data-placeholder="Aplicação devocional e vivência..." onblur="updateManualLessonEntry(${sun.num}, 'devotional', this.innerText)">${devDisplay}</div>
+          </td>
+        </tr>
       `;
     }).join("");
 
     html += `
-      <div class="manual-period-card">
-        <div class="manual-period-header">
-          <strong>${group.label}</strong>
-          <span>${group.items.length} aula(s) disponível(is)</span>
+      <div class="quarter-block" style="margin-bottom:18px;">
+        <div class="quarter-block-header">
+          <h3>${group.label}</h3>
+          <span>${activeInGroup} Aulas Confirmadas</span>
         </div>
-        <div class="manual-period-body">
-          ${rowsHtml}
+        <div class="table-responsive">
+          <table class="lessons-table">
+            <thead>
+              <tr>
+                <th style="width:72px">Lição</th>
+                <th style="width:175px">Domingo / Evento</th>
+                <th style="width:135px">Professor</th>
+                <th>Tema & Conteúdo Teórico (Editável)</th>
+                <th style="width:135px">Texto Bíblico</th>
+                <th>Foco Devocional & Vivência (Editável)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
         </div>
       </div>
     `;
@@ -3362,20 +3792,26 @@ function renderManualModeDates() {
 
 
 // =========================================================
-// JANELA MODAL PARA INCLUIR TEMAS PERSONALIZADOS (ETAPA 7)
+// JANELA MODAL PARA CADASTRAR TEMAS QUE SERÃO ABORDADOS (ETAPA 7)
 // =========================================================
 function initCustomTopicsModal() {
   const form = document.getElementById("customTopicModalForm");
   const placementSel = document.getElementById("modalTopicPlacement");
   const quarterWrap = document.getElementById("modalTopicQuarterWrap");
   const sundayWrap = document.getElementById("modalTopicSundayWrap");
+  const autoInfoWrap = document.getElementById("modalTopicAutoInfoWrap");
 
-  if (placementSel && quarterWrap && sundayWrap) {
-    placementSel.addEventListener("change", () => {
-      const isSunday = placementSel.value === "sunday";
-      quarterWrap.style.display = isSunday ? "none" : "flex";
-      sundayWrap.style.display = isSunday ? "flex" : "none";
-    });
+  const syncPlacementUI = () => {
+    if (!placementSel) return;
+    const val = placementSel.value;
+    if (quarterWrap) quarterWrap.style.display = val === "quarter" ? "flex" : "none";
+    if (sundayWrap) sundayWrap.style.display = val === "sunday" ? "flex" : "none";
+    if (autoInfoWrap) autoInfoWrap.style.display = val === "auto_divide" ? "flex" : "none";
+  };
+
+  if (placementSel) {
+    placementSel.addEventListener("change", syncPlacementUI);
+    syncPlacementUI();
   }
 
   if (form) {
@@ -3395,22 +3831,22 @@ function initCustomTopicsModal() {
         return;
       }
 
-      const isSunday = placementSel && placementSel.value === "sunday";
+      const placement = placementSel ? placementSel.value : "auto_divide";
       let q = parseInt(qSel ? qSel.value : "0", 10);
       let sundayNum = null;
 
-      if (isSunday && sunSel) {
+      if (placement === "sunday" && sunSel) {
         sundayNum = parseInt(sunSel.value, 10);
         const sunObj = sundaysState.find(s => s.num === sundayNum);
         if (sunObj) {
           q = sunObj.q;
         }
-        // Se estiver no Modo Manual, também preenche automaticamente a data escolhida
         if (!manualLessonsData[sundayNum]) {
-          manualLessonsData[sundayNum] = { title: "", ref: "" };
+          manualLessonsData[sundayNum] = { title: "", ref: "", devotional: "" };
         }
         manualLessonsData[sundayNum].title = title;
         manualLessonsData[sundayNum].ref = ref;
+        manualLessonsData[sundayNum].devotional = devotional;
       }
 
       customTeacherTopics.push({
@@ -3418,6 +3854,7 @@ function initCustomTopicsModal() {
         title,
         ref,
         devotional,
+        placement,
         q,
         sundayNum
       });
@@ -3430,7 +3867,7 @@ function initCustomTopicsModal() {
       if (gradeBuildMode === "manual") {
         renderManualModeDates();
       }
-      showToast(`Tema "${title}" incluído na grade!`);
+      showToast(`Tema "${title}" cadastrado!`);
       if (!isMobileDevice()) {
         titleEl.focus();
       }
@@ -3453,6 +3890,11 @@ function populateModalTopicSundays() {
 
 function openCustomTopicsModal() {
   populateModalTopicSundays();
+  const placementSel = document.getElementById("modalTopicPlacement");
+  if (placementSel) {
+    placementSel.value = gradeBuildMode === "manual" ? "sunday" : "auto_divide";
+    placementSel.dispatchEvent(new Event("change"));
+  }
   updateCustomTopicsUI();
   openModal("customTopicsModal");
   const titleEl = document.getElementById("modalTopicTitle");
@@ -3466,6 +3908,9 @@ function removeCustomTopicById(topicId) {
   customTeacherTopics = customTeacherTopics.filter(t => t.id !== topicId);
   hasUnsavedEdits = true;
   updateCustomTopicsUI();
+  if (gradeBuildMode === "manual") {
+    renderManualModeDates();
+  }
   if (target) {
     showToast(`Tema "${target.title}" removido.`);
   }
@@ -3473,24 +3918,29 @@ function removeCustomTopicById(topicId) {
 
 function updateCustomTopicsUI() {
   const badge = document.getElementById("customTopicsCountBadge");
+  const inlineBadge = document.getElementById("autoThemesInlineCount");
   const totalEl = document.getElementById("modalCustomTopicsTotal");
   const listEl = document.getElementById("modalCustomTopicsList");
+  const previewListEl = document.getElementById("step7ThemesPreviewList");
 
   if (badge) badge.textContent = String(customTeacherTopics.length);
+  if (inlineBadge) inlineBadge.textContent = String(customTeacherTopics.length);
   if (totalEl) totalEl.textContent = String(customTeacherTopics.length);
-  if (!listEl) return;
 
-  if (!customTeacherTopics.length) {
-    listEl.innerHTML = `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum tema personalizado adicionado ainda. Preencha o formulário acima e clique em <strong>"+ Adicionar Tema à Grade"</strong>.</div>`;
-    return;
-  }
+  const scoped = getScopedSundays();
+  const availableCount = scoped.filter(s => s.hasClass).length;
+  const autoInfoEl = document.getElementById("autoAvailableLessonsInfo");
+  if (autoInfoEl) autoInfoEl.textContent = String(availableCount);
 
   const qNames = ["1º Trimestre (Jan–Mar)", "2º Trimestre (Abr–Jun)", "3º Trimestre (Jul–Set)", "4º Trimestre (Out–Dez)"];
-  listEl.innerHTML = customTeacherTopics.map(ct => {
+
+  const renderBadgeCard = (ct) => {
     const sunObj = ct.sundayNum ? sundaysState.find(s => s.num === ct.sundayNum) : null;
     const whereBadge = sunObj
-      ? `📅 Data exata: ${sunObj.date}`
-      : `🗓️ ${qNames[ct.q] || "Trimestre"}`;
+      ? `📅 Data informada: ${sunObj.date}`
+      : (ct.placement === "quarter"
+          ? `🗓️ ${qNames[ct.q] || "Trimestre"}`
+          : `✨ Divisão automática nas ${availableCount} aulas`);
 
     return `
       <div class="custom-topic-badge">
@@ -3507,9 +3957,25 @@ function updateCustomTopicsUI() {
         </div>
       </div>
     `;
-  }).join("");
-}
+  };
 
+  if (previewListEl) {
+    if (!customTeacherTopics.length) {
+      previewListEl.innerHTML = `<div style="padding:14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.83rem;color:#64748b;">Nenhum tema específico cadastrado ainda. Clique em <strong>"+ Cadastrar / Gerenciar Temas"</strong> para adicionar os temas que serão divididos nas aulas disponíveis, ou utilize os eixos trimestrais abaixo.</div>`;
+    } else {
+      previewListEl.innerHTML = customTeacherTopics.map(renderBadgeCard).join("");
+    }
+  }
+
+  if (!listEl) return;
+
+  if (!customTeacherTopics.length) {
+    listEl.innerHTML = `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum tema cadastrado ainda. Preencha o formulário acima e clique em <strong>"+ Adicionar Tema à Lista"</strong>.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = customTeacherTopics.map(renderBadgeCard).join("");
+}
 
 // =========================================================
 // CADASTRO E EDIÇÃO DE NOMES DAS CLASSES / SALAS (INTEGRADO AO JSON DO PLANEJADOR)
@@ -3782,3 +4248,284 @@ function initClassesManager() {
     });
   }
 }
+
+
+function printSelectedQuarterTable() {
+  const activeTab = document.querySelector("#quarterTabs .q-tab.active");
+  const selectedQ = activeTab ? activeTab.getAttribute("data-q") : "all";
+  const allBlocks = Array.from(document.querySelectorAll("#lessonsContainer .quarter-block"));
+
+  if (!allBlocks.length) {
+    if (typeof showToast === "function") {
+      showToast("Nenhuma tabela de grade disponível para impressão.");
+    }
+    return;
+  }
+
+  let targetBlocks = allBlocks;
+  if (selectedQ && selectedQ !== "all") {
+    const matched = allBlocks.filter((blk) => String(blk.dataset.quarterIndex) === String(selectedQ));
+    if (matched.length > 0) {
+      targetBlocks = matched;
+    }
+  }
+
+  const hiddenBlocks = [];
+  allBlocks.forEach((blk) => {
+    const shouldShow = targetBlocks.includes(blk);
+    if (!shouldShow) {
+      hiddenBlocks.push({ el: blk, prevDisplay: blk.style.display });
+      blk.style.display = "none";
+    }
+  });
+
+  const calendarSection = document.getElementById("printCalendarSection");
+  const prevCalendarDisplay = calendarSection ? calendarSection.style.display : null;
+  if (calendarSection) {
+    calendarSection.style.display = "none";
+  }
+
+  const restoreAfterPrint = () => {
+    hiddenBlocks.forEach(({ el, prevDisplay }) => {
+      el.style.display = prevDisplay;
+    });
+    if (calendarSection && prevCalendarDisplay !== null) {
+      calendarSection.style.display = prevCalendarDisplay;
+    }
+    window.removeEventListener("afterprint", restoreAfterPrint);
+  };
+
+  window.addEventListener("afterprint", restoreAfterPrint);
+  window.print();
+  setTimeout(restoreAfterPrint, 600);
+}
+
+
+function syncQuarterPrintButtonState() {
+  const printBtn = document.getElementById("btnPrintSelectedQuarterTable");
+  if (!printBtn) return;
+  const hasPlanData = typeof hasAnyAppDataOrChanges === "function" ? hasAnyAppDataOrChanges() : Boolean(currentPlan);
+  const hasVisibleBlock = Array.from(document.querySelectorAll("#lessonsContainer .quarter-block")).some(
+    (blk) => blk.offsetParent !== null || blk.style.display !== "none"
+  );
+  printBtn.disabled = !(hasPlanData || hasVisibleBlock);
+}
+
+async function generateSelectedQuarterPdf() {
+  const activeTab = document.querySelector("#quarterTabs .q-tab.active");
+  const selectedQ = activeTab ? activeTab.getAttribute("data-q") : "all";
+
+  if (!currentPlan && typeof generateCurriculumPlan === "function") {
+    generateCurriculumPlan(true);
+  }
+
+  if (!currentPlan && !document.querySelectorAll("#lessonsContainer .quarter-block").length) {
+    if (typeof showToast === "function") {
+      showToast("Gere ou carregue uma grade curricular antes de gerar o PDF.");
+    }
+    return;
+  }
+
+  if (typeof reapplyRotationIfNeeded === "function") {
+    reapplyRotationIfNeeded();
+  }
+  if (typeof updatePrintHeaderInfo === "function") {
+    updatePrintHeaderInfo();
+  }
+
+  const allBlocks = Array.from(document.querySelectorAll("#lessonsContainer .quarter-block"));
+  let targetBlocks = allBlocks;
+  let scopeLabel = "Todo_Escopo";
+  let scopeTitle = "Todo o Escopo Planejado";
+
+  if (selectedQ && selectedQ !== "all") {
+    const qIndex = parseInt(selectedQ, 10);
+    const qNamesShort = ["1T", "2T", "3T", "4T"];
+    const qNamesFull = [
+      "1º Trimestre (Jan–Mar 2027)",
+      "2º Trimestre (Abr–Jun 2027)",
+      "3º Trimestre (Jul–Set 2027)",
+      "4º Trimestre (Out–Dez 2027)"
+    ];
+    scopeLabel = qNamesShort[qIndex] || `Trimestre_${qIndex + 1}`;
+    scopeTitle = qNamesFull[qIndex] || `${qIndex + 1}º Trimestre`;
+    const matched = allBlocks.filter((blk) => String(blk.dataset.quarterIndex) === String(selectedQ));
+    if (matched.length > 0) {
+      targetBlocks = matched;
+    } else if (currentPlan && Array.isArray(currentPlan.lessons)) {
+      const qRows = currentPlan.lessons.filter((l) => l.q === qIndex);
+      if (!qRows.length && typeof showToast === "function") {
+        showToast(`Não há aulas no ${scopeTitle}; gerando PDF do escopo disponível.`);
+      }
+    }
+  }
+
+  const teacherSlug = currentPlan && typeof sanitizeFilenamePart === "function"
+    ? (sanitizeFilenamePart(currentPlan.teacherName || "professor") || "professor")
+    : "pibji";
+  const classSlug = currentPlan && typeof sanitizeFilenamePart === "function"
+    ? (sanitizeFilenamePart(currentPlan.className || "sala") || "sala")
+    : "geral";
+  const pdfFilename = `Grade_EBD_2027_${scopeLabel}_${teacherSlug}_${classSlug}.pdf`;
+
+  const wrapper = document.createElement("div");
+  wrapper.style.background = "#ffffff";
+  wrapper.style.padding = "14px";
+  wrapper.style.color = "#0f172a";
+  wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
+  wrapper.style.width = "1040px";
+
+  const printHeaderEl = document.getElementById("printPlanHeader");
+  if (printHeaderEl) {
+    const headerClone = printHeaderEl.cloneNode(true);
+    headerClone.style.display = "flex";
+    headerClone.style.pageBreakBefore = "auto";
+    headerClone.style.breakBefore = "auto";
+    wrapper.appendChild(headerClone);
+  }
+
+  const scopeBanner = document.createElement("div");
+  scopeBanner.style.cssText = "margin-bottom:10px;padding:6px 12px;background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;font-size:0.8rem;font-weight:700;color:#1e3a8a;";
+  scopeBanner.textContent = `Recorte da Grade Curricular: ${scopeTitle}`;
+  wrapper.appendChild(scopeBanner);
+
+  if (targetBlocks.length > 0) {
+    targetBlocks.forEach((blk) => {
+      const blkClone = blk.cloneNode(true);
+      blkClone.style.display = "block";
+      blkClone.querySelectorAll(".lesson-teacher-select").forEach((sel) => {
+        const selectedOpt = sel.options[sel.selectedIndex];
+        const cleanName = selectedOpt ? selectedOpt.textContent.replace(/^👤\s*/, "").trim() : "";
+        const span = document.createElement("span");
+        span.className = "print-teacher-name";
+        span.style.display = "inline-block";
+        span.textContent = cleanName;
+        sel.replaceWith(span);
+      });
+      blkClone.querySelectorAll("select, .lesson-teacher-tag, .screen-only-label").forEach((el) => el.remove());
+      blkClone.style.overflow = "visible";
+      blkClone.style.marginBottom = "10px";
+      blkClone.querySelectorAll(".table-responsive").forEach((trWrap) => {
+        trWrap.style.overflow = "visible";
+      });
+      blkClone.querySelectorAll(".print-teacher-name, .print-only-label").forEach((el) => {
+        el.style.display = "inline-block";
+      });
+      wrapper.appendChild(blkClone);
+    });
+  } else if (currentPlan && Array.isArray(currentPlan.lessons)) {
+    const fallbackRows = selectedQ && selectedQ !== "all"
+      ? currentPlan.lessons.filter((l) => String(l.q) === String(selectedQ))
+      : currentPlan.lessons;
+    const rowsToUse = fallbackRows.length ? fallbackRows : currentPlan.lessons;
+    const tableWrap = document.createElement("div");
+    tableWrap.innerHTML = `
+      <table class="lessons-table" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th>Lição</th>
+            <th>Data</th>
+            <th>Professor</th>
+            <th>Tema</th>
+            <th>Texto Bíblico</th>
+            <th>Foco Devocional</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsToUse.map((r) => `
+            <tr>
+              <td>${r.hasClass ? `#${r.lessonInQ}` : "Recesso"}</td>
+              <td>${r.date}</td>
+              <td>${r.hasClass ? (r.teacher || currentPlan.teacherName || "—") : "—"}</td>
+              <td>${r.title}</td>
+              <td>${r.ref}</td>
+              <td>${r.devotional}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+    wrapper.appendChild(tableWrap);
+  }
+
+  if (typeof html2pdf === "undefined") {
+    if (typeof printSelectedQuarterTable === "function") {
+      printSelectedQuarterTable();
+    } else {
+      window.print();
+    }
+    return;
+  }
+
+  const previewWindow = window.open("", "_blank");
+  if (previewWindow) {
+    previewWindow.document.write(
+      `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Gerando PDF • ${pdfFilename}</title></head>` +
+      `<body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#1e3a8a;">` +
+      `<div style="text-align:center;padding:24px;"><h2>⏳ Gerando PDF da tabela selecionada...</h2><p>${pdfFilename}</p></div>` +
+      `</body></html>`
+    );
+  }
+
+  document.body.classList.add("pdf-export-mode");
+  const offscreenHost = document.createElement("div");
+  offscreenHost.style.position = "fixed";
+  offscreenHost.style.left = "0";
+  offscreenHost.style.top = "0";
+  offscreenHost.style.opacity = "0.01";
+  offscreenHost.style.width = "1060px";
+  offscreenHost.style.overflow = "hidden";
+  offscreenHost.style.pointerEvents = "none";
+  offscreenHost.style.zIndex = "-1";
+  offscreenHost.appendChild(wrapper);
+  document.body.appendChild(offscreenHost);
+
+  try {
+    const opt = {
+      margin: [8, 8, 8, 8],
+      filename: pdfFilename,
+      image: { type: "jpeg", quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
+    };
+
+    const worker = html2pdf().set(opt).from(wrapper);
+    const pdfDoc = await worker.toPdf().get("pdf");
+    removeLeadingBlankPdfPages(pdfDoc);
+    const pdfBlob = pdfDoc.output("blob");
+    const blobUrl = URL.createObjectURL(pdfBlob);
+
+    const downloadLink = document.createElement("a");
+    downloadLink.href = blobUrl;
+    downloadLink.download = pdfFilename;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.location.href = blobUrl;
+    } else {
+      window.open(blobUrl, "_blank");
+    }
+
+    if (typeof showToast === "function") {
+      showToast(`PDF "${pdfFilename}" gerado e aberto!`);
+    }
+  } catch (err) {
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.close();
+    }
+    if (typeof printSelectedQuarterTable === "function") {
+      printSelectedQuarterTable();
+    } else {
+      window.print();
+    }
+  } finally {
+    document.body.classList.remove("pdf-export-mode");
+    if (offscreenHost.parentNode) {
+      offscreenHost.parentNode.removeChild(offscreenHost);
+    }
+  }
+}
+
