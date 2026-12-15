@@ -91,7 +91,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Botão da Tela 1 (Boas-Vindas) -> Avança para a Tela 2 (Cadastro do Professor & Sala)
   document.getElementById("btnStartWelcome").addEventListener("click", () => {
     goToStep(2);
-    setTimeout(() => nameInput.focus(), 180);
+    if (!isMobileDevice()) {
+      setTimeout(() => nameInput.focus(), 120);
+    }
   });
 
 
@@ -291,9 +293,29 @@ function handleGoHomeFromBrand() {
 
 function scrollToStepBoxTop(targetPanel) {
   if (!targetPanel) return;
-  const rect = targetPanel.getBoundingClientRect();
-  const targetTop = Math.max(0, window.scrollY + rect.top - 12);
-  window.scrollTo({ top: targetTop, behavior: "auto" });
+
+  const performScroll = () => {
+    if (document.activeElement && typeof document.activeElement.blur === "function" && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+    const rect = targetPanel.getBoundingClientRect();
+    const currentScrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const targetTop = Math.max(0, Math.round(currentScrollY + rect.top - 10));
+
+    window.scrollTo(0, targetTop);
+    document.documentElement.scrollTop = targetTop;
+    document.body.scrollTop = targetTop;
+
+    if (typeof targetPanel.scrollIntoView === "function") {
+      targetPanel.scrollIntoView({ behavior: "auto", block: "start" });
+    }
+  };
+
+  performScroll();
+  requestAnimationFrame(() => {
+    performScroll();
+    setTimeout(performScroll, 60);
+  });
 }
 
 function goToStep(step) {

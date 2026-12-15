@@ -516,6 +516,10 @@ body.bg-theme-8 {
   display: block;
 }
 
+.step-panel {
+  scroll-margin-top: 10px;
+}
+
 .step-panel.slide-from-right,
 .step-panel.slide-from-left {
   animation: none !important;
