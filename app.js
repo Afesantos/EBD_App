@@ -1911,8 +1911,54 @@ function resolveTargetSaveFilename(plan) {
   return finalCustom;
 }
 
+function hasActiveCurriculumPlan() {
+  return Boolean(
+    currentPlan &&
+    Array.isArray(currentPlan.lessons) &&
+    currentPlan.lessons.length > 0
+  );
+}
+
+function getMissingTeacherRequiredFields() {
+  const missing = [];
+  const teacherNameEl = document.getElementById("teacherName");
+  const classNameEl = document.getElementById("className");
+
+  const teacherNameVal = teacherNameEl ? teacherNameEl.value.trim() : "";
+  const planTeacherName = currentPlan && typeof currentPlan.teacherName === "string"
+    ? currentPlan.teacherName.trim()
+    : "";
+  const effectiveName = teacherNameVal || planTeacherName;
+
+  if (!effectiveName) {
+    missing.push("Nome do(a) Professor(a)");
+  }
+
+  const classNameVal = classNameEl ? String(classNameEl.value || "").trim() : "";
+  const planClassName = currentPlan && typeof currentPlan.className === "string"
+    ? currentPlan.className.trim()
+    : "";
+  const effectiveClass = classNameVal || planClassName;
+
+  if (!effectiveClass) {
+    missing.push("Sala / Classe");
+  }
+
+  return missing;
+}
+
 function saveCurrentTeacher(returnToInitialAfter) {
-  if (!currentPlan) return;
+  if (!hasActiveCurriculumPlan()) {
+    renderEmptyStep8State();
+    showToast("Nenhuma Grade Curricular Carregada ou Gerada");
+    return;
+  }
+
+  const missingFields = getMissingTeacherRequiredFields();
+  if (missingFields.length > 0) {
+    showToast(`Campos obrigatórios em branco: ${missingFields.join(" e ")}.`);
+    return;
+  }
 
   // Valida antes de salvar e alerta caso haja datas truncadas ou estudos coincidentes
   const issues = validatePlanSchedule(currentPlan);
@@ -1997,6 +2043,20 @@ function saveCurrentTeacher(returnToInitialAfter) {
 
   // Exporta o arquivo .json com o nome confirmado pelo usuário
   downloadJson(currentPlan, jsonFilename);
+
+  const confirmBanner = document.getElementById("step8SaveConfirmationBanner");
+  const confirmTitle = document.getElementById("step8SaveConfirmationTitle");
+  const confirmDesc = document.getElementById("step8SaveConfirmationDesc");
+  if (confirmBanner) {
+    if (confirmTitle) {
+      confirmTitle.textContent = `Registro de ${currentPlan.teacherName || "Professor(a)"} salvo com sucesso!`;
+    }
+    if (confirmDesc) {
+      confirmDesc.textContent = `Sala: ${currentPlan.className || "—"} • Arquivo exportado: "${jsonFilename}" • Atualizado em ${nowStr}.`;
+    }
+    confirmBanner.style.display = "flex";
+    confirmBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 
   showToast(`Registro salvo e exportado como "${jsonFilename}"!`);
 
@@ -3044,13 +3104,13 @@ function clearAllAppData() {
 function renderEmptyStep8State() {
   updateStep8ActionButtonsState();
   const headerEl = document.getElementById("reviewTeacherHeader");
-  if (headerEl) headerEl.textContent = "Nenhum planejamento ativo";
+  if (headerEl) headerEl.textContent = "Nenhuma Grade Curricular Carregada ou Gerada";
 
   const valBox = document.getElementById("validationStatusBox");
   if (valBox) {
     valBox.className = "validation-panel warning";
     valBox.innerHTML = `
-      <strong>ℹ️ Nenhuma Grade Curricular Carregada ou Gerada:</strong> O aplicativo está limpo. Preencha as etapas anteriores e clique em <em>"Gerar Grade Curricular 2027"</em> (ou importe um arquivo .JSON na Etapa 2) para visualizar a grade aqui.
+      <strong>⚠️ Nenhuma Grade Curricular Carregada ou Gerada:</strong> Gere uma grade curricular ou importe um arquivo (.JSON) antes de salvar o registro do professor.
     `;
   }
 
@@ -4712,3 +4772,12 @@ function initAppInstallButton() {
 }
 
 document.addEventListener("DOMContentLoaded", initAppInstallButton);
+
+
+const btnDismissSaveConf = document.getElementById("btnDismissSaveConfirmation");
+if (btnDismissSaveConf) {
+  btnDismissSaveConf.addEventListener("click", () => {
+    const b = document.getElementById("step8SaveConfirmationBanner");
+    if (b) b.style.display = "none";
+  });
+}

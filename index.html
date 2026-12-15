@@ -834,6 +834,20 @@
           </div>
         </div>
 
+        <!-- Mensagem de Confirmação após Salvar Registro do Professor -->
+        <div class="save-confirmation-banner" id="step8SaveConfirmationBanner" role="status" aria-live="polite" style="display:none;">
+          <div class="save-confirmation-content">
+            <span class="save-confirmation-icon" aria-hidden="true">✅</span>
+            <div>
+              <strong id="step8SaveConfirmationTitle">Registro do(a) professor(a) salvo com sucesso!</strong>
+              <p id="step8SaveConfirmationDesc">O planejamento foi gravado e exportado.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" id="btnDismissSaveConfirmation" aria-label="Fechar confirmação">
+            Entendido
+          </button>
+        </div>
+
         <!-- Painel de Validação de Datas Truncadas ou Conflitos de Estudo -->
         <div class="validation-panel valid" id="validationStatusBox"></div>
 
