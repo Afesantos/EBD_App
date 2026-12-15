@@ -2,7 +2,11 @@
 let currentStep = 1;
 let currentPlan = null;
 let hasUnsavedEdits = false;
+<<<<<<< HEAD
 let sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
+=======
+let sundaysState = deepClone(INITIAL_PIBJI_SUNDAYS_2027);
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
 let customTeacherTopics = [];
 let unforeseenEvents = [];
 let coTeachers = [];
@@ -18,6 +22,43 @@ let step4DatesExplicitlySet = false;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
 const CLASSES_STORAGE_KEY = "pibji_ebd_2027_classes_v1";
+<<<<<<< HEAD
+=======
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function deepClone(obj) {
+  if (typeof structuredClone === "function") {
+    try {
+      return structuredClone(obj);
+    } catch (_) {
+      // Fallback for non-cloneable values
+    }
+  }
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function safeLocalStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err) {
+    console.error("Erro ao salvar no localStorage:", err);
+    if (typeof showToast === "function") {
+      showToast("Não foi possível salvar localmente (armazenamento cheio ou restrito).", "error");
+    }
+    return false;
+  }
+}
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
 const DEFAULT_EBD_CLASSES = [
   "Adultos",
   "Ministério 50+",
@@ -2065,7 +2106,11 @@ function saveCurrentTeacher(returnToInitialAfter) {
     list.push(currentPlan);
   }
 
+<<<<<<< HEAD
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+=======
+  safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
   hasUnsavedEdits = false;
   updateSavedTeachersUI();
@@ -2241,7 +2286,11 @@ function loadSavedTeacher(idx) {
 function deleteSavedTeacher(idx) {
   const list = getSavedTeachers();
   list.splice(idx, 1);
+<<<<<<< HEAD
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+=======
+  safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
   updateSavedTeachersUI();
   showToast("Registro removido.");
@@ -2628,7 +2677,11 @@ function syncMainTeacherAndClassIntoPlan() {
   );
   if (matchIdx >= 0) {
     list[matchIdx] = JSON.parse(JSON.stringify(currentPlan));
+<<<<<<< HEAD
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+=======
+    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   }
 
   updateSavedTeachersUI();
@@ -3048,7 +3101,11 @@ function handleImportSavedPlanFile(e) {
             else list.push(reg);
           }
         });
+<<<<<<< HEAD
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+=======
+        safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
@@ -3081,7 +3138,11 @@ function clearAllAppData() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.clear();
+<<<<<<< HEAD
     localStorage.setItem(CLEAN_STATE_KEY, "true");
+=======
+    safeLocalStorageSet(CLEAN_STATE_KEY, "true");
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   } catch (e) {
     // ignora restrições de storage
   }
@@ -4197,7 +4258,11 @@ function loadStoredClasses() {
 function syncClassesIntoPlanAndStorage(list) {
   availableClasses = list;
   try {
+<<<<<<< HEAD
     localStorage.setItem(CLASSES_STORAGE_KEY, JSON.stringify(list));
+=======
+    safeLocalStorageSet(CLASSES_STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   } catch (e) {}
 
   if (currentPlan) {
@@ -4210,7 +4275,11 @@ function syncClassesIntoPlanAndStorage(list) {
       savedList.forEach(item => {
         item.availableClasses = [...list];
       });
+<<<<<<< HEAD
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+=======
+      safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
     }
   } catch (e) {}
 }
@@ -4350,7 +4419,11 @@ function renameClassItem(idx) {
     }
   });
   if (updatedSaved) {
+<<<<<<< HEAD
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+=======
+    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   }
 
   hasUnsavedEdits = true;
@@ -5070,7 +5143,11 @@ function importListedDirectoryFile(idx) {
             else list.push(reg);
           }
         });
+<<<<<<< HEAD
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+=======
+        safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+>>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
         localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
