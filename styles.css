@@ -3209,3 +3209,63 @@ body.pdf-export-mode .print-only-header:first-child {
 body.bg-theme-1 .topbar {
   display: none !important;
 }
+
+/* Marca d'água de fundo na Etapa 6 */
+#step-6.step-6-optional-bg {
+  position: relative;
+  overflow: hidden;
+}
+
+#step-6.step-6-optional-bg > :not(.step-6-bg-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+#step-6 .step-6-bg-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  font-size: clamp(3.6rem, 11.5vw, 9.2rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: rgba(148, 163, 184, 0.14);
+  text-align: center;
+  white-space: nowrap;
+  padding: 0 12px;
+  transform: rotate(-10deg);
+}
+
+/* Marca d'água na parte superior da Etapa 6 */
+#step-6 .step-6-header {
+  position: relative;
+  overflow: hidden;
+}
+
+#step-6 .step-6-header > :not(.step-6-top-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+#step-6 .step-6-top-watermark {
+  position: absolute;
+  inset: -6px 12px 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  font-size: clamp(2.8rem, 8.5vw, 5.8rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  color: rgba(148, 163, 184, 0.16);
+  white-space: nowrap;
+  transform: rotate(-6deg);
+}

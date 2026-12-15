@@ -14,6 +14,7 @@ let manualLessonsData = {}; // { [sundayNum]: { title, ref } }
 let planScopeMode = "anual"; // "anual" ou "periodo"
 let scopeStartNum = 1;
 let scopeEndNum = 52;
+let step4DatesExplicitlySet = false;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
 const CLASSES_STORAGE_KEY = "pibji_ebd_2027_classes_v1";
@@ -41,6 +42,7 @@ function enforceCleanStateIfFlagged() {
       planScopeMode = "anual";
       scopeStartNum = 1;
       scopeEndNum = 52;
+      step4DatesExplicitlySet = false;
     }
   } catch (e) {
     // ignora restrições de storage
@@ -443,6 +445,7 @@ function goToStep(step) {
       if (!isNaN(s3Start)) scopeStartNum = s3Start;
       if (!isNaN(s3End)) scopeEndNum = Math.max(scopeStartNum, s3End);
       planScopeMode = "periodo";
+      step4DatesExplicitlySet = true;
     } else if (selectedScope === "anual") {
       planScopeMode = "anual";
     }
@@ -510,6 +513,7 @@ function initScopeControls() {
       }
       scopeStartNum = sNum;
       scopeEndNum = eNum;
+      step4DatesExplicitlySet = true;
     }
     refreshConventionLists();
     updateGlobalCounters();
@@ -633,29 +637,51 @@ function initSlider() {
 // =========================================================
 // TELA DE CONVENÇÃO (ETAPA 4) & AÇÕES DE EVENTOS
 // =========================================================
+function buildClassRangeOptionsHtml() {
+  const placeholderOpt = `<option value="">Selecione</option>`;
+  const sundayOpts = sundaysState.map(s =>
+    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+  ).join("");
+  return placeholderOpt + sundayOpts;
+}
+
 function initClassRangeControls() {
   const firstSel = document.getElementById("firstClassSundaySelect");
   const lastSel = document.getElementById("lastClassSundaySelect");
   if (!firstSel || !lastSel) return;
 
-  const optionsHtml = sundaysState.map(s =>
-    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
-  ).join("");
-
+  const optionsHtml = buildClassRangeOptionsHtml();
   firstSel.innerHTML = optionsHtml;
   lastSel.innerHTML = optionsHtml;
-  firstSel.value = String(scopeStartNum);
-  lastSel.value = String(scopeEndNum);
+  firstSel.value = step4DatesExplicitlySet ? String(scopeStartNum) : "";
+  lastSel.value = step4DatesExplicitlySet ? String(scopeEndNum) : "";
 
   const onRangeChange = () => {
-    let startNum = parseInt(firstSel.value, 10);
-    let endNum = parseInt(lastSel.value, 10);
+    const rawStart = firstSel.value;
+    const rawEnd = lastSel.value;
+
+    if (rawStart === "" && rawEnd === "") {
+      step4DatesExplicitlySet = false;
+      scopeStartNum = 1;
+      scopeEndNum = sundaysState.length;
+      planScopeMode = "anual";
+      hasUnsavedEdits = true;
+      refreshConventionLists();
+      updateGlobalCounters();
+      return;
+    }
+
+    step4DatesExplicitlySet = true;
+    let startNum = rawStart !== "" ? parseInt(rawStart, 10) : 1;
+    let endNum = rawEnd !== "" ? parseInt(rawEnd, 10) : sundaysState.length;
     if (isNaN(startNum)) startNum = 1;
     if (isNaN(endNum)) endNum = sundaysState.length;
 
     if (endNum < startNum) {
       endNum = startNum;
-      lastSel.value = String(endNum);
+      if (rawEnd !== "") {
+        lastSel.value = String(endNum);
+      }
     }
 
     scopeStartNum = startNum;
@@ -698,29 +724,44 @@ function syncClassRangeDropdowns(readFromSelects = false) {
 
   const prevFirstVal = firstSel.value;
   const prevLastVal = lastSel.value;
-  const hadOptions = firstSel.options.length === sundaysState.length;
+  const expectedCount = sundaysState.length + 1;
+  const hadOptions = firstSel.options.length === expectedCount;
 
   if (!hadOptions) {
-    const optionsHtml = sundaysState.map(s =>
-      `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
-    ).join("");
+    const optionsHtml = buildClassRangeOptionsHtml();
     firstSel.innerHTML = optionsHtml;
     lastSel.innerHTML = optionsHtml;
   }
 
   if (readFromSelects && hadOptions) {
-    let sNum = parseInt(prevFirstVal, 10);
-    let eNum = parseInt(prevLastVal, 10);
-    if (!isNaN(sNum)) scopeStartNum = sNum;
-    if (!isNaN(eNum)) scopeEndNum = eNum;
+    if (prevFirstVal || prevLastVal) {
+      step4DatesExplicitlySet = true;
+      let sNum = parseInt(prevFirstVal, 10);
+      let eNum = parseInt(prevLastVal, 10);
+      if (!isNaN(sNum)) scopeStartNum = sNum;
+      if (!isNaN(eNum)) scopeEndNum = eNum;
+    }
   }
 
   if (scopeEndNum < scopeStartNum) {
     scopeEndNum = scopeStartNum;
   }
 
-  firstSel.value = String(scopeStartNum);
-  lastSel.value = String(scopeEndNum);
+  if (!step4DatesExplicitlySet) {
+    firstSel.value = "";
+    lastSel.value = "";
+  } else {
+    if (prevFirstVal === "" && prevLastVal !== "") {
+      firstSel.value = "";
+      lastSel.value = String(scopeEndNum);
+    } else if (prevLastVal === "" && prevFirstVal !== "") {
+      firstSel.value = String(scopeStartNum);
+      lastSel.value = "";
+    } else {
+      firstSel.value = String(scopeStartNum);
+      lastSel.value = String(scopeEndNum);
+    }
+  }
 }
 
 function initConventionScreen() {
@@ -1050,15 +1091,35 @@ function removeUnforeseenEvent(idx) {
 function updateGlobalCounters() {
   const firstSel = document.getElementById("firstClassSundaySelect");
   const lastSel = document.getElementById("lastClassSundaySelect");
-  if (firstSel && lastSel && firstSel.options.length === sundaysState.length && lastSel.options.length === sundaysState.length) {
-    const sVal = parseInt(firstSel.value, 10);
-    const eVal = parseInt(lastSel.value, 10);
+  const expectedOptsCount = sundaysState.length + 1;
+  let hasBothDatesSelected = false;
+  let hasAnyDateSelected = false;
+
+  if (firstSel && lastSel && firstSel.options.length === expectedOptsCount && lastSel.options.length === expectedOptsCount) {
+    const rawFirst = firstSel.value;
+    const rawLast = lastSel.value;
+    const sVal = rawFirst !== "" ? parseInt(rawFirst, 10) : NaN;
+    const eVal = rawLast !== "" ? parseInt(rawLast, 10) : NaN;
+
     if (!isNaN(sVal) && !isNaN(eVal)) {
+      hasBothDatesSelected = true;
+      hasAnyDateSelected = true;
       scopeStartNum = sVal;
       scopeEndNum = Math.max(sVal, eVal);
       if (lastSel.value !== String(scopeEndNum)) {
         lastSel.value = String(scopeEndNum);
       }
+    } else if (!isNaN(sVal)) {
+      hasAnyDateSelected = true;
+      scopeStartNum = sVal;
+      scopeEndNum = sundaysState.length;
+    } else if (!isNaN(eVal)) {
+      hasAnyDateSelected = true;
+      scopeStartNum = 1;
+      scopeEndNum = eVal;
+    } else {
+      scopeStartNum = 1;
+      scopeEndNum = sundaysState.length;
     }
   }
 
@@ -1076,8 +1137,15 @@ function updateGlobalCounters() {
   const autoInfoEl = document.getElementById("autoAvailableLessonsInfo");
   if (autoInfoEl) autoInfoEl.textContent = totalAvailableScoped;
 
+  const totalYearSundays = sundaysState.length;
   const convCountEl = document.getElementById("convActiveLessonsCount");
-  if (convCountEl) convCountEl.textContent = `${totalAvailableScoped}/${totalScopedSundays}`;
+  if (convCountEl) {
+    if (hasBothDatesSelected || hasAnyDateSelected) {
+      convCountEl.textContent = `${totalAvailableScoped}/${totalYearSundays}`;
+    } else {
+      convCountEl.textContent = `0/${totalYearSundays}`;
+    }
+  }
 
   const firstSun = scoped[0];
   const lastSun = scoped[scoped.length - 1];
@@ -1085,8 +1153,12 @@ function updateGlobalCounters() {
 
   const convDetailEl = document.getElementById("convCountersDetail");
   if (convDetailEl) {
-    const rangeInfo = rangeDatesText ? `${rangeDatesText} • ` : "";
-    convDetailEl.textContent = `${rangeInfo}${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s)`;
+    if (hasBothDatesSelected || hasAnyDateSelected) {
+      const rangeInfo = rangeDatesText ? `${rangeDatesText} • ` : "";
+      convDetailEl.textContent = `${rangeInfo}${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s)`;
+    } else {
+      convDetailEl.textContent = `Selecione a data inicial e a data final para calcular as aulas disponíveis.`;
+    }
   }
 
   for (let q = 0; q < 4; q++) {
@@ -1446,6 +1518,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
     planScopeMode,
     scopeStartNum,
     scopeEndNum,
+    step4DatesExplicitlySet,
     scopeDescription: planScopeMode === "anual"
       ? "Anual Completo (03/01/2027 a 26/12/2027)"
       : `Período (${startSun ? startSun.date : ""} a ${endSun ? endSun.date : ""})`,
@@ -1873,6 +1946,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
   currentPlan.planScopeMode = planScopeMode;
   currentPlan.scopeStartNum = scopeStartNum;
   currentPlan.scopeEndNum = scopeEndNum;
+  currentPlan.step4DatesExplicitlySet = step4DatesExplicitlySet;
   const checkedDiv = document.querySelector("input[name='calendarDivision']:checked");
   if (checkedDiv) currentPlan.division = checkedDiv.value;
   const checkedDepth = document.querySelector("input[name='depthLevel']:checked");
@@ -1942,6 +2016,10 @@ function resetFormForNewTeacher() {
   customTeacherTopics = [];
   updateCustomTopicsUI();
   unforeseenEvents = [];
+  planScopeMode = "anual";
+  scopeStartNum = 1;
+  scopeEndNum = sundaysState.length;
+  step4DatesExplicitlySet = false;
   refreshConventionLists();
   updateGlobalCounters();
   updateSavedTeachersUI();
@@ -2053,8 +2131,14 @@ function loadSavedTeacher(idx) {
     autoPanelEl.style.display = gradeBuildMode === "manual" ? "none" : "block";
   }
   planScopeMode = currentPlan.planScopeMode || "anual";
-  scopeStartNum = currentPlan.scopeStartNum || 1;
-  scopeEndNum = currentPlan.scopeEndNum || 52;
+  const hasImportedRange = Boolean(
+    currentPlan.step4DatesExplicitlySet === true ||
+    (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
+     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+  );
+  step4DatesExplicitlySet = hasImportedRange;
+  scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
+  scopeEndNum = hasImportedRange ? currentPlan.scopeEndNum : sundaysState.length;
 
   refreshConventionLists();
   updateGlobalCounters();
@@ -2817,8 +2901,14 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
     autoPanelEl.style.display = gradeBuildMode === "manual" ? "none" : "block";
   }
   planScopeMode = currentPlan.planScopeMode || "anual";
-  scopeStartNum = currentPlan.scopeStartNum || 1;
-  scopeEndNum = currentPlan.scopeEndNum || 52;
+  const hasImportedRange = Boolean(
+    currentPlan.step4DatesExplicitlySet === true ||
+    (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
+     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+  );
+  step4DatesExplicitlySet = hasImportedRange;
+  scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
+  scopeEndNum = hasImportedRange ? currentPlan.scopeEndNum : sundaysState.length;
 
   refreshConventionLists();
   updateGlobalCounters();
@@ -2910,6 +3000,7 @@ function clearAllAppData() {
   planScopeMode = "anual";
   scopeStartNum = 1;
   scopeEndNum = 52;
+  step4DatesExplicitlySet = false;
 
   // Limpa campos de formulário na interface
   const nameInput = document.getElementById("teacherName");
