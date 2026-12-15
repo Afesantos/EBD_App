@@ -3110,3 +3110,8 @@ body.pdf-export-mode .print-only-header:first-child {
   page-break-before: auto !important;
   break-before: auto !important;
 }
+
+/* Oculta a barra superior de menu e informações na tela inicial (Etapa 1) */
+body.bg-theme-1 .topbar {
+  display: none !important;
+}

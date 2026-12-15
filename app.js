@@ -47,7 +47,19 @@ function enforceCleanStateIfFlagged() {
   }
 }
 
+function updateTopbarVisibility(step) {
+  const topbar = document.querySelector(".topbar");
+  if (!topbar) return;
+  if (step === 1) {
+    topbar.style.display = "none";
+  } else {
+    topbar.style.display = "";
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  document.body.className = `bg-theme-${currentStep}`;
+  updateTopbarVisibility(currentStep);
   enforceCleanStateIfFlagged();
   initClassesManager();
   initOptionCards();
@@ -391,6 +403,7 @@ function goToStep(step) {
 
   currentStep = step;
   document.body.className = `bg-theme-${step}`;
+  updateTopbarVisibility(step);
 
   document.querySelectorAll(".step-panel").forEach(p => {
     p.classList.remove("active", "slide-from-right", "slide-from-left");
