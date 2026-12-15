@@ -6,11 +6,26 @@ let sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
 let customTeacherTopics = [];
 let unforeseenEvents = [];
 let coTeachers = [];
+let editingCoTeacherId = null;
+let importedJsonFilename = null;
+let gradeBuildMode = "automatica"; // "manual" ou "automatica"
+let manualYearDivision = "trimestre"; // "trimestre", "bimestre" ou "quadrimestre"
+let manualLessonsData = {}; // { [sundayNum]: { title, ref } }
 let planScopeMode = "anual"; // "anual" ou "periodo"
 let scopeStartNum = 1;
 let scopeEndNum = 52;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
+const CLASSES_STORAGE_KEY = "pibji_ebd_2027_classes_v1";
+const DEFAULT_EBD_CLASSES = [
+  "Adultos",
+  "Ministério 50+",
+  "Jovens e Universitários",
+  "Casais e Famílias",
+  "Novos Convertidos / Discipulado",
+  "Toda a EBD (Unificada)"
+];
+let availableClasses = [];
 
 function enforceCleanStateIfFlagged() {
   try {
@@ -34,6 +49,7 @@ function enforceCleanStateIfFlagged() {
 
 document.addEventListener("DOMContentLoaded", () => {
   enforceCleanStateIfFlagged();
+  initClassesManager();
   initOptionCards();
   initChipCards();
   initDevotionalPracticeCreator();
@@ -41,6 +57,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initScopeControls();
   initConventionScreen();
   renderForgottenTopics();
+  initStep7ModeControls();
+  initCustomTopicsModal();
   initUsefulLinksSection();
   render12MonthCalendar();
   updateSavedTeachersUI();
@@ -108,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
     fileInputStep2.addEventListener("change", handleImportSavedPlanFile);
   }
 
-  // Botão da Tela 2 (Cadastro do Professor & Sala) -> Valida e avança para a Tela 3 (Panorama)
+  // Botão da Tela 2 (Cadastro do Professor & Sala) -> Valida, sincroniza se já houver plano e avança para a Tela 3
   document.getElementById("btnConfirmTeacherAndClass").addEventListener("click", () => {
     const nameVal = nameInput.value.trim();
     if (!nameVal) {
@@ -120,6 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (pendingCoName && pendingCoName.value.trim()) {
       addCoTeacherFromInput();
     }
+    syncMainTeacherAndClassIntoPlan();
     updateSavedTeachersUI();
     goToStep(3);
   });
@@ -131,7 +150,33 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Cadastro de demais professores na mesma sala (Etapa 2)
+  // Navegação para a tela exclusiva de cadastro dos demais professores (Etapa 2)
+  const btnOpenCoScreen = document.getElementById("btnOpenCoTeachersScreen");
+  if (btnOpenCoScreen) {
+    btnOpenCoScreen.addEventListener("click", () => showStep2Subscreen("coteachers"));
+  }
+  const btnGoCoStep2 = document.getElementById("btnGoToCoTeachersStep2");
+  if (btnGoCoStep2) {
+    btnGoCoStep2.addEventListener("click", () => showStep2Subscreen("coteachers"));
+  }
+  const btnBackMainStep2 = document.getElementById("btnBackToMainStep2");
+  if (btnBackMainStep2) {
+    btnBackMainStep2.addEventListener("click", () => showStep2Subscreen("main"));
+  }
+  const btnConfirmCoNext = document.getElementById("btnConfirmCoTeachersAndNext");
+  if (btnConfirmCoNext) {
+    btnConfirmCoNext.addEventListener("click", () => {
+      const pendingCoName = document.getElementById("coTeacherNameInput");
+      if (pendingCoName && pendingCoName.value.trim()) {
+        addCoTeacherFromInput();
+      }
+      syncMainTeacherAndClassIntoPlan();
+      showStep2Subscreen("main");
+      goToStep(3);
+    });
+  }
+
+  // Cadastro e edição de demais professores na mesma sala (Etapa 2)
   const coInput = document.getElementById("coTeacherNameInput");
   const coRoleSel = document.getElementById("coTeacherRoleSelect");
   if (coRoleSel) {
@@ -143,6 +188,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   document.getElementById("btnAddCoTeacher").addEventListener("click", addCoTeacherFromInput);
+  const btnCancelCoEdit = document.getElementById("btnCancelEditCoTeacher");
+  if (btnCancelCoEdit) {
+    btnCancelCoEdit.addEventListener("click", cancelEditCoTeacher);
+  }
+  const btnUpdatePlanStep2 = document.getElementById("btnUpdatePlanFromStep2");
+  if (btnUpdatePlanStep2) {
+    btnUpdatePlanStep2.addEventListener("click", applyStep2EditsAndUpdatePlan);
+  }
   coInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -181,14 +234,14 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       }
-      goToStep(7);
+      goToStep(8);
     });
   }
 
   const btnTopbarLinks = document.getElementById("btnTopbarLinksUteis");
   if (btnTopbarLinks) {
     btnTopbarLinks.addEventListener("click", () => {
-      goToStep(8);
+      goToStep(9);
     });
   }
 
@@ -225,6 +278,10 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".q-tab").forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
       renderLessonsTable(tab.dataset.q);
+      const tableAnchor = document.getElementById("quarterTabs") || document.getElementById("lessonsContainer");
+      if (tableAnchor) {
+        scrollToStepBoxTop(tableAnchor);
+      }
     });
   });
 });
@@ -249,13 +306,13 @@ function updateTopbarNavState() {
   if (btnGrade) {
     btnGrade.disabled = !available;
     btnGrade.classList.toggle("is-locked", !available);
-    btnGrade.classList.toggle("active-view", currentStep === 7);
+    btnGrade.classList.toggle("active-view", currentStep === 8);
     btnGrade.title = available
       ? "Abrir a Grade Curricular 2027 cadastrada"
       : "Disponível somente após gerar ou cadastrar um Planejamento";
   }
   if (btnLinks) {
-    btnLinks.classList.toggle("active-view", currentStep === 8);
+    btnLinks.classList.toggle("active-view", currentStep === 9);
   }
 }
 
@@ -333,15 +390,32 @@ function goToStep(step) {
 
   syncStepComboboxUI(step);
 
-  if (step === 3 || step === 4) {
+  if (step === 2) {
+    const mainScreen = document.getElementById("step2MainScreen");
+    const coScreen = document.getElementById("step2CoTeachersScreen");
+    if (mainScreen && coScreen) {
+      coScreen.style.display = "none";
+      mainScreen.style.display = "block";
+    }
+    cancelEditCoTeacher();
+    hydrateStep2FromExistingData();
+    renderCoTeachersList();
+    updateStep2UpdateBanner();
+  }
+
+  if (step === 3 || step === 4 || step === 7) {
     updateGlobalCounters();
+  }
+
+  if (step === 7) {
+    renderManualModeDates();
   }
 
   if (step === 4) {
     refreshConventionLists();
   }
 
-  if (step === 7 && !currentPlan) {
+  if (step === 8 && !currentPlan) {
     renderEmptyStep8State();
   }
 
@@ -645,7 +719,7 @@ function toggleSundayClass(sunNum, val, regenerateAfter = false) {
   });
   refreshConventionLists();
   updateGlobalCounters();
-  if (regenerateAfter && currentStep === 7) {
+  if (regenerateAfter && currentStep === 8) {
     generateCurriculumPlan(true);
   }
   showToast(`${sun.date}: ${sun.hasClass ? "Aula confirmada" : "Marcado como sem aula"}.`);
@@ -1093,9 +1167,18 @@ function generateCurriculumPlan(keepCurrentStep = false) {
         activeLessonSeq++;
         qLessonCounter++;
 
+        const manualEntry = gradeBuildMode === "manual" ? manualLessonsData[sun.num] : null;
         const pinnedList = exactDateTopicsBySunday[sun.num] || [];
         let item;
-        if (pinnedList.length > 0) {
+        if (gradeBuildMode === "manual") {
+          const customTitle = manualEntry && manualEntry.title ? manualEntry.title.trim() : "";
+          const customRef = manualEntry && manualEntry.ref ? manualEntry.ref.trim() : "";
+          item = {
+            title: customTitle || `Aula #${activeLessonSeq} — Tema a definir pelo professor`,
+            ref: customRef || "Texto bíblico a definir",
+            devotional: "Aplicação devocional e vivência em classe (editável)."
+          };
+        } else if (pinnedList.length > 0) {
           item = {
             title: pinnedList.map(p => `[Tema Agendado] ${p.title}`).join(" / "),
             ref: pinnedList.map(p => p.ref).join(" | "),
@@ -1152,13 +1235,16 @@ function generateCurriculumPlan(keepCurrentStep = false) {
 
   currentPlan = {
     id: `prof_${Date.now()}`,
-    schemaSteps: 8,
+    schemaSteps: 9,
     createdAt: new Date().toLocaleString("pt-BR"),
     updatedAt: new Date().toLocaleString("pt-BR"),
     teacherName,
     teacherRole,
     className,
     coTeachers: JSON.parse(JSON.stringify(coTeachers)),
+    gradeBuildMode,
+    manualYearDivision,
+    manualLessonsData: JSON.parse(JSON.stringify(manualLessonsData)),
     planScopeMode,
     scopeStartNum,
     scopeEndNum,
@@ -1176,6 +1262,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
     customTeacherTopics: JSON.parse(JSON.stringify(customTeacherTopics)),
     unforeseenEvents: JSON.parse(JSON.stringify(unforeseenEvents)),
     sundaysSnapshot: JSON.parse(JSON.stringify(sundaysState)),
+    availableClasses: [...availableClasses],
     totalActiveLessons: activeLessonSeq,
     truncatedTopics,
     notes,
@@ -1186,7 +1273,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   updateTopbarNavState();
   renderReviewStep();
   if (!stayOnCurrentStep) {
-    goToStep(7);
+    goToStep(8);
     showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
   }
 }
@@ -1409,7 +1496,6 @@ function renderLessonsTable(filterQ) {
             <select class="lesson-teacher-select" title="Selecione o(a) professor(a) que dará esta aula" onchange="handleLessonTeacherSelect(${rowIdxInPlan}, this)">
               ${teacherOptionsHtml}
             </select>
-            <span class="print-teacher-name">${assignedName}</span>
           </td>
           <td>
             <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
@@ -1436,7 +1522,7 @@ function renderLessonsTable(filterQ) {
               <tr>
                 <th style="width:72px">Lição</th>
                 <th style="width:175px">Domingo / Evento</th>
-                <th style="width:185px"><span class="screen-only-label">Professor(a) da Aula</span><span class="print-only-label">Professor(a)</span></th>
+                <th style="width:135px">Professor</th>
                 <th>Tema & Conteúdo Teórico (Editável)</th>
                 <th style="width:135px">Texto Bíblico</th>
                 <th>Foco Devocional & Vivência (Editável)</th>
@@ -1518,6 +1604,42 @@ function buildTeacherBackupFilename(plan) {
   return `${firstNameSlug}_${classSlug}_${dateSlug}.json`;
 }
 
+function ensureJsonExtension(filename) {
+  const clean = (filename || "").trim().replace(/[\\/:*?"<>|]+/g, "_");
+  if (!clean) return "";
+  return clean.toLowerCase().endsWith(".json") ? clean : `${clean}.json`;
+}
+
+function resolveTargetSaveFilename(plan) {
+  const remembered = importedJsonFilename || (plan && plan.importedFilename) || null;
+  if (!remembered) {
+    return buildTeacherBackupFilename(plan);
+  }
+
+  const keepSame = window.confirm(
+    `Este planejamento foi importado do arquivo:\n"${remembered}"\n\nDeseja salvar mantendo o mesmo nome de arquivo?\n• OK = Manter "${remembered}"\n• Cancelar = Salvar com um nome diferente`
+  );
+
+  if (keepSame) {
+    return ensureJsonExtension(remembered);
+  }
+
+  const suggestedNewName = buildTeacherBackupFilename(plan);
+  const customInput = window.prompt(
+    "Digite o novo nome para o arquivo (.json):",
+    suggestedNewName
+  );
+
+  if (customInput === null) {
+    return null; // Usuário cancelou
+  }
+
+  const finalCustom = ensureJsonExtension(customInput) || suggestedNewName;
+  importedJsonFilename = finalCustom;
+  if (plan) plan.importedFilename = finalCustom;
+  return finalCustom;
+}
+
 function saveCurrentTeacher(returnToInitialAfter) {
   if (!currentPlan) return;
 
@@ -1534,6 +1656,12 @@ function saveCurrentTeacher(returnToInitialAfter) {
       showToast("Salvamento cancelado para revisão das datas.");
       return;
     }
+  }
+
+  const jsonFilename = resolveTargetSaveFilename(currentPlan);
+  if (!jsonFilename) {
+    showToast("Salvamento cancelado.");
+    return;
   }
 
   // Sincroniza todas as configurações atuais da interface no objeto salvo
@@ -1566,8 +1694,10 @@ function saveCurrentTeacher(returnToInitialAfter) {
   currentPlan.customTeacherTopics = JSON.parse(JSON.stringify(customTeacherTopics || []));
   currentPlan.unforeseenEvents = JSON.parse(JSON.stringify(unforeseenEvents || []));
   currentPlan.sundaysSnapshot = JSON.parse(JSON.stringify(sundaysState));
+  currentPlan.availableClasses = [...availableClasses];
+  currentPlan.importedFilename = jsonFilename;
 
-  currentPlan.schemaSteps = 8;
+  currentPlan.schemaSteps = 9;
   const list = getSavedTeachers();
   if (typeof updateTopbarNavState === "function") updateTopbarNavState();
   const nowStr = new Date().toLocaleString("pt-BR");
@@ -1590,8 +1720,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
   hasUnsavedEdits = false;
   updateSavedTeachersUI();
 
-  // Exporta o arquivo .json completo com todas as configurações: primeiroNome_sala_data.json
-  const jsonFilename = buildTeacherBackupFilename(currentPlan);
+  // Exporta o arquivo .json com o nome confirmado pelo usuário
   downloadJson(currentPlan, jsonFilename);
 
   showToast(`Registro salvo e exportado como "${jsonFilename}"!`);
@@ -1610,11 +1739,13 @@ function resetFormForNewTeacher() {
   coTeachers = [];
   renderCoTeachersList();
   customTeacherTopics = [];
+  updateCustomTopicsUI();
   unforeseenEvents = [];
   refreshConventionLists();
   updateGlobalCounters();
   updateSavedTeachersUI();
   currentPlan = null;
+  importedJsonFilename = null;
   hasUnsavedEdits = false;
   goToStep(1);
   showToast("Registro salvo! Você voltou à tela inicial.");
@@ -1675,11 +1806,18 @@ function loadSavedTeacher(idx) {
   const list = getSavedTeachers();
   if (!list[idx]) return;
   currentPlan = list[idx];
+  importedJsonFilename = currentPlan.importedFilename || null;
   document.getElementById("teacherName").value = currentPlan.teacherName || "";
   if (document.getElementById("teacherRole") && currentPlan.teacherRole) {
     document.getElementById("teacherRole").value = currentPlan.teacherRole;
   }
+  ensureClassOptionExists(currentPlan.className || "Adultos");
   document.getElementById("className").value = currentPlan.className || "Adultos";
+  if (Array.isArray(currentPlan.availableClasses) && currentPlan.availableClasses.length) {
+    saveStoredClasses(currentPlan.availableClasses);
+    renderClassSelectOptions(currentPlan.className || currentPlan.availableClasses[0]);
+    renderClassManagerList();
+  }
   if (currentPlan.sundaysSnapshot) {
     sundaysState = JSON.parse(JSON.stringify(currentPlan.sundaysSnapshot));
   }
@@ -1688,6 +1826,7 @@ function loadSavedTeacher(idx) {
   if (currentPlan.customTeacherTopics) {
     customTeacherTopics = JSON.parse(JSON.stringify(currentPlan.customTeacherTopics));
   }
+  updateCustomTopicsUI();
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
@@ -1700,7 +1839,7 @@ function loadSavedTeacher(idx) {
   updateSavedTeachersUI();
   closeModal("teachersModal");
   renderReviewStep();
-  goToStep(7);
+  goToStep(8);
   showToast(`Planejamento de ${currentPlan.teacherName} carregado!`);
 }
 
@@ -1794,7 +1933,7 @@ function exportAllTeachersJson() {
     return;
   }
   downloadJson(
-    { igreja: "Primeira Igreja Batista em Jardim das Imbuias (PIBJI)", ano: 2027, totalRegistros: list.length, registros: list },
+    { igreja: "Primeira Igreja Batista em Jardim das Imbuias (PIBJI)", ano: 2027, availableClasses: [...availableClasses], totalRegistros: list.length, registros: list },
     "consolidado_ebd_2027_pibji.json"
   );
 }
@@ -1911,6 +2050,20 @@ window.addEventListener("beforeprint", () => {
   reapplyRotationIfNeeded();
   updatePrintHeaderInfo();
   render12MonthCalendar();
+  document.querySelectorAll("#lessonsContainer .lesson-teacher-select").forEach(sel => {
+    const td = sel.parentElement;
+    if (!td || td.querySelector(".print-teacher-name")) return;
+    const selectedOpt = sel.options[sel.selectedIndex];
+    const cleanName = selectedOpt ? selectedOpt.textContent.replace(/^👤\s*/, "").trim() : "";
+    const span = document.createElement("span");
+    span.className = "print-teacher-name";
+    span.textContent = cleanName;
+    td.appendChild(span);
+  });
+});
+
+window.addEventListener("afterprint", () => {
+  document.querySelectorAll("#lessonsContainer .print-teacher-name").forEach(el => el.remove());
 });
 
 
@@ -1975,6 +2128,181 @@ function isRotationRole(roleStr) {
   return low.includes("revezamento");
 }
 
+function hydrateStep2FromExistingData() {
+  const nameEl = document.getElementById("teacherName");
+  const classEl = document.getElementById("className");
+  const roleEl = document.getElementById("teacherRole");
+  if (!nameEl) return;
+
+  let sourcePlan = currentPlan;
+  if (!sourcePlan) {
+    const saved = getSavedTeachers();
+    if (saved.length > 0) {
+      sourcePlan = saved[saved.length - 1];
+    }
+  }
+
+  if (sourcePlan) {
+    if (!nameEl.value.trim() && sourcePlan.teacherName) {
+      nameEl.value = sourcePlan.teacherName;
+    }
+    if (classEl && sourcePlan.className) {
+      ensureClassOptionExists(sourcePlan.className);
+      classEl.value = sourcePlan.className;
+    }
+    if (roleEl && sourcePlan.teacherRole) {
+      roleEl.value = sourcePlan.teacherRole;
+    }
+    if ((!coTeachers || coTeachers.length === 0) && Array.isArray(sourcePlan.coTeachers) && sourcePlan.coTeachers.length > 0) {
+      coTeachers = JSON.parse(JSON.stringify(sourcePlan.coTeachers));
+    }
+  }
+}
+
+function updateStep2UpdateBanner() {
+  const banner = document.getElementById("step2UpdatePlanBanner");
+  const descEl = document.getElementById("step2UpdatePlanDesc");
+  if (!banner) return;
+
+  const hasPlan = Boolean(currentPlan && Array.isArray(currentPlan.lessons) && currentPlan.lessons.length > 0);
+  const savedList = getSavedTeachers();
+  const hasSaved = savedList.length > 0;
+
+  if (hasPlan || hasSaved) {
+    banner.style.display = "flex";
+    if (descEl) {
+      const targetName = hasPlan
+        ? `${currentPlan.teacherName} (${currentPlan.className})`
+        : `${savedList[savedList.length - 1].teacherName} (${savedList[savedList.length - 1].className})`;
+      descEl.textContent = `Cadastro ativo: ${targetName}. Após editar os dados acima ou a equipe, clique ao lado para atualizar a grade e o registro salvo.`;
+    }
+  } else {
+    banner.style.display = "none";
+  }
+}
+
+function syncMainTeacherAndClassIntoPlan() {
+  const nameEl = document.getElementById("teacherName");
+  const classEl = document.getElementById("className");
+  const roleEl = document.getElementById("teacherRole");
+  const newMainName = nameEl ? nameEl.value.trim() : "";
+  const newClassName = classEl ? classEl.value : "Adultos";
+  const newMainRole = roleEl ? roleEl.value : "Titular Único (Todas as aulas)";
+
+  if (!newMainName) return false;
+
+  if (!currentPlan) {
+    const saved = getSavedTeachers();
+    if (saved.length > 0) {
+      currentPlan = JSON.parse(JSON.stringify(saved[saved.length - 1]));
+    }
+  }
+
+  if (!currentPlan) return false;
+
+  const oldMainName = currentPlan.teacherName;
+  const oldClassName = currentPlan.className;
+
+  currentPlan.teacherName = newMainName;
+  currentPlan.className = newClassName;
+  currentPlan.availableClasses = [...availableClasses];
+  currentPlan.teacherRole = newMainRole;
+  currentPlan.coTeachers = JSON.parse(JSON.stringify(coTeachers || []));
+  currentPlan.updatedAt = new Date().toLocaleString("pt-BR");
+
+  if (Array.isArray(currentPlan.lessons)) {
+    const pool = getRotatingTeachersPool(newMainName, newMainRole, coTeachers);
+    let seq = 0;
+    currentPlan.lessons.forEach(row => {
+      if (row.hasClass) {
+        const sunObj = sundaysState.find(s => s.num === row.sundayNum);
+        const mIdx = sunObj ? sunObj.month : 0;
+        row.teacher = assignLessonTeacher(pool, newMainRole, seq, row.q, mIdx);
+        seq++;
+      }
+    });
+  }
+
+  // Atualiza também no localStorage caso já exista registro salvo
+  const list = getSavedTeachers();
+  const matchIdx = list.findIndex(
+    t => (t.id && currentPlan.id && t.id === currentPlan.id) ||
+         (t.teacherName.toLowerCase() === (oldMainName || "").toLowerCase() && t.className === oldClassName)
+  );
+  if (matchIdx >= 0) {
+    list[matchIdx] = JSON.parse(JSON.stringify(currentPlan));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  updateSavedTeachersUI();
+  updateTopbarNavState();
+  renderReviewStep();
+  return true;
+}
+
+function applyStep2EditsAndUpdatePlan() {
+  const nameEl = document.getElementById("teacherName");
+  const newMainName = nameEl ? nameEl.value.trim() : "";
+  if (!newMainName) {
+    if (nameEl) nameEl.focus();
+    showToast("Informe o nome do(a) Professor(a) para atualizar o planejamento.");
+    return;
+  }
+
+  const pendingCoName = document.getElementById("coTeacherNameInput");
+  if (pendingCoName && pendingCoName.value.trim()) {
+    addCoTeacherFromInput();
+  }
+
+  const updated = syncMainTeacherAndClassIntoPlan();
+  if (updated) {
+    hasUnsavedEdits = false;
+    goToStep(8);
+    showToast(`Dados de ${newMainName} atualizados na Grade Curricular 2027!`);
+  } else {
+    generateCurriculumPlan(false);
+  }
+}
+
+function startEditCoTeacher(id) {
+  const item = coTeachers.find(ct => ct.id === id);
+  if (!item) return;
+
+  editingCoTeacherId = id;
+  const nameEl = document.getElementById("coTeacherNameInput");
+  const roleEl = document.getElementById("coTeacherRoleSelect");
+  const titleEl = document.getElementById("coTeacherFormTitle");
+  const addBtn = document.getElementById("btnAddCoTeacher");
+  const cancelBtn = document.getElementById("btnCancelEditCoTeacher");
+
+  if (nameEl) nameEl.value = item.name;
+  if (roleEl) roleEl.value = item.role;
+  if (titleEl) titleEl.textContent = "Editando Professor(a) da Sala *";
+  if (addBtn) addBtn.textContent = "✔ Salvar Alteração";
+  if (cancelBtn) cancelBtn.style.display = "inline-flex";
+
+  renderCoTeachersList();
+  if (nameEl && !isMobileDevice()) {
+    nameEl.focus();
+    nameEl.select();
+  }
+}
+
+function cancelEditCoTeacher() {
+  editingCoTeacherId = null;
+  const nameEl = document.getElementById("coTeacherNameInput");
+  const titleEl = document.getElementById("coTeacherFormTitle");
+  const addBtn = document.getElementById("btnAddCoTeacher");
+  const cancelBtn = document.getElementById("btnCancelEditCoTeacher");
+
+  if (nameEl) nameEl.value = "";
+  if (titleEl) titleEl.textContent = "Nome do(a) Professor(a) Adicional *";
+  if (addBtn) addBtn.textContent = "+ Adicionar à Sala";
+  if (cancelBtn) cancelBtn.style.display = "none";
+
+  renderCoTeachersList();
+}
+
 function addCoTeacherFromInput() {
   const nameEl = document.getElementById("coTeacherNameInput");
   const roleEl = document.getElementById("coTeacherRoleSelect");
@@ -1987,14 +2315,32 @@ function addCoTeacherFromInput() {
     return;
   }
 
+  if (editingCoTeacherId) {
+    const idx = coTeachers.findIndex(ct => ct.id === editingCoTeacherId);
+    if (idx >= 0) {
+      coTeachers[idx].name = name;
+      coTeachers[idx].role = role;
+    }
+    if (mainRoleEl && isRotationRole(role)) {
+      const currentMain = mainRoleEl.value || "";
+      if (currentMain.toLowerCase().includes("único") || isRotationRole(currentMain)) {
+        mainRoleEl.value = role;
+      }
+    }
+    hasUnsavedEdits = true;
+    cancelEditCoTeacher();
+    syncMainTeacherAndClassIntoPlan();
+    updateStep2UpdateBanner();
+    showToast(`Dados de ${name} atualizados e aplicados à escala!`);
+    return;
+  }
+
   coTeachers.push({
     id: `coteacher_${Date.now()}`,
     name,
     role
   });
 
-  // Se o professor adicionado tiver um tipo de revezamento selecionado (ex.: Quinzenal, Mensal, Trimestral, Semanal),
-  // sincroniza automaticamente a escala da sala quando o titular estava como "Titular Único" ou com outro ritmo de revezamento.
   if (mainRoleEl && isRotationRole(role)) {
     const currentMain = mainRoleEl.value || "";
     if (currentMain.toLowerCase().includes("único") || isRotationRole(currentMain)) {
@@ -2005,41 +2351,56 @@ function addCoTeacherFromInput() {
   hasUnsavedEdits = true;
   nameEl.value = "";
   renderCoTeachersList();
+  syncMainTeacherAndClassIntoPlan();
+  updateStep2UpdateBanner();
   showToast(`${name} (${role}) adicionado(a) à escala da sala!`);
 }
 
 function removeCoTeacher(id) {
+  if (editingCoTeacherId === id) {
+    cancelEditCoTeacher();
+  }
   coTeachers = coTeachers.filter(ct => ct.id !== id);
+  hasUnsavedEdits = true;
   renderCoTeachersList();
+  syncMainTeacherAndClassIntoPlan();
+  updateStep2UpdateBanner();
   showToast("Professor(a) removido(a) da lista da sala.");
 }
 
 function renderCoTeachersList() {
   const container = document.getElementById("coTeachersList");
   const badge = document.getElementById("coTeachersCountBadge");
+  const footerBadge = document.getElementById("coTeachersFooterCount");
+  const screenTotalEl = document.getElementById("coTeachersScreenTotal");
   if (!container) return;
 
   if (badge) {
-    badge.textContent = `${coTeachers.length} adicional(is)`;
+    badge.textContent = String(coTeachers.length);
   }
-
-  const detailsEl = document.getElementById("coTeachersDetails");
-  if (detailsEl && coTeachers.length > 0) {
-    detailsEl.open = true;
+  if (footerBadge) {
+    footerBadge.textContent = String(coTeachers.length);
+  }
+  if (screenTotalEl) {
+    const totalTeam = 1 + coTeachers.length;
+    screenTotalEl.textContent = `${totalTeam} professor(a)${totalTeam > 1 ? "es" : ""}`;
   }
 
   if (!coTeachers.length) {
-    container.innerHTML = `<span style="font-size:0.79rem;color:#64748b;">Nenhum professor adicional adicionado.</span>`;
+    container.innerHTML = `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum professor adicional cadastrado nesta sala ainda. Preencha o nome acima e clique em <strong>"+ Adicionar à Sala"</strong>.</div>`;
     return;
   }
 
   container.innerHTML = coTeachers.map(ct => `
-    <div class="co-teacher-chip">
+    <div class="co-teacher-chip ${editingCoTeacherId === ct.id ? "is-editing" : ""}">
       <div class="co-teacher-chip-info">
         <strong>👤 ${ct.name}</strong>
         <span class="co-teacher-role-pill">${ct.role}</span>
       </div>
-      <button type="button" class="btn-icon-del" title="Remover professor da sala" onclick="removeCoTeacher('${ct.id}')">✕</button>
+      <div class="co-teacher-chip-actions">
+        <button type="button" class="btn-icon-edit" title="Editar professor(a)" onclick="startEditCoTeacher('${ct.id}')">✏️ Editar</button>
+        <button type="button" class="btn-icon-del" title="Remover professor da sala" onclick="removeCoTeacher('${ct.id}')">✕</button>
+      </div>
     </div>
   `).join("");
 }
@@ -2051,9 +2412,10 @@ const STEP_COMBO_TITLES = {
   3: "Escopo & Perfil",
   4: "Convenção & Eventos",
   5: "Estratégia & Devocional",
-  6: "Temas & Lacunas",
-  7: "Grade Curricular 2027",
-  8: "Links Úteis & CBB"
+  6: "Radar de Temas & Lacunas",
+  7: "Modo da Grade & Eixos",
+  8: "Grade Curricular 2027",
+  9: "Links Úteis & CBB"
 };
 
 function initStepCombobox() {
@@ -2103,7 +2465,7 @@ function syncStepComboboxUI(step) {
 
   if (badgeEl) badgeEl.textContent = String(step);
   if (labelEl) labelEl.textContent = STEP_COMBO_TITLES[step] || `Etapa ${step}`;
-  if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${step} DE 8`;
+  if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${step} DE 9`;
 
   document.querySelectorAll(".step-combo-option").forEach(opt => {
     const s = parseInt(opt.dataset.step, 10);
@@ -2127,7 +2489,7 @@ function normalizeImportedPlanSchema(planObj) {
   if (!planObj || typeof planObj !== "object") return planObj;
   const normalized = { ...planObj };
   if (normalized.schemaSteps === 9 || !normalized.schemaSteps) {
-    normalized.schemaSteps = 8;
+    normalized.schemaSteps = 9;
   }
   if (!Array.isArray(normalized.coTeachers)) normalized.coTeachers = [];
   if (!Array.isArray(normalized.customTeacherTopics)) normalized.customTeacherTopics = [];
@@ -2135,17 +2497,26 @@ function normalizeImportedPlanSchema(planObj) {
   return normalized;
 }
 
-function applyImportedPlanObject(planObj) {
+function applyImportedPlanObject(planObj, sourceFilename = null) {
   if (!planObj || !Array.isArray(planObj.lessons)) {
     throw new Error("Formato de grade inválido.");
   }
   try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) {}
   currentPlan = normalizeImportedPlanSchema(planObj);
+  if (sourceFilename) {
+    importedJsonFilename = sourceFilename;
+    currentPlan.importedFilename = sourceFilename;
+  } else if (currentPlan.importedFilename) {
+    importedJsonFilename = currentPlan.importedFilename;
+  } else {
+    importedJsonFilename = null;
+  }
   document.getElementById("teacherName").value = currentPlan.teacherName || "";
   if (document.getElementById("teacherRole") && currentPlan.teacherRole) {
     document.getElementById("teacherRole").value = currentPlan.teacherRole;
   }
   if (currentPlan.className) {
+    ensureClassOptionExists(currentPlan.className);
     document.getElementById("className").value = currentPlan.className;
   }
   if (document.getElementById("continuingBook") && typeof currentPlan.continuingBook === "string") {
@@ -2186,6 +2557,10 @@ function applyImportedPlanObject(planObj) {
       card.classList.toggle("selected", currentPlan.selectedGapIds.includes(card.dataset.topicId));
     });
   }
+  if (Array.isArray(currentPlan.availableClasses) && currentPlan.availableClasses.length) {
+    saveStoredClasses(currentPlan.availableClasses);
+    renderClassSelectOptions(currentPlan.className || currentPlan.availableClasses[0]);
+  }
   if (Array.isArray(currentPlan.sundaysSnapshot)) {
     sundaysState = JSON.parse(JSON.stringify(currentPlan.sundaysSnapshot));
   }
@@ -2194,6 +2569,7 @@ function applyImportedPlanObject(planObj) {
   customTeacherTopics = Array.isArray(currentPlan.customTeacherTopics)
     ? JSON.parse(JSON.stringify(currentPlan.customTeacherTopics))
     : [];
+  updateCustomTopicsUI();
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
@@ -2206,7 +2582,7 @@ function applyImportedPlanObject(planObj) {
   updateSavedTeachersUI();
   updateTopbarNavState();
   renderReviewStep();
-  goToStep(7);
+  goToStep(8);
   showToast(`Grade de ${currentPlan.teacherName || "Professor(a)"} importada com sucesso!`);
 }
 
@@ -2220,6 +2596,11 @@ function handleImportSavedPlanFile(e) {
       const parsed = JSON.parse(ev.target.result);
       // Suporta tanto arquivo individual quanto arquivo consolidado (com array "registros")
       if (parsed && Array.isArray(parsed.registros)) {
+        if (Array.isArray(parsed.availableClasses) && parsed.availableClasses.length) {
+          saveStoredClasses(parsed.availableClasses);
+          renderClassSelectOptions(parsed.availableClasses[0]);
+          renderClassManagerList();
+        }
         if (!parsed.registros.length) {
           showToast("O arquivo consolidado não possui grades salvas.");
           return;
@@ -2238,7 +2619,7 @@ function handleImportSavedPlanFile(e) {
   localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
-          applyImportedPlanObject(parsed.registros[0]);
+          applyImportedPlanObject(parsed.registros[0], file.name);
         } else {
           openModal("teachersModal");
           showToast(`${parsed.registros.length} grades importadas! Selecione qual deseja abrir.`);
@@ -2246,7 +2627,7 @@ function handleImportSavedPlanFile(e) {
         return;
       }
 
-      applyImportedPlanObject(parsed);
+      applyImportedPlanObject(parsed, file.name);
     } catch (err) {
       showToast("Não foi possível importar o arquivo. Verifique se é uma grade .JSON válida.");
     }
@@ -2274,9 +2655,13 @@ function clearAllAppData() {
 
   // Zera estado em memória
   currentPlan = null;
+  importedJsonFilename = null;
   hasUnsavedEdits = false;
   coTeachers = [];
   customTeacherTopics = [];
+  manualLessonsData = {};
+  gradeBuildMode = "automatica";
+  manualYearDivision = "trimestre";
   unforeseenEvents = [];
   sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
   planScopeMode = "anual";
@@ -2647,7 +3032,16 @@ function buildReportContainerElement(reportType) {
   headerClone.style.display = "flex";
 
   const lessonsClone = document.getElementById("lessonsContainer").cloneNode(true);
-  lessonsClone.querySelectorAll(".lesson-teacher-select, select, .lesson-teacher-tag, .screen-only-label").forEach(el => el.remove());
+  lessonsClone.querySelectorAll(".lesson-teacher-select").forEach(sel => {
+    const selectedOpt = sel.options[sel.selectedIndex];
+    const cleanName = selectedOpt ? selectedOpt.textContent.replace(/^👤\s*/, "").trim() : "";
+    const span = document.createElement("span");
+    span.className = "print-teacher-name";
+    span.style.display = "inline-block";
+    span.textContent = cleanName;
+    sel.replaceWith(span);
+  });
+  lessonsClone.querySelectorAll("select, .lesson-teacher-tag, .screen-only-label").forEach(el => el.remove());
   lessonsClone.querySelectorAll(".print-teacher-name, .print-only-label").forEach(el => {
     el.style.display = "inline-block";
   });
@@ -2763,4 +3157,628 @@ async function generateReportPdf(reportType = "grade_completa") {
 
 async function generateAndOpenCurriculumPdf() {
   return generateReportPdf("grade_completa");
+}
+
+
+// =========================================================
+// NAVEGAÇÃO ENTRE SUBTELAS DA ETAPA 2 (TITULAR <-> DEMAIS PROFESSORES)
+// =========================================================
+function showStep2Subscreen(sub) {
+  const mainScreen = document.getElementById("step2MainScreen");
+  const coScreen = document.getElementById("step2CoTeachersScreen");
+  if (!mainScreen || !coScreen) return;
+
+  if (sub === "coteachers") {
+    const nameInput = document.getElementById("teacherName");
+    const mainName = nameInput ? nameInput.value.trim() : "";
+    if (!mainName) {
+      if (nameInput) nameInput.focus();
+      showToast("Informe primeiro o seu nome (Professor(a) Titular) antes de cadastrar os demais.");
+      return;
+    }
+    const classSel = document.getElementById("className");
+    const classLabel = classSel ? classSel.value : "Adultos";
+    const classTitleEl = document.getElementById("coTeachersClassTitle");
+    if (classTitleEl) classTitleEl.textContent = classLabel;
+    const mainLabelEl = document.getElementById("coTeachersMainTeacherLabel");
+    if (mainLabelEl) mainLabelEl.textContent = mainName;
+
+    mainScreen.style.display = "none";
+    coScreen.style.display = "block";
+    renderCoTeachersList();
+    scrollToStepBoxTop(document.getElementById("step-2"));
+    const coInput = document.getElementById("coTeacherNameInput");
+    if (coInput && !isMobileDevice()) {
+      setTimeout(() => coInput.focus(), 100);
+    }
+  } else {
+    coScreen.style.display = "none";
+    mainScreen.style.display = "block";
+    renderCoTeachersList();
+    scrollToStepBoxTop(document.getElementById("step-2"));
+  }
+}
+
+
+// =========================================================
+// ETAPA 7: GRADE MANUAL (TRIMESTRE/BIMESTRE/QUADRIMESTRE) VS GRADE AUTOMÁTICA
+// =========================================================
+function initStep7ModeControls() {
+  const manualPanel = document.getElementById("manualGradeModePanel");
+  const autoPanel = document.getElementById("autoGradeModePanel");
+  if (!manualPanel || !autoPanel) return;
+
+  const syncModeUI = () => {
+    const selectedMode = document.querySelector("input[name='gradeBuildMode']:checked")?.value || "automatica";
+    gradeBuildMode = selectedMode;
+    if (selectedMode === "manual") {
+      manualPanel.style.display = "block";
+      autoPanel.style.display = "none";
+      renderManualModeDates();
+    } else {
+      manualPanel.style.display = "none";
+      autoPanel.style.display = "block";
+      updateGlobalCounters();
+    }
+  };
+
+  document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
+    r.addEventListener("change", syncModeUI);
+  });
+  document.querySelectorAll("[data-radio-group='gradeBuildMode'] .option-card").forEach(card => {
+    card.addEventListener("click", () => setTimeout(syncModeUI, 10));
+  });
+
+  const syncDivisionUI = () => {
+    manualYearDivision = document.querySelector("input[name='manualYearDivision']:checked")?.value || "trimestre";
+    renderManualModeDates();
+  };
+
+  document.querySelectorAll("input[name='manualYearDivision']").forEach(r => {
+    r.addEventListener("change", syncDivisionUI);
+  });
+  document.querySelectorAll("[data-radio-group='manualYearDivision'] .option-card").forEach(card => {
+    card.addEventListener("click", () => setTimeout(syncDivisionUI, 10));
+  });
+
+  syncModeUI();
+}
+
+function getManualDivisionGroupInfo(monthIdx, divisionType) {
+  if (divisionType === "bimestre") {
+    const bIdx = Math.floor(monthIdx / 2);
+    const names = [
+      "1º Bimestre (Jan – Fev 2027)",
+      "2º Bimestre (Mar – Abr 2027)",
+      "3º Bimestre (Mai – Jun 2027)",
+      "4º Bimestre (Jul – Ago 2027)",
+      "5º Bimestre (Set – Out 2027)",
+      "6º Bimestre (Nov – Dez 2027)"
+    ];
+    return { index: bIdx, label: names[bIdx] || "Bimestre" };
+  }
+  if (divisionType === "quadrimestre") {
+    const qdIdx = Math.floor(monthIdx / 4);
+    const names = [
+      "1º Quadrimestre (Jan – Abr 2027)",
+      "2º Quadrimestre (Mai – Ago 2027)",
+      "3º Quadrimestre (Set – Dez 2027)"
+    ];
+    return { index: qdIdx, label: names[qdIdx] || "Quadrimestre" };
+  }
+  const tIdx = Math.floor(monthIdx / 3);
+  const names = [
+    "1º Trimestre (Jan – Mar 2027)",
+    "2º Trimestre (Abr – Jun 2027)",
+    "3º Trimestre (Jul – Set 2027)",
+    "4º Trimestre (Out – Dez 2027)"
+  ];
+  return { index: tIdx, label: names[tIdx] || "Trimestre" };
+}
+
+function updateManualLessonEntry(sundayNum, field, value) {
+  if (!manualLessonsData[sundayNum]) {
+    manualLessonsData[sundayNum] = { title: "", ref: "" };
+  }
+  manualLessonsData[sundayNum][field] = value;
+  hasUnsavedEdits = true;
+}
+
+function renderManualModeDates() {
+  const container = document.getElementById("manualDatesContainer");
+  const badgeEl = document.getElementById("manualAvailableDatesBadge");
+  if (!container) return;
+
+  const scoped = getScopedSundays();
+  const availableSundays = scoped.filter(s => s.hasClass);
+
+  if (badgeEl) {
+    badgeEl.textContent = `${availableSundays.length} data(s) disponível(is)`;
+  }
+
+  if (!availableSundays.length) {
+    container.innerHTML = `<div style="padding:18px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#be123c;font-size:0.86rem;">Nenhuma data com aula disponível no período selecionado. Verifique as datas na Etapa 4 (Convenção & Eventos).</div>`;
+    return;
+  }
+
+  const groupsMap = new Map();
+  let seqCounter = 0;
+
+  availableSundays.forEach(sun => {
+    seqCounter++;
+    const grp = getManualDivisionGroupInfo(sun.month, manualYearDivision);
+    if (!groupsMap.has(grp.index)) {
+      groupsMap.set(grp.index, { label: grp.label, items: [] });
+    }
+    groupsMap.get(grp.index).items.push({ sun, seq: seqCounter });
+  });
+
+  let html = "";
+  groupsMap.forEach(group => {
+    const rowsHtml = group.items.map(({ sun, seq }) => {
+      const savedEntry = manualLessonsData[sun.num] || { title: "", ref: "" };
+      const safeTitle = (savedEntry.title || "").replace(/"/g, "&quot;");
+      const safeRef = (savedEntry.ref || "").replace(/"/g, "&quot;");
+      const noteBadge = sun.note
+        ? `<span class="event-badge ${sun.type === "pibji" ? "pibji" : "holiday"}" style="margin-left:6px;">${sun.note}</span>`
+        : "";
+
+      return `
+        <div class="manual-lesson-row">
+          <div class="manual-lesson-date">
+            <span class="date-pill">📅 ${sun.date}</span>
+            <small style="color:#64748b;font-weight:600;">Aula #${seq}</small>
+            ${noteBadge}
+          </div>
+          <div class="manual-lesson-inputs">
+            <input type="text"
+                   placeholder="Título da aula #${seq} (Ex.: A Criação e o Propósito de Deus)"
+                   value="${safeTitle}"
+                   oninput="updateManualLessonEntry(${sun.num}, 'title', this.value)" />
+            <input type="text"
+                   placeholder="Texto bíblico (opcional, Ex.: Gn 1.1-31)"
+                   value="${safeRef}"
+                   oninput="updateManualLessonEntry(${sun.num}, 'ref', this.value)" />
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    html += `
+      <div class="manual-period-card">
+        <div class="manual-period-header">
+          <strong>${group.label}</strong>
+          <span>${group.items.length} aula(s) disponível(is)</span>
+        </div>
+        <div class="manual-period-body">
+          ${rowsHtml}
+        </div>
+      </div>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+
+// =========================================================
+// JANELA MODAL PARA INCLUIR TEMAS PERSONALIZADOS (ETAPA 7)
+// =========================================================
+function initCustomTopicsModal() {
+  const form = document.getElementById("customTopicModalForm");
+  const placementSel = document.getElementById("modalTopicPlacement");
+  const quarterWrap = document.getElementById("modalTopicQuarterWrap");
+  const sundayWrap = document.getElementById("modalTopicSundayWrap");
+
+  if (placementSel && quarterWrap && sundayWrap) {
+    placementSel.addEventListener("change", () => {
+      const isSunday = placementSel.value === "sunday";
+      quarterWrap.style.display = isSunday ? "none" : "flex";
+      sundayWrap.style.display = isSunday ? "flex" : "none";
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const titleEl = document.getElementById("modalTopicTitle");
+      const refEl = document.getElementById("modalTopicRef");
+      const devEl = document.getElementById("modalTopicDevotional");
+      const qSel = document.getElementById("modalTopicQuarter");
+      const sunSel = document.getElementById("modalTopicSunday");
+
+      const title = titleEl.value.trim();
+      const ref = refEl.value.trim();
+      const devotional = devEl.value.trim() || "Aplicação prática e oração em classe sobre o tema estudado.";
+      if (!title || !ref) {
+        showToast("Preencha o título do tema e o texto bíblico.");
+        return;
+      }
+
+      const isSunday = placementSel && placementSel.value === "sunday";
+      let q = parseInt(qSel ? qSel.value : "0", 10);
+      let sundayNum = null;
+
+      if (isSunday && sunSel) {
+        sundayNum = parseInt(sunSel.value, 10);
+        const sunObj = sundaysState.find(s => s.num === sundayNum);
+        if (sunObj) {
+          q = sunObj.q;
+        }
+        // Se estiver no Modo Manual, também preenche automaticamente a data escolhida
+        if (!manualLessonsData[sundayNum]) {
+          manualLessonsData[sundayNum] = { title: "", ref: "" };
+        }
+        manualLessonsData[sundayNum].title = title;
+        manualLessonsData[sundayNum].ref = ref;
+      }
+
+      customTeacherTopics.push({
+        id: `topic_${Date.now()}`,
+        title,
+        ref,
+        devotional,
+        q,
+        sundayNum
+      });
+
+      hasUnsavedEdits = true;
+      titleEl.value = "";
+      refEl.value = "";
+      devEl.value = "";
+      updateCustomTopicsUI();
+      if (gradeBuildMode === "manual") {
+        renderManualModeDates();
+      }
+      showToast(`Tema "${title}" incluído na grade!`);
+      if (!isMobileDevice()) {
+        titleEl.focus();
+      }
+    });
+  }
+
+  updateCustomTopicsUI();
+}
+
+function populateModalTopicSundays() {
+  const sunSel = document.getElementById("modalTopicSunday");
+  if (!sunSel) return;
+  const scoped = getScopedSundays();
+  sunSel.innerHTML = scoped.map(s => {
+    const statusTag = s.hasClass ? "" : " [Sem Aula/Recesso]";
+    const noteTag = s.note ? ` — ${s.note}` : "";
+    return `<option value="${s.num}">📅 ${s.date} (${s.q + 1}º Trim.)${noteTag}${statusTag}</option>`;
+  }).join("");
+}
+
+function openCustomTopicsModal() {
+  populateModalTopicSundays();
+  updateCustomTopicsUI();
+  openModal("customTopicsModal");
+  const titleEl = document.getElementById("modalTopicTitle");
+  if (titleEl && !isMobileDevice()) {
+    setTimeout(() => titleEl.focus(), 80);
+  }
+}
+
+function removeCustomTopicById(topicId) {
+  const target = customTeacherTopics.find(t => t.id === topicId);
+  customTeacherTopics = customTeacherTopics.filter(t => t.id !== topicId);
+  hasUnsavedEdits = true;
+  updateCustomTopicsUI();
+  if (target) {
+    showToast(`Tema "${target.title}" removido.`);
+  }
+}
+
+function updateCustomTopicsUI() {
+  const badge = document.getElementById("customTopicsCountBadge");
+  const totalEl = document.getElementById("modalCustomTopicsTotal");
+  const listEl = document.getElementById("modalCustomTopicsList");
+
+  if (badge) badge.textContent = String(customTeacherTopics.length);
+  if (totalEl) totalEl.textContent = String(customTeacherTopics.length);
+  if (!listEl) return;
+
+  if (!customTeacherTopics.length) {
+    listEl.innerHTML = `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum tema personalizado adicionado ainda. Preencha o formulário acima e clique em <strong>"+ Adicionar Tema à Grade"</strong>.</div>`;
+    return;
+  }
+
+  const qNames = ["1º Trimestre (Jan–Mar)", "2º Trimestre (Abr–Jun)", "3º Trimestre (Jul–Set)", "4º Trimestre (Out–Dez)"];
+  listEl.innerHTML = customTeacherTopics.map(ct => {
+    const sunObj = ct.sundayNum ? sundaysState.find(s => s.num === ct.sundayNum) : null;
+    const whereBadge = sunObj
+      ? `📅 Data exata: ${sunObj.date}`
+      : `🗓️ ${qNames[ct.q] || "Trimestre"}`;
+
+    return `
+      <div class="custom-topic-badge">
+        <div style="flex:1;min-width:220px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+            <strong style="color:#0f172a;">📖 ${ct.title}</strong>
+            <span style="background:#dbeafe;color:#1e40af;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${ct.ref}</span>
+            <span style="background:#ecfdf5;color:#065f46;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${whereBadge}</span>
+          </div>
+          <div style="font-size:0.78rem;color:#475569;">${ct.devotional}</div>
+        </div>
+        <div class="custom-topic-actions">
+          <button type="button" class="btn-icon-del" title="Remover tema" onclick="removeCustomTopicById('${ct.id}')">✕</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+
+// =========================================================
+// CADASTRO E EDIÇÃO DE NOMES DAS CLASSES / SALAS (INTEGRADO AO JSON DO PLANEJADOR)
+// =========================================================
+function loadStoredClasses() {
+  try {
+    const raw = localStorage.getItem(CLASSES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter(c => typeof c === "string" && c.trim());
+      }
+    }
+  } catch (e) {}
+  return [...DEFAULT_EBD_CLASSES];
+}
+
+function syncClassesIntoPlanAndStorage(list) {
+  availableClasses = list;
+  try {
+    localStorage.setItem(CLASSES_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {}
+
+  if (currentPlan) {
+    currentPlan.availableClasses = [...list];
+  }
+
+  try {
+    const savedList = getSavedTeachers();
+    if (Array.isArray(savedList) && savedList.length > 0) {
+      savedList.forEach(item => {
+        item.availableClasses = [...list];
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+    }
+  } catch (e) {}
+}
+
+function saveStoredClasses(list) {
+  syncClassesIntoPlanAndStorage(list);
+}
+
+function renderClassSelectOptions(selectedValue) {
+  const selectEl = document.getElementById("className");
+  if (!selectEl) return;
+  const prevVal = selectedValue || selectEl.value || availableClasses[0] || "Adultos";
+  selectEl.innerHTML = availableClasses.map(cls => {
+    const safe = cls.replace(/"/g, "&quot;");
+    return `<option value="${safe}">${cls}</option>`;
+  }).join("");
+  if (availableClasses.includes(prevVal)) {
+    selectEl.value = prevVal;
+  } else if (availableClasses.length > 0) {
+    selectEl.value = availableClasses[0];
+  }
+}
+
+function ensureClassOptionExists(className) {
+  const clean = (className || "").trim();
+  if (!clean) return;
+  if (!availableClasses.length) {
+    availableClasses = loadStoredClasses();
+  }
+  const exists = availableClasses.some(c => c.toLowerCase() === clean.toLowerCase());
+  if (!exists) {
+    availableClasses.push(clean);
+    saveStoredClasses(availableClasses);
+  }
+  renderClassSelectOptions(clean);
+  renderClassManagerList();
+}
+
+function renderClassManagerList() {
+  const container = document.getElementById("classManagerList");
+  const selectEl = document.getElementById("className");
+  if (!container) return;
+  const currentSelected = selectEl ? selectEl.value : "";
+
+  container.innerHTML = availableClasses.map((cls, idx) => {
+    const isSel = cls === currentSelected;
+    return `
+      <div class="class-manager-item ${isSel ? "is-selected" : ""}">
+        <span class="class-manager-item-name" title="Clique para selecionar esta classe" style="cursor:pointer;" onclick="selectClassFromManager(${idx})">
+          ${isSel ? "✅ " : ""}${cls}
+        </span>
+        <div class="class-manager-item-actions">
+          <button type="button" class="btn-icon-edit" title="Alterar nome desta classe" onclick="renameClassItem(${idx})">✏️</button>
+          ${availableClasses.length > 1 ? `<button type="button" class="btn-icon-del" title="Remover classe da lista" onclick="deleteClassItem(${idx})">✕</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectClassFromManager(idx) {
+  const cls = availableClasses[idx];
+  if (!cls) return;
+  const selectEl = document.getElementById("className");
+  if (selectEl) {
+    selectEl.value = cls;
+    hasUnsavedEdits = true;
+    syncMainTeacherAndClassIntoPlan();
+    updateStep2UpdateBanner();
+  }
+  renderClassManagerList();
+  showToast(`Classe "${cls}" selecionada.`);
+}
+
+function addNewClassItem() {
+  const input = document.getElementById("newClassNameInput");
+  if (!input) return;
+  const name = input.value.trim();
+  if (!name) {
+    input.focus();
+    showToast("Digite o nome da nova classe para cadastrar.");
+    return;
+  }
+  const existingIdx = availableClasses.findIndex(c => c.toLowerCase() === name.toLowerCase());
+  if (existingIdx >= 0) {
+    const existingName = availableClasses[existingIdx];
+    renderClassSelectOptions(existingName);
+    renderClassManagerList();
+    input.value = "";
+    showToast(`A classe "${existingName}" já existe e foi selecionada.`);
+    return;
+  }
+
+  availableClasses.push(name);
+  saveStoredClasses(availableClasses);
+  renderClassSelectOptions(name);
+  renderClassManagerList();
+  input.value = "";
+  hasUnsavedEdits = true;
+  syncMainTeacherAndClassIntoPlan();
+  updateStep2UpdateBanner();
+  showToast(`Classe "${name}" cadastrada! Será salva junto com o planejador na Etapa 8.`);
+}
+
+function renameClassItem(idx) {
+  const oldName = availableClasses[idx];
+  if (!oldName) return;
+
+  const newRaw = window.prompt(`Alterar o nome da classe "${oldName}" para:`, oldName);
+  if (newRaw === null) return;
+  const newName = newRaw.trim();
+  if (!newName || newName === oldName) return;
+
+  const duplicate = availableClasses.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase());
+  if (duplicate) {
+    showToast(`Já existe uma classe cadastrada com o nome "${newName}".`);
+    return;
+  }
+
+  const selectEl = document.getElementById("className");
+  const wasSelected = selectEl && selectEl.value === oldName;
+
+  availableClasses[idx] = newName;
+  saveStoredClasses(availableClasses);
+  renderClassSelectOptions(wasSelected ? newName : (selectEl ? selectEl.value : newName));
+  renderClassManagerList();
+
+  if (currentPlan && currentPlan.className === oldName) {
+    currentPlan.className = newName;
+  }
+  const savedList = getSavedTeachers();
+  let updatedSaved = false;
+  savedList.forEach(item => {
+    if (item.className === oldName) {
+      item.className = newName;
+      updatedSaved = true;
+    }
+  });
+  if (updatedSaved) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
+  }
+
+  hasUnsavedEdits = true;
+  syncMainTeacherAndClassIntoPlan();
+  updateSavedTeachersUI();
+  updateStep2UpdateBanner();
+  showToast(`Classe renomeada para "${newName}"!`);
+}
+
+function deleteClassItem(idx) {
+  if (availableClasses.length <= 1) {
+    showToast("É necessário manter pelo menos uma classe cadastrada.");
+    return;
+  }
+  const target = availableClasses[idx];
+  if (!target) return;
+
+  const confirmed = window.confirm(`Deseja remover a classe "${target}" da lista de seleção?`);
+  if (!confirmed) return;
+
+  const selectEl = document.getElementById("className");
+  const wasSelected = selectEl && selectEl.value === target;
+
+  availableClasses.splice(idx, 1);
+  saveStoredClasses(availableClasses);
+  const nextSelected = wasSelected ? availableClasses[0] : (selectEl ? selectEl.value : availableClasses[0]);
+  renderClassSelectOptions(nextSelected);
+  renderClassManagerList();
+
+  if (wasSelected) {
+    hasUnsavedEdits = true;
+    syncMainTeacherAndClassIntoPlan();
+    updateStep2UpdateBanner();
+  }
+  showToast(`Classe "${target}" removida.`);
+}
+
+function resetDefaultClassesList() {
+  const confirmed = window.confirm("Deseja restaurar a lista padrão de classes da EBD?");
+  if (!confirmed) return;
+  const selectEl = document.getElementById("className");
+  const currentVal = selectEl ? selectEl.value : "Adultos";
+  availableClasses = [...DEFAULT_EBD_CLASSES];
+  saveStoredClasses(availableClasses);
+  renderClassSelectOptions(availableClasses.includes(currentVal) ? currentVal : availableClasses[0]);
+  renderClassManagerList();
+  showToast("Lista padrão de classes restaurada!");
+}
+
+function openClassManagerModal() {
+  renderClassManagerList();
+  openModal("classManagerModal");
+  const inputNew = document.getElementById("newClassNameInput");
+  if (inputNew && !isMobileDevice()) {
+    setTimeout(() => inputNew.focus(), 80);
+  }
+}
+
+function initClassesManager() {
+  availableClasses = loadStoredClasses();
+  renderClassSelectOptions(availableClasses[0]);
+  renderClassManagerList();
+
+  const btnToggle = document.getElementById("btnToggleClassManager");
+  const btnAdd = document.getElementById("btnAddClassName");
+  const inputNew = document.getElementById("newClassNameInput");
+  const btnReset = document.getElementById("btnResetDefaultClasses");
+  const classSel = document.getElementById("className");
+
+  if (btnToggle) {
+    btnToggle.addEventListener("click", openClassManagerModal);
+  }
+
+  if (btnAdd) {
+    btnAdd.addEventListener("click", addNewClassItem);
+  }
+
+  if (inputNew) {
+    inputNew.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addNewClassItem();
+      }
+    });
+  }
+
+  if (btnReset) {
+    btnReset.addEventListener("click", resetDefaultClassesList);
+  }
+
+  if (classSel) {
+    classSel.addEventListener("change", () => {
+      renderClassManagerList();
+      syncMainTeacherAndClassIntoPlan();
+      updateStep2UpdateBanner();
+    });
+  }
 }

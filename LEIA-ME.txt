@@ -1,13 +1,12 @@
-PLANEJADOR CURRICULAR EBD 2027 • EBD PIBJI (v18)
+PLANEJADOR CURRICULAR EBD 2027 • PIBJI
 Primeira Igreja Batista em Jardim das Imbuias
-=============================================
+====================================================
 
-Como usar:
-1. Extraia o conteúdo deste arquivo ZIP em uma pasta no seu computador.
-2. Abra o arquivo 'index.html' diretamente no navegador (Chrome, Edge, Firefox ou Safari).
-3. Consulte o arquivo 'FUNCIONALIDADES.md' para ver o guia completo das etapas.
+COMO ABRIR O APLICATIVO:
+1. Extraia todos os arquivos desta pasta ZIP para uma pasta no seu computador ou celular.
+2. Abra o arquivo "index.html" em qualquer navegador moderno (Google Chrome, Microsoft Edge, Safari ou Firefox).
 
-Novidades desta versão (v18):
-- Etapa 2 atualizada para 'Etapa 2 de 9 • Cadastro de Professores' e removido o botão 'Preencher Exemplo'.
-- Correção no botão '+ Adicionar' outro professor para respeitar e aplicar o tipo de revezamento selecionado na distribuição automática das aulas.
-- Título da Etapa 3 atualizado para 'Panorama do Calendário EBD 2027 — O que você precisa saber!'.
+NOVIDADE NESTA VERSÃO (9 ETAPAS):
+- Etapa 2 dedicada ao cadastro do Professor Titular e Sala.
+- Nova Etapa 3 específica e exclusiva para o cadastro de outros professores da mesma sala e definição do regime de revezamento (Semanal, Quinzenal, Mensal, Trimestral, Substituto ou Auxiliar).
+- Distribuição automática dos professores nas aulas da Grade Curricular 2027 (Etapa 8).

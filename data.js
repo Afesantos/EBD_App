@@ -201,7 +201,6 @@ const QUARTER_TEMPLATES = {
   }
 };
 
-
 // Links Úteis e Documentos Oficiais da CBB & Apoio ao Professor PIBJI
 const DEFAULT_USEFUL_LINKS = [
   {

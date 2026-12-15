@@ -27,7 +27,7 @@
           <button type="button" class="step-combobox-trigger" id="stepComboboxTrigger" aria-haspopup="listbox" aria-expanded="false" title="Selecionar etapa do planejamento">
             <span class="step-combo-badge" id="stepComboBadge">1</span>
             <span class="step-combo-info">
-              <span class="step-combo-eyebrow">ETAPA ATUAL • 1 DE 8</span>
+              <span class="step-combo-eyebrow">ETAPA ATUAL • 1 DE 9</span>
               <span class="step-combo-label" id="stepComboLabel">Boas-Vindas</span>
             </span>
             <span class="step-combo-chevron" aria-hidden="true">▾</span>
@@ -78,21 +78,29 @@
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="6">
               <span class="step-opt-num">6</span>
               <span class="step-opt-body">
-                <strong>Temas & Lacunas</strong>
-                <small>Radar de temas e eixos trimestrais</small>
+                <strong>Radar de Temas & Lacunas</strong>
+                <small>Temas pouco explorados e reforços</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="7">
               <span class="step-opt-num">7</span>
               <span class="step-opt-body">
-                <strong>Grade Curricular 2027</strong>
-                <small>Revisão, validação, PDF e WhatsApp</small>
+                <strong>Modo da Grade & Eixos</strong>
+                <small>Grade Manual ou Grade Automática</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="8">
               <span class="step-opt-num">8</span>
+              <span class="step-opt-body">
+                <strong>Grade Curricular 2027</strong>
+                <small>Revisão, validação, PDF e WhatsApp</small>
+              </span>
+              <span class="step-opt-status"></span>
+            </button>
+            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="9">
+              <span class="step-opt-num">9</span>
               <span class="step-opt-body">
                 <strong>Links Úteis & CBB</strong>
                 <small>Downloads oficiais e portais batistas</small>
@@ -162,61 +170,117 @@
         </div>
       </section>
 
-      <!-- STEP 2: Cadastro Simplificado do Professor & Sala -->
+      <!-- STEP 2: Cadastro do Professor & Sala + Tela Exclusiva para Demais Professores -->
       <section class="step-panel" id="step-2">
-        <div class="panel-header">
-          <div>
-            <span class="eyebrow">Etapa 2 de 8 • Cadastro de Professores</span>
-            <h2>Professor e Sala da EBD</h2>
-            <p>Preencha seu nome, sua classe e, se desejar, adicione outros professores da mesma sala.</p>
+        <!-- Subtela 2A: Cadastro do Professor Principal e Sala -->
+        <div id="step2MainScreen" class="step2-subscreen active">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">Etapa 2 de 9 • Cadastro de Professores</span>
+              <h2>Professor e Sala da EBD</h2>
+              <p>Preencha seu nome, sua classe e sua forma de atuação na sala.</p>
+            </div>
+            <div class="panel-header-actions">
+              <input type="file" id="importSavedPlanInput" accept=".json,application/json" style="display:none;" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnImportSavedPlanStep2" title="Importar uma grade salva (arquivo .JSON ou registro salvo)">
+                📂 Importar Grade Salva
+              </button>
+            </div>
           </div>
-          <div class="panel-header-actions">
-            <input type="file" id="importSavedPlanInput" accept=".json,application/json" style="display:none;" />
-            <button type="button" class="btn btn-outline btn-sm" id="btnImportSavedPlanStep2" title="Importar uma grade salva (arquivo .JSON ou registro salvo)">
-              📂 Importar Grade Salva
-            </button>
+
+          <div class="welcome-form-card simple-step2-card">
+            <div class="form-grid three-cols">
+              <div class="field-card">
+                <label for="teacherName">Seu Nome (Professor(a)) *</label>
+                <input type="text" id="teacherName" placeholder="Ex.: Prof. Agnaldo Fernandes" />
+              </div>
+              <div class="field-card">
+                <div class="class-label-row">
+                  <label for="className">Sala / Classe *</label>
+                  <button type="button" class="btn-inline-manage" id="btnToggleClassManager" title="Cadastrar nova classe ou renomear/excluir classes existentes">
+                    ✏️ Gerenciar Classes
+                  </button>
+                </div>
+                <select id="className">
+                  <option value="Adultos">Adultos</option>
+                  <option value="Ministério 50+">Ministério 50+</option>
+                  <option value="Jovens e Universitários">Jovens e Universitários</option>
+                  <option value="Casais e Famílias">Casais e Famílias</option>
+                  <option value="Novos Convertidos / Discipulado">Novos Convertidos / Discipulado</option>
+                  <option value="Toda a EBD (Unificada)">Toda a EBD (Unificada)</option>
+                </select>
+              </div>
+              <div class="field-card">
+                <label for="teacherRole">Atuação na Sala</label>
+                <select id="teacherRole">
+                  <option value="Titular Único (Todas as aulas)">Titular Único (Todas as aulas)</option>
+                  <option value="Revezamento Semanal (1x1 — Alterna cada domingo)" selected>Revezamento Semanal (1x1)</option>
+                  <option value="Revezamento Quinzenal (2 aulas seguidas cada)">Revezamento Quinzenal (2x2)</option>
+                  <option value="Revezamento Mensal (1 mês cada professor)">Revezamento Mensal</option>
+                  <option value="Revezamento por Trimestre / Bloco">Revezamento por Trimestre</option>
+                  <option value="Professor(a) Substituto(a) / Suplente">Substituto(a) / Suplente</option>
+                  <option value="Professor(a) Auxiliar / Apoio">Auxiliar / Apoio</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="co-teachers-launch-bar">
+              <div>
+                <strong>👥 Equipe de Professores da Sala</strong>
+                <p>Deseja cadastrar ou editar outros professores que atuam ou revezam nesta mesma classe?</p>
+              </div>
+              <button type="button" class="btn btn-soft" id="btnOpenCoTeachersScreen">
+                ➕ Gerenciar Demais Professores (<span id="coTeachersCountBadge">0</span>) →
+              </button>
+            </div>
+
+            <div id="step2UpdatePlanBanner" class="step2-update-plan-bar" style="display:none;">
+              <div>
+                <strong>🔄 Planejamento Ativo Detectado</strong>
+                <p id="step2UpdatePlanDesc">Você pode editar o nome, sala, atuação ou equipe acima e atualizar a grade curricular imediatamente.</p>
+              </div>
+              <button type="button" class="btn btn-success" id="btnUpdatePlanFromStep2">
+                💾 Salvar Edição e Atualizar Planejamento
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Voltar ao início</button>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" id="btnGoToCoTeachersStep2">
+                👥 Demais Professores (<span id="coTeachersFooterCount">0</span>)
+              </button>
+              <button type="button" class="btn btn-primary" id="btnConfirmTeacherAndClass">
+                Próximo →
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="welcome-form-card simple-step2-card">
-          <div class="form-grid three-cols">
-            <div class="field-card">
-              <label for="teacherName">Seu Nome (Professor(a)) *</label>
-              <input type="text" id="teacherName" placeholder="Ex.: Prof. Agnaldo Fernandes" />
+        <!-- Subtela 2B: Tela Exclusiva para Cadastro dos Demais Professores da Sala -->
+        <div id="step2CoTeachersScreen" class="step2-subscreen" style="display:none;">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">Etapa 2 de 9 • Equipe Docente da Sala</span>
+              <h2>Cadastro dos Demais Professores — <span id="coTeachersClassTitle">Adultos</span></h2>
+              <p>Cadastre aqui os demais professores que dividem, revezam ou apoiam as aulas nesta sala junto com <strong id="coTeachersMainTeacherLabel">o(a) professor(a) titular</strong>.</p>
             </div>
-            <div class="field-card">
-              <label for="className">Sala / Classe *</label>
-              <select id="className">
-                <option value="Adultos">Adultos</option>
-                <option value="Ministério 50+">Ministério 50+</option>
-                <option value="Jovens e Universitários">Jovens e Universitários</option>
-                <option value="Casais e Famílias">Casais e Famílias</option>
-                <option value="Novos Convertidos / Discipulado">Novos Convertidos / Discipulado</option>
-                <option value="Toda a EBD (Unificada)">Toda a EBD (Unificada)</option>
-              </select>
-            </div>
-            <div class="field-card">
-              <label for="teacherRole">Atuação na Sala</label>
-              <select id="teacherRole">
-                <option value="Titular Único (Todas as aulas)">Titular Único (Todas as aulas)</option>
-                <option value="Revezamento Semanal (1x1 — Alterna cada domingo)" selected>Revezamento Semanal (1x1)</option>
-                <option value="Revezamento Quinzenal (2 aulas seguidas cada)">Revezamento Quinzenal (2x2)</option>
-                <option value="Revezamento Mensal (1 mês cada professor)">Revezamento Mensal</option>
-                <option value="Revezamento por Trimestre / Bloco">Revezamento por Trimestre</option>
-                <option value="Professor(a) Substituto(a) / Suplente">Substituto(a) / Suplente</option>
-                <option value="Professor(a) Auxiliar / Apoio">Auxiliar / Apoio</option>
-              </select>
+            <div class="convention-counter-pill">
+              <span>Equipe Cadastrada</span>
+              <strong id="coTeachersScreenTotal">1 professor(a)</strong>
+              <small id="coTeachersScreenRoleHint" style="font-size:0.74rem;color:#475569;font-weight:600;">Revezamento automático na grade</small>
             </div>
           </div>
 
-          <details class="co-teachers-details" id="coTeachersDetails">
-            <summary>
-              <span>➕ Adicionar outros professores na mesma sala (opcional)</span>
-              <span class="co-teachers-badge" id="coTeachersCountBadge">0 adicional(is)</span>
-            </summary>
-            <div class="co-teachers-inner">
-              <div class="co-teacher-form-row">
-                <input type="text" id="coTeacherNameInput" placeholder="Nome do(a) outro(a) professor(a)" />
+          <div class="welcome-form-card simple-step2-card">
+            <div class="co-teacher-exclusive-form">
+              <div class="field-card">
+                <label for="coTeacherNameInput" id="coTeacherFormTitle">Nome do(a) Professor(a) Adicional *</label>
+                <input type="text" id="coTeacherNameInput" placeholder="Ex.: Profa. Patrícia Rosa" />
+              </div>
+              <div class="field-card">
+                <label for="coTeacherRoleSelect">Regime de Revezamento / Função na Sala</label>
                 <select id="coTeacherRoleSelect">
                   <option value="Revezamento Semanal (1x1 — Alterna cada domingo)">Revezamento Semanal (1x1)</option>
                   <option value="Revezamento Quinzenal (2 aulas seguidas cada)">Revezamento Quinzenal (2x2)</option>
@@ -226,20 +290,35 @@
                   <option value="Professor(a) Substituto(a) / Suplente">Substituto(a) / Suplente</option>
                   <option value="Professor(a) Auxiliar / Apoio">Auxiliar / Apoio</option>
                 </select>
-                <button type="button" class="btn btn-sm btn-success" id="btnAddCoTeacher">
-                  + Adicionar
-                </button>
+              </div>
+              <div class="field-card" style="justify-content:flex-end;">
+                <label style="visibility:hidden;">Ação</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-success" id="btnAddCoTeacher">
+                    + Adicionar à Sala
+                  </button>
+                  <button type="button" class="btn btn-outline" id="btnCancelEditCoTeacher" style="display:none;">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="co-teachers-exclusive-list-wrap">
+              <div class="co-teachers-list-header">
+                <strong>Professores Adicionais Cadastrados nesta Sala</strong>
+                <span class="hint">Pressione Enter ou clique em "+ Adicionar à Sala" para incluir vários professores.</span>
               </div>
               <div class="co-teachers-list" id="coTeachersList"></div>
             </div>
-          </details>
-        </div>
+          </div>
 
-        <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(1)">← Voltar</button>
-          <button type="button" class="btn btn-primary" id="btnConfirmTeacherAndClass">
-            Próximo →
-          </button>
+          <div class="panel-footer">
+            <button type="button" class="btn btn-ghost" id="btnBackToMainStep2">← Voltar para Professor & Sala</button>
+            <button type="button" class="btn btn-primary" id="btnConfirmCoTeachersAndNext">
+              Concluir Equipe e Avançar →
+            </button>
+          </div>
         </div>
       </section>
 
@@ -247,7 +326,7 @@
       <section class="step-panel" id="step-3">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 3 de 8</span>
+            <span class="eyebrow">Etapa 3 de 9</span>
             <h2>Horizonte do Planejamento e Perfil Didático</h2>
             <p>Escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período específico</strong> e defina a abordagem das aulas.</p>
           </div>
@@ -367,7 +446,7 @@
       <section class="step-panel" id="step-4">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 4 de 8 • Tela de Convenção & Calendário</span>
+            <span class="eyebrow">Etapa 4 de 9 • Tela de Convenção & Calendário</span>
             <h2>Convenção PIBJI 2027: Calendário, Datas de Eventos & Temas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja e confirme se haverá aula em domingos próximos a feriados.</p>
           </div>
@@ -427,7 +506,7 @@
       <section class="step-panel" id="step-5">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 5 de 8</span>
+            <span class="eyebrow">Etapa 5 de 9</span>
             <h2>Estratégia Pedagógica: Teoria + Vida Devocional</h2>
             <p>Uma EBD transformadora não apenas informa a mente, mas forma hábitos espirituais. Defina como sua classe vai unir estudo bíblico e vivência.</p>
           </div>
@@ -515,89 +594,166 @@
         </div>
       </section>
 
-      <!-- STEP 6: Radar de Temas Esquecidos & Seleção de Blocos -->
+      <!-- STEP 6: Radar de Temas Esquecidos -->
       <section class="step-panel" id="step-6">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 6 de 8</span>
-            <h2>Radar de Temas Esquecidos & Escolha dos Blocos</h2>
-            <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar e configure os eixos dos trimestres ativos no seu planejamento.</p>
+            <span class="eyebrow">Etapa 6 de 9</span>
+            <h2>Radar de Temas Esquecidos & Lacunas</h2>
+            <p>Marque os temas que sua turma <strong>ainda não estudou</strong> ou precisa reforçar antes de escolher o modo de montagem da grade.</p>
           </div>
         </div>
 
         <div class="radar-banner">
           <div class="radar-icon">💡</div>
           <div>
-            <strong>Dica de Curadoria Pedagógica:</strong> Ao marcar temas pouco explorados abaixo, o gerador incluirá automaticamente lições dedicadas a eles nos trimestres ativos, somando-se aos temas próprios que você inseriu na Convenção.
+            <strong>Dica de Curadoria Pedagógica:</strong> Ao marcar temas pouco explorados abaixo, eles serão considerados na montagem da sua grade curricular.
           </div>
         </div>
 
         <div class="gaps-grid" id="forgottenTopicsGrid"></div>
 
+        <div class="panel-footer">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(7)">
+            Próximo: Modo da Grade (Manual ou Automática) →
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 7 (NOVA TELA): Modo de Montagem da Grade (Manual ou Automática) & Eixos Temáticos -->
+      <section class="step-panel" id="step-7">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Etapa 7 de 9 • Montagem da Grade</span>
+            <h2>Escolha o Modo da Grade: Manual ou Automática</h2>
+            <p>Defina se deseja montar a grade manualmente escolhendo a divisão do ano e os títulos de cada aula, ou se prefere a geração automática a partir dos temas desejados. Em ambos os casos, a grade poderá ser editada posteriormente.</p>
+          </div>
+          <div class="panel-header-actions">
+            <button type="button" class="btn btn-soft" id="btnOpenCustomTopicsModal" onclick="openCustomTopicsModal()">
+              ➕ Incluir Temas (<span id="customTopicsCountBadge">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Seletor Principal: Grade Manual vs Grade Automática -->
         <div class="question-block">
-          <h3>Configure os Eixos Temáticos por Trimestre</h3>
-          <div class="quarters-config-grid">
-            <div class="q-config-card" id="qConfigCard-0">
-              <div class="q-badge">1º Trimestre • Jan–Mar (<span id="q0LessonCount">13</span> aulas)</div>
-              <label for="q1Theme">Eixo do 1º Trimestre</label>
-              <select id="q1Theme">
-                <option value="apocalipse_fim">Conclusão de Apocalipse (Caps. 8 a 22)</option>
-                <option value="genesis_criacao">Gênesis: Criação, Queda e Patriarcas</option>
-                <option value="evangelhos_jesus">Vida e Ensinos de Jesus nos Evangelhos</option>
-                <option value="fundamentos_fe">Fundamentos da Fé e Vida Devocional</option>
-              </select>
+          <h3>1. Como deseja montar a Grade Curricular 2027?</h3>
+          <div class="option-cards two-options" data-radio-group="gradeBuildMode">
+            <label class="option-card" id="cardModeManual">
+              <input type="radio" name="gradeBuildMode" value="manual" />
+              <div class="option-title">✍️ Grade Manual</div>
+              <div class="option-desc">Você escolhe como dividir o ano (Trimestre, Bimestre ou Quadrimestre), visualiza as datas disponíveis e define os títulos das aulas. Editável posteriormente.</div>
+            </label>
+            <label class="option-card selected" id="cardModeAuto">
+              <input type="radio" name="gradeBuildMode" value="automatica" checked />
+              <div class="option-title">✨ Grade Automática</div>
+              <div class="option-desc">O aplicativo organiza automaticamente a divisão e o cronograma a partir dos temas e eixos solicitados abaixo. Editável posteriormente.</div>
+            </label>
+          </div>
+        </div>
+
+        <!-- PAINEL MODO MANUAL -->
+        <div id="manualGradeModePanel" class="mode-subpanel" style="display:none;">
+          <div class="question-block">
+            <h3>2. Como pretende dividir o ano de 2027?</h3>
+            <div class="option-cards" data-radio-group="manualYearDivision">
+              <label class="option-card selected">
+                <input type="radio" name="manualYearDivision" value="trimestre" checked />
+                <div class="option-title">📅 Por Trimestre (4 ciclos)</div>
+                <div class="option-desc">Jan–Mar, Abr–Jun, Jul–Set e Out–Dez (3 meses por bloco).</div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="manualYearDivision" value="bimestre" />
+                <div class="option-title">🗓️ Por Bimestre (6 ciclos)</div>
+                <div class="option-desc">Jan–Fev, Mar–Abr, Mai–Jun, Jul–Ago, Set–Out e Nov–Dez (2 meses por bloco).</div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="manualYearDivision" value="quadrimestre" />
+                <div class="option-title">📆 Por Quadrimestre (3 ciclos)</div>
+                <div class="option-desc">Jan–Abr, Mai–Ago e Set–Dez (4 meses por bloco).</div>
+              </label>
             </div>
-            <div class="q-config-card" id="qConfigCard-1">
-              <div class="q-badge">2º Trimestre • Abr–Jun (<span id="q1LessonCount">13</span> aulas)</div>
-              <label for="q2Theme">Eixo do 2º Trimestre</label>
-              <select id="q2Theme">
-                <option value="panorama_at">Panorama do Antigo Testamento: Aliança e Reino</option>
-                <option value="profetas_menores">Profetas Menores e Justiça Social</option>
-                <option value="sabedoria_salmos">Livros Poéticos: Sabedoria para Dias Difíceis</option>
-                <option value="familia_aliança">Família Cristã e Aliança (Foco Dia das Mães)</option>
-              </select>
+          </div>
+
+          <div class="question-block">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <h3 style="margin:0;">3. Datas Disponíveis e Títulos das Aulas</h3>
+              <span class="badge-pill" id="manualAvailableDatesBadge">52 datas disponíveis</span>
             </div>
-            <div class="q-config-card" id="qConfigCard-2">
-              <div class="q-badge">3º Trimestre • Jul–Set (<span id="q2LessonCount">13</span> aulas)</div>
-              <label for="q3Theme">Eixo do 3º Trimestre</label>
-              <select id="q3Theme">
-                <option value="nt_atos_missao">De Malaquias a Atos: Jesus, a Igreja e a Missão</option>
-                <option value="cartas_paulo">Cartas de Paulo no Contexto Histórico</option>
-                <option value="sermao_monte">O Sermão do Monte: A Ética do Reino</option>
-                <option value="igreja_comunidade">Igreja Viva e Comunhão (Foco 46 Anos PIBJI)</option>
-              </select>
-            </div>
-            <div class="q-config-card" id="qConfigCard-3">
-              <div class="q-badge">4º Trimestre • Out–Dez (<span id="q3LessonCount">13</span> aulas)</div>
-              <label for="q4Theme">Eixo do 4º Trimestre</label>
-              <select id="q4Theme">
-                <option value="vida_crista_pratica">Fé que Funciona: Vida Cristã na Prática</option>
-                <option value="cartas_gerais">Hebreus a Judas: Perseverança na Fé</option>
-                <option value="mordomia_etica">Mordomia Cristã, Finanças e Ética no Trabalho</option>
-                <option value="saude_emocional">Saúde Emocional, Luto e Esperança à Luz da Bíblia</option>
-              </select>
+            <p class="hint" style="margin-bottom:14px;">Preencha o título (e, se desejar, a referência bíblica) para cada domingo disponível abaixo. Qualquer título deixado em branco receberá um tema padrão e poderá ser editado na próxima etapa.</p>
+            <div id="manualDatesContainer" class="manual-blocks-container"></div>
+          </div>
+        </div>
+
+        <!-- PAINEL MODO AUTOMÁTICO (Informações retiradas da Etapa 6) -->
+        <div id="autoGradeModePanel" class="mode-subpanel">
+          <div class="question-block">
+            <h3>2. Configure os Eixos Temáticos que deverão ser abordados</h3>
+            <p class="hint" style="margin-bottom:12px;">O aplicativo cuidará da divisão do calendário e distribuirá automaticamente as lições conforme os temas escolhidos abaixo.</p>
+            <div class="quarters-config-grid">
+              <div class="q-config-card" id="qConfigCard-0">
+                <div class="q-badge">1º Trimestre • Jan–Mar (<span id="q0LessonCount">13</span> aulas)</div>
+                <label for="q1Theme">Eixo do 1º Trimestre</label>
+                <select id="q1Theme">
+                  <option value="apocalipse_fim">Conclusão de Apocalipse (Caps. 8 a 22)</option>
+                  <option value="genesis_criacao">Gênesis: Criação, Queda e Patriarcas</option>
+                  <option value="evangelhos_jesus">Vida e Ensinos de Jesus nos Evangelhos</option>
+                  <option value="fundamentos_fe">Fundamentos da Fé e Vida Devocional</option>
+                </select>
+              </div>
+              <div class="q-config-card" id="qConfigCard-1">
+                <div class="q-badge">2º Trimestre • Abr–Jun (<span id="q1LessonCount">13</span> aulas)</div>
+                <label for="q2Theme">Eixo do 2º Trimestre</label>
+                <select id="q2Theme">
+                  <option value="panorama_at">Panorama do Antigo Testamento: Aliança e Reino</option>
+                  <option value="profetas_menores">Profetas Menores e Justiça Social</option>
+                  <option value="sabedoria_salmos">Livros Poéticos: Sabedoria para Dias Difíceis</option>
+                  <option value="familia_aliança">Família Cristã e Aliança (Foco Dia das Mães)</option>
+                </select>
+              </div>
+              <div class="q-config-card" id="qConfigCard-2">
+                <div class="q-badge">3º Trimestre • Jul–Set (<span id="q2LessonCount">13</span> aulas)</div>
+                <label for="q3Theme">Eixo do 3º Trimestre</label>
+                <select id="q3Theme">
+                  <option value="nt_atos_missao">De Malaquias a Atos: Jesus, a Igreja e a Missão</option>
+                  <option value="cartas_paulo">Cartas de Paulo no Contexto Histórico</option>
+                  <option value="sermao_monte">O Sermão do Monte: A Ética do Reino</option>
+                  <option value="igreja_comunidade">Igreja Viva e Comunhão (Foco 46 Anos PIBJI)</option>
+                </select>
+              </div>
+              <div class="q-config-card" id="qConfigCard-3">
+                <div class="q-badge">4º Trimestre • Out–Dez (<span id="q3LessonCount">13</span> aulas)</div>
+                <label for="q4Theme">Eixo do 4º Trimestre</label>
+                <select id="q4Theme">
+                  <option value="vida_crista_pratica">Fé que Funciona: Vida Cristã na Prática</option>
+                  <option value="cartas_gerais">Hebreus a Judas: Perseverança na Fé</option>
+                  <option value="mordomia_etica">Mordomia Cristã, Finanças e Ética no Trabalho</option>
+                  <option value="saude_emocional">Saúde Emocional, Luto e Esperança à Luz da Bíblia</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="field-card">
+        <div class="field-card" style="margin-top:16px;">
           <label for="teacherNotes">Observações Específicas ou Pedidos da Classe</label>
           <textarea id="teacherNotes" rows="2" placeholder="Ex.: Gostaria de reservar o domingo do Dia das Mães e o Aniversário da PIBJI para aulas temáticas especiais..."></textarea>
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(5)">← Voltar</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Voltar ao Radar de Temas</button>
           <button type="button" class="btn btn-primary" id="btnGeneratePlan">
             ✨ Gerar Grade Curricular 2027
           </button>
         </div>
       </section>
 
-      <!-- STEP 7: Revisão Interativa, Edição de Feriados/Aulas, Validação & Salvamento -->
-      <section class="step-panel" id="step-7">
+      <!-- STEP 8 (ANTIGA 7): Revisão Interativa, Edição de Feriados/Aulas, Validação & Salvamento -->
+      <section class="step-panel" id="step-8">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 8 • Revisão, Validação & Exportação</span>
+            <span class="eyebrow">Etapa 8 de 9 • Revisão, Validação & Exportação</span>
             <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
             <p>Clique em qualquer título, texto bíblico, foco devocional, <strong>professor(a) que dará a aula</strong> ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar e salvar.</p>
           </div>
@@ -608,7 +764,7 @@
             <button type="button" class="btn btn-whatsapp" id="btnShareCurriculumWhatsApp" disabled>
               📲 Enviar Grade Curricular via WhatsApp
             </button>
-            <button type="button" class="btn btn-outline" id="btnOpenReportsModal" onclick="openReportsCenterModal()" disabled>
+            <button type="button" class="btn btn-primary" id="btnOpenReportsModal" onclick="openReportsCenterModal()" disabled>
               🖨️ Relatórios & PDF
             </button>
             <button type="button" class="btn btn-danger" id="btnClearAllAppData" title="Excluir todos os registros e limpar o aplicativo">
@@ -657,23 +813,23 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(6)">← Ajustar Temas</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Ajustar Modo & Temas</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" id="btnSaveAndReturnHome" onclick="saveCurrentTeacher(true)" disabled>
               💾 Salvar e Voltar à Tela Inicial
             </button>
-            <button type="button" class="btn btn-primary" onclick="goToStep(8)">
+            <button type="button" class="btn btn-primary" onclick="goToStep(9)">
               Próximo: Links Úteis & Downloads CBB →
             </button>
           </div>
         </div>
       </section>
 
-      <!-- STEP 8: Última Página — Links Úteis & Downloads Diretos da CBB -->
-      <section class="step-panel" id="step-8">
+      <!-- STEP 9 (ANTIGA 8): Última Página — Links Úteis & Downloads Diretos da CBB -->
+      <section class="step-panel" id="step-9">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 8 de 8 • Última Página • Documentos Oficiais & Apoio</span>
+            <span class="eyebrow">Etapa 9 de 9 • Última Página • Documentos Oficiais & Apoio</span>
             <h2>Links Úteis & Downloads Diretos da Convenção Batista Brasileira</h2>
             <p>Faça o download direto dos documentos oficiais da <strong>Convenção Batista Brasileira (CBB)</strong> em PDF para o planejamento de 2027 e acesse portais bíblicos de apoio ao professor.</p>
           </div>
@@ -749,7 +905,7 @@
         </div>
 
         <div class="panel-footer">
-          <button type="button" class="btn btn-ghost" onclick="goToStep(7)">← Voltar à Grade 2027</button>
+          <button type="button" class="btn btn-ghost" onclick="goToStep(8)">← Voltar à Grade 2027</button>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn btn-whatsapp" onclick="sendCurriculumViaWhatsAppDirect()">
               📲 Enviar Grade Curricular via WhatsApp
@@ -783,7 +939,7 @@
     </div>
   </div>
 
-  <!-- MODAL: Registros Salvos (Dinâmico conforme nome do professor) -->
+  <!-- MODAL: Registros Salvos -->
   <div class="modal-backdrop" id="teachersModal" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -807,8 +963,6 @@
     </div>
   </div>
 
-
-  
   <!-- MODAL: Central de Relatórios & Exportação PDF -->
   <div class="modal-backdrop" id="reportsModal" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -869,6 +1023,104 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" data-close-modal="reportsModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Cadastro e Alteração de Nomes das Classes (Etapa 2) -->
+  <div class="modal-backdrop" id="classManagerModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>🏫 Cadastro e Alteração de Nomes das Classes</h3>
+          <p>Cadastre novas salas/classes ou altere nomes existentes. Todas as classes são gravadas automaticamente no mesmo arquivo (.JSON) do planejador salvo na Etapa 8.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="classManagerModal">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <div class="class-manager-add-row">
+          <input type="text" id="newClassNameInput" placeholder="Ex.: Adolescentes, Juvenis, Mulheres, Crianças..." />
+          <button type="button" class="btn btn-sm btn-success" id="btnAddClassName">+ Cadastrar Classe</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btnResetDefaultClasses" title="Restaurar lista padrão de classes">↺ Restaurar Padrão</button>
+        </div>
+
+        <div class="class-manager-list" id="classManagerList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="classManagerModal">Concluir e Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Incluir Temas Personalizados (Etapa 7) -->
+  <div class="modal-backdrop" id="customTopicsModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>📚 Incluir Temas Próprios na Grade Curricular 2027</h3>
+          <p>Cadastre temas específicos do professor, informando o título, o texto bíblico, o foco devocional e se deseja agendar para uma data exata ou distribuir no trimestre.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="customTopicsModal">✕</button>
+      </div>
+      <div class="modal-body" style="padding:20px 22px;overflow-y:auto;">
+        <form id="customTopicModalForm" class="welcome-form-card" style="margin-bottom:18px;">
+          <div class="form-grid two-cols" style="margin-bottom:12px;">
+            <div class="field-card">
+              <label for="modalTopicTitle">Título do Tema / Lição *</label>
+              <input type="text" id="modalTopicTitle" placeholder="Ex.: O Papel da Família Cristã na Sociedade Atual" required />
+            </div>
+            <div class="field-card">
+              <label for="modalTopicRef">Texto Bíblico Base *</label>
+              <input type="text" id="modalTopicRef" placeholder="Ex.: Efésios 5.22–6.4; Salmo 127" required />
+            </div>
+          </div>
+
+          <div class="form-grid two-cols" style="margin-bottom:12px;">
+            <div class="field-card">
+              <label for="modalTopicPlacement">Onde alocar este tema na Grade?</label>
+              <select id="modalTopicPlacement">
+                <option value="quarter">Distribuir no Trimestre escolhido (automático)</option>
+                <option value="sunday">Agendar em um Domingo específico de 2027</option>
+              </select>
+            </div>
+            <div class="field-card" id="modalTopicQuarterWrap">
+              <label for="modalTopicQuarter">Trimestre de Destino</label>
+              <select id="modalTopicQuarter">
+                <option value="0">1º Trimestre (Jan – Mar 2027)</option>
+                <option value="1">2º Trimestre (Abr – Jun 2027)</option>
+                <option value="2">3º Trimestre (Jul – Set 2027)</option>
+                <option value="3">4º Trimestre (Out – Dez 2027)</option>
+              </select>
+            </div>
+            <div class="field-card" id="modalTopicSundayWrap" style="display:none;">
+              <label for="modalTopicSunday">Domingo Específico (2027)</label>
+              <select id="modalTopicSunday"></select>
+            </div>
+          </div>
+
+          <div class="field-card" style="margin-bottom:14px;">
+            <label for="modalTopicDevotional">Foco Devocional & Aplicação Prática</label>
+            <input type="text" id="modalTopicDevotional" placeholder="Ex.: Desafio prático em família durante a semana e oração intercessória em classe." />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-success">
+              + Adicionar Tema à Grade
+            </button>
+          </div>
+        </form>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:0.92rem;color:#1e3a8a;">Temas Incluídos pelo Professor (<span id="modalCustomTopicsTotal">0</span>)</strong>
+            <span class="hint">Estes temas serão integrados automaticamente ao gerar a Grade Curricular 2027.</span>
+          </div>
+          <div id="modalCustomTopicsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="customTopicsModal">Concluir e Voltar à Etapa 7</button>
       </div>
     </div>
   </div>
