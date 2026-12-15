@@ -1076,9 +1076,8 @@ function updateGlobalCounters() {
   const autoInfoEl = document.getElementById("autoAvailableLessonsInfo");
   if (autoInfoEl) autoInfoEl.textContent = totalAvailableScoped;
 
-  const totalYearSundays = sundaysState.length;
   const convCountEl = document.getElementById("convActiveLessonsCount");
-  if (convCountEl) convCountEl.textContent = `${totalAvailableScoped}/${totalYearSundays}`;
+  if (convCountEl) convCountEl.textContent = `${totalAvailableScoped}/${totalScopedSundays}`;
 
   const firstSun = scoped[0];
   const lastSun = scoped[scoped.length - 1];
@@ -3392,14 +3391,12 @@ async function generateReportPdf(reportType = "grade_completa") {
 
   document.body.classList.add("pdf-export-mode");
   const offscreenHost = document.createElement("div");
-  offscreenHost.style.position = "fixed";
-  offscreenHost.style.left = "0";
+  offscreenHost.style.position = "absolute";
+  offscreenHost.style.left = "-12000px";
   offscreenHost.style.top = "0";
-  offscreenHost.style.opacity = "0.01";
   offscreenHost.style.width = "1060px";
-  offscreenHost.style.overflow = "hidden";
+  offscreenHost.style.background = "#ffffff";
   offscreenHost.style.pointerEvents = "none";
-  offscreenHost.style.zIndex = "-1";
   offscreenHost.appendChild(exportWrapper);
   document.body.appendChild(offscreenHost);
 
@@ -3408,7 +3405,7 @@ async function generateReportPdf(reportType = "grade_completa") {
       margin: [8, 8, 8, 8],
       filename: pdfFilename,
       image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
+      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1060 },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
       pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
     };
@@ -4482,14 +4479,12 @@ async function generateSelectedQuarterPdf() {
 
   document.body.classList.add("pdf-export-mode");
   const offscreenHost = document.createElement("div");
-  offscreenHost.style.position = "fixed";
-  offscreenHost.style.left = "0";
+  offscreenHost.style.position = "absolute";
+  offscreenHost.style.left = "-12000px";
   offscreenHost.style.top = "0";
-  offscreenHost.style.opacity = "0.01";
   offscreenHost.style.width = "1060px";
-  offscreenHost.style.overflow = "hidden";
+  offscreenHost.style.background = "#ffffff";
   offscreenHost.style.pointerEvents = "none";
-  offscreenHost.style.zIndex = "-1";
   offscreenHost.appendChild(wrapper);
   document.body.appendChild(offscreenHost);
 
@@ -4498,7 +4493,7 @@ async function generateSelectedQuarterPdf() {
       margin: [8, 8, 8, 8],
       filename: pdfFilename,
       image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
+      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1060 },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
       pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
     };
@@ -4542,3 +4537,87 @@ async function generateSelectedQuarterPdf() {
   }
 }
 
+
+
+// =========================================================
+// INSTALAÇÃO DO APLICATIVO (PWA / ATALHO NA TELA INICIAL)
+// =========================================================
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btnInstall = document.getElementById("btnInstallApp");
+  const hintEl = document.getElementById("welcomeInstallHint");
+  if (btnInstall) {
+    btnInstall.style.display = "inline-flex";
+  }
+  if (hintEl) {
+    hintEl.textContent = "Clique acima para instalar o Planejador EBD 2027 diretamente no seu aparelho.";
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  const btnInstall = document.getElementById("btnInstallApp");
+  const hintEl = document.getElementById("welcomeInstallHint");
+  if (btnInstall) {
+    btnInstall.innerHTML = `<span class="install-btn-icon" aria-hidden="true">✅</span><span>Aplicativo Instalado</span>`;
+    btnInstall.disabled = true;
+  }
+  if (hintEl) {
+    hintEl.textContent = "O Planejador Curricular EBD 2027 já está instalado no seu dispositivo.";
+  }
+  if (typeof showToast === "function") {
+    showToast("Aplicativo instalado com sucesso!");
+  }
+});
+
+function initAppInstallButton() {
+  const btnInstall = document.getElementById("btnInstallApp");
+  const hintEl = document.getElementById("welcomeInstallHint");
+  if (!btnInstall) return;
+
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    btnInstall.innerHTML = `<span class="install-btn-icon" aria-hidden="true">✅</span><span>Aplicativo Já Instalado</span>`;
+    btnInstall.disabled = true;
+    if (hintEl) {
+      hintEl.textContent = "Você já está executando o Planejador Curricular EBD 2027 no modo aplicativo.";
+    }
+    return;
+  }
+
+  if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  btnInstall.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choiceResult = await deferredInstallPrompt.userChoice;
+      if (choiceResult && choiceResult.outcome === "accepted") {
+        deferredInstallPrompt = null;
+      }
+      return;
+    }
+
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+    if (isIos) {
+      alert(
+        "Para instalar no iPhone ou iPad:\n\n" +
+        "1. Toque no ícone de Compartilhar (quadrado com seta para cima) na barra do Safari.\n" +
+        "2. Role as opções e toque em 'Adicionar à Tela de Início'.\n" +
+        "3. Confirme tocando em 'Adicionar'."
+      );
+    } else {
+      alert(
+        "Como instalar o Planejador EBD 2027 como Aplicativo:\n\n" +
+        "• No Chrome / Edge (Computador): Clique no ícone de instalação na barra de endereços (ou Menu ⋮ > Salvar e compartilhar > Instalar página como app).\n" +
+        "• No Android (Chrome): Toque no menu ⋮ no canto superior direito e selecione 'Adicionar à tela inicial' ou 'Instalar aplicativo'."
+      );
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initAppInstallButton);

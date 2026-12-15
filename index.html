@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Planejador Curricular EBD 2027 • PIBJI</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EBD PIBJI 2027" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon-ebd.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -146,6 +152,12 @@
             Este assistente foi preparado para ajudar você, professor(a), a estruturar suas aulas de 2027 com fidelidade bíblica, equilíbrio devocional e total sintonia com o calendário e os eventos internos da <strong>Primeira Igreja Batista em Jardim das Imbuias</strong>.
           </p>
 
+          <div class="welcome-cta-box welcome-cta-top">
+            <button type="button" class="btn btn-primary btn-lg-welcome" id="btnStartWelcome">
+              Iniciar Planejamento Curricular →
+            </button>
+          </div>
+
           <div class="welcome-highlights">
             <div class="welcome-highlight-item">
               <span>📅</span>
@@ -163,10 +175,14 @@
             </div>
           </div>
 
-          <div class="welcome-cta-box">
-            <button type="button" class="btn btn-primary btn-lg-welcome" id="btnStartWelcome">
-              Iniciar Planejamento Curricular →
+          <div class="welcome-install-footer" id="welcomeInstallBox">
+            <button type="button" class="btn btn-install-app" id="btnInstallApp" title="Instalar o Planejador EBD 2027 no computador ou celular">
+              <span class="install-btn-icon" aria-hidden="true">📲</span>
+              <span>Instalar Aplicativo no Dispositivo</span>
             </button>
+            <p class="welcome-install-hint" id="welcomeInstallHint">
+              Adicione um atalho rápido na tela inicial ou área de trabalho para acessar o planejador como aplicativo.
+            </p>
           </div>
         </div>
       </section>
@@ -183,8 +199,9 @@
             </div>
             <div class="panel-header-actions">
               <input type="file" id="importSavedPlanInput" accept=".json,application/json" style="display:none;" />
-              <button type="button" class="btn btn-outline btn-sm" id="btnImportSavedPlanStep2" title="Importar uma grade salva (arquivo .JSON ou registro salvo)">
-                📂 Importar Grade Salva
+              <button type="button" class="btn btn-import-highlight btn-sm" id="btnImportSavedPlanStep2" title="Importar uma grade salva (arquivo .JSON ou registro salvo)">
+                <span class="btn-import-icon" aria-hidden="true">📂</span>
+                <span>Importar Grade Salva</span>
               </button>
             </div>
           </div>

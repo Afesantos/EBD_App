@@ -2383,9 +2383,9 @@ body.bg-theme-2 {
 /* Destaques da Tela 1 (Boas-Vindas Pura) */
 .welcome-highlights {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
   text-align: left;
 }
 
@@ -2420,6 +2420,100 @@ body.bg-theme-2 {
 .welcome-cta-box {
   display: flex;
   justify-content: center;
+}
+
+.welcome-cta-top {
+  margin-top: 6px;
+  margin-bottom: 28px;
+}
+
+/* Destaque Visual no Botão Importar Grade Salva (Etapa 2) */
+.btn-import-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #78350f;
+  border: 2px solid #d97706;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-import-highlight .btn-import-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.btn-import-highlight:hover {
+  background: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
+  border-color: #b45309;
+  color: #451a03;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(180, 83, 9, 0.32);
+}
+
+.btn-import-highlight:active {
+  transform: translateY(0);
+}
+
+/* Rodapé de Instalação na Tela Inicial */
+.welcome-install-footer {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-install-app {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: #f0fdf4;
+  color: #065f46;
+  border: 1.5px solid #10b981;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.14);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.btn-install-app:hover {
+  background: #dcfce7;
+  border-color: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+}
+
+.btn-install-app .install-btn-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.welcome-install-hint {
+  font-size: 0.78rem;
+  color: #64748b;
+  max-width: 480px;
+  line-height: 1.4;
 }
 
 /* Cadastro de Demais Professores na Sala (Etapa 2) */
