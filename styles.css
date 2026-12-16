@@ -223,6 +223,12 @@ body.bg-theme-7 {
   margin-bottom: 4px;
 }
 
+.step-combo-separator {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 6px 10px;
+}
+
 .step-combo-option {
   width: 100%;
   display: flex;
