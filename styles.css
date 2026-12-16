@@ -3759,3 +3759,157 @@ body.bg-theme-1 .topbar {
     font-size: .88rem;
   }
 }
+
+
+/* Comboboxes de datas: menu customizado no mesmo padrão do menu de etapas */
+.date-select-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.date-select-combobox {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  z-index: 5;
+}
+.date-select-trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, .08);
+  font: 600 .9rem/1.4 'Inter', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease, transform .2s ease;
+}
+.date-select-trigger:hover,
+.date-select-combobox.open .date-select-trigger {
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, .12), 0 8px 20px rgba(29, 78, 216, .12);
+}
+.date-select-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.date-select-chevron {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(29, 78, 216, .1);
+  color: #1e3a8a;
+  font-size: .9rem;
+  font-weight: 800;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.date-select-combobox.open .date-select-chevron {
+  transform: rotate(180deg);
+  background: #1d4ed8;
+  color: #fff;
+}
+.date-select-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: min( min(440px, 60vh), 520px );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .99);
+  box-shadow: 0 22px 48px -8px rgba(15, 23, 42, .26), 0 4px 16px rgba(29, 78, 216, .1);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(.985);
+  transform-origin: top center;
+  transition: opacity .18s ease, transform .2s ease, visibility .18s;
+  z-index: 150;
+}
+.date-select-combobox.open .date-select-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.date-select-menu-header {
+  padding: 7px 10px 9px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #475569;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.date-select-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #1e293b;
+  font: 500 .86rem/1.4 'Inter', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.date-select-option:hover {
+  background: #f1f5f9;
+}
+.date-select-option.active {
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
+  color: #1e3a8a;
+  font-weight: 700;
+}
+.date-select-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.date-select-option-status {
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: #047857;
+  font-weight: 800;
+}
+.date-select-option.active .date-select-option-status {
+  background: #ecfdf5;
+}
+.date-select-option:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .date-select-menu { max-height: min(55vh, 420px); }
+  .date-select-option { padding: 12px 10px; font-size: .84rem; }
+}

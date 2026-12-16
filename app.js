@@ -104,6 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSlider();
   initScopeControls();
   initConventionScreen();
+  initDateSelectMenus();
   renderForgottenTopics();
   initStep7ModeControls();
   initCustomTopicsModal();
@@ -5163,4 +5164,131 @@ function importListedDirectoryFile(idx) {
     }
   };
   reader.readAsText(item.file, "utf-8");
+}
+
+
+// =========================================================
+// MENUS PERSONALIZADOS PARA SELEÇÃO DE DATAS
+// Replica o padrão visual do menu de navegação entre etapas.
+// O <select> original permanece no DOM para preservar a lógica existente.
+// =========================================================
+function initDateSelectMenus() {
+  const dateSelectIds = [
+    "periodStartSunday",
+    "periodEndSunday",
+    "firstClassSundaySelect",
+    "lastClassSundaySelect",
+    "newEpisodeSunday",
+    "modalTopicSunday"
+  ];
+  const selector = dateSelectIds.map(id => `#${id}`).join(",");
+
+  const refreshDateSelectMenu = (select) => {
+    const wrapper = select?.nextElementSibling;
+    if (!wrapper || !wrapper.classList.contains("date-select-combobox")) return;
+    const value = select.value;
+    const selected = Array.from(select.options).find(option => option.value === value);
+    const label = wrapper.querySelector(".date-select-label");
+    const menu = wrapper.querySelector(".date-select-menu");
+    if (label) label.textContent = selected ? selected.textContent.trim() : "Selecione uma data";
+    if (!menu) return;
+    menu.innerHTML = "";
+    const heading = document.createElement("div");
+    heading.className = "date-select-menu-header";
+    heading.textContent = "SELECIONE UMA DATA";
+    menu.appendChild(heading);
+
+    Array.from(select.options).forEach(option => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "date-select-option" + (option.value === value ? " active" : "");
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", option.value === value ? "true" : "false");
+      const copy = document.createElement("span");
+      copy.className = "date-select-option-text";
+      copy.textContent = option.textContent.trim() || "Selecione";
+      const status = document.createElement("span");
+      status.className = "date-select-option-status";
+      status.textContent = option.value === value ? "✓" : "";
+      item.append(copy, status);
+      item.disabled = option.disabled;
+      item.addEventListener("click", () => {
+        select.value = option.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        refreshDateSelectMenu(select);
+        wrapper.classList.remove("open");
+        wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
+      });
+      menu.appendChild(item);
+    });
+  };
+
+  const enhance = (select) => {
+    if (!select || select.dataset.customDateMenu === "true") return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "date-select-combobox";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "date-select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    const label = document.createElement("span");
+    label.className = "date-select-label";
+    const chevron = document.createElement("span");
+    chevron.className = "date-select-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.textContent = "▾";
+    trigger.append(label, chevron);
+    const menu = document.createElement("div");
+    menu.className = "date-select-menu";
+    menu.setAttribute("role", "listbox");
+    wrapper.append(trigger, menu);
+    select.insertAdjacentElement("afterend", wrapper);
+    select.classList.add("date-select-native-hidden");
+    select.dataset.customDateMenu = "true";
+
+    trigger.addEventListener("click", () => {
+      const willOpen = !wrapper.classList.contains("open");
+      document.querySelectorAll(".date-select-combobox.open").forEach(open => {
+        open.classList.remove("open");
+        open.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
+      });
+      if (willOpen) {
+        refreshDateSelectMenu(select);
+        wrapper.classList.add("open");
+        trigger.setAttribute("aria-expanded", "true");
+      }
+    });
+    select.addEventListener("change", () => refreshDateSelectMenu(select));
+    refreshDateSelectMenu(select);
+  };
+
+  document.querySelectorAll(selector).forEach(enhance);
+  // Captura selects criados posteriormente (ex.: modal de temas personalizados).
+  const observer = new MutationObserver(records => {
+    records.forEach(record => {
+      record.addedNodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.matches?.(selector)) enhance(node);
+        node.querySelectorAll?.(selector).forEach(enhance);
+      });
+    });
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  // Fecha os menus ao clicar fora ou pressionar Esc.
+  document.addEventListener("click", event => {
+    if (event.target.closest(".date-select-combobox")) return;
+    document.querySelectorAll(".date-select-combobox.open").forEach(wrapper => {
+      wrapper.classList.remove("open");
+      wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".date-select-combobox.open").forEach(wrapper => {
+      wrapper.classList.remove("open");
+      wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
+    });
+  });
 }
