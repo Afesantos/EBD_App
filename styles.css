@@ -3666,3 +3666,96 @@ body.bg-theme-1 .topbar {
     font-size: 0.86rem;
   }
 }
+
+/* Comboboxes de datas — identidade visual alinhada ao menu de etapas */
+#periodPreset,
+#periodStartSunday,
+#periodEndSunday,
+#firstClassSundaySelect,
+#lastClassSundaySelect,
+#newEpisodeSunday,
+#modalTopicSunday {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 42px 10px 14px;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 12px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231e3a8a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  color: #0f172a;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: .9rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, .07);
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+#periodPreset:hover,
+#periodStartSunday:hover,
+#periodEndSunday:hover,
+#firstClassSundaySelect:hover,
+#lastClassSundaySelect:hover,
+#newEpisodeSunday:hover,
+#modalTopicSunday:hover {
+  border-color: #1d4ed8;
+  background-color: #f8fbff;
+  box-shadow: 0 8px 20px rgba(29, 78, 216, .12);
+  transform: translateY(-1px);
+}
+
+#periodPreset:focus,
+#periodStartSunday:focus,
+#periodEndSunday:focus,
+#firstClassSundaySelect:focus,
+#lastClassSundaySelect:focus,
+#newEpisodeSunday:focus,
+#modalTopicSunday:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  background-color: #eff6ff;
+  box-shadow: 0 0 0 4px rgba(29, 78, 216, .14), 0 8px 20px rgba(15, 23, 42, .08);
+}
+
+#periodPreset option,
+#periodStartSunday option,
+#periodEndSunday option,
+#firstClassSundaySelect option,
+#lastClassSundaySelect option,
+#newEpisodeSunday option,
+#modalTopicSunday option {
+  padding: 10px 12px;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+#periodPreset option:checked,
+#periodStartSunday option:checked,
+#periodEndSunday option:checked,
+#firstClassSundaySelect option:checked,
+#lastClassSundaySelect option:checked,
+#newEpisodeSunday option:checked,
+#modalTopicSunday option:checked {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  #periodPreset,
+  #periodStartSunday,
+  #periodEndSunday,
+  #firstClassSundaySelect,
+  #lastClassSundaySelect,
+  #newEpisodeSunday,
+  #modalTopicSunday {
+    min-height: 46px;
+    font-size: .88rem;
+  }
+}
