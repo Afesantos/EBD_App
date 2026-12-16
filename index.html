@@ -34,7 +34,7 @@
       <div class="topbar-main-row">
         <div class="brand">
           <button type="button" class="brand-badge brand-badge-link" id="btnBrandHome"
-            title="Voltar à Página Principal">EBD<br>PIBJI</button>
+            title="Voltar à Página Principal"><img src="icon-ebd.svg" alt="EBD PIBJI" style="width:30px;height:30px;object-fit:contain;display:block;" /></button>
           <div>
             <h1>Planejador Curricular EBD 2027</h1>
             <p class="subtitle">Primeira Igreja Batista em Jardim das Imbuias • Grade Curricular</p>
@@ -45,9 +45,9 @@
         <div class="step-combobox" id="stepCombobox" aria-label="Etapas do planejamento">
           <button type="button" class="step-combobox-trigger" id="stepComboboxTrigger" aria-haspopup="listbox"
             aria-expanded="false" title="Selecionar etapa do planejamento">
-            <span class="step-combo-badge" id="stepComboBadge">1</span>
+            <span class="step-combo-badge" id="stepComboBadge"><img src="icon-ebd.svg" alt="EBD" style="width:20px;height:20px;object-fit:contain;" /></span>
             <span class="step-combo-info">
-              <span class="step-combo-eyebrow">ETAPA ATUAL • 1 de 7</span>
+              <span class="step-combo-eyebrow">APRESENTAÇÃO</span>
               <span class="step-combo-label" id="stepComboLabel">Boas-Vindas</span>
             </span>
             <span class="step-combo-chevron" aria-hidden="true">▾</span>
@@ -57,7 +57,6 @@
             aria-label="Lista de etapas do planejamento">
             <div class="step-combo-menu-header">Navegar entre as Etapas</div>
             <button type="button" class="step-combo-option active" role="option" aria-selected="true" data-step="1">
-              <span class="step-opt-num">1</span>
               <span class="step-opt-body">
                 <strong>Boas-Vindas</strong>
                 <small>Apresentação do Planejador EBD 2027</small>
@@ -65,7 +64,7 @@
               <span class="step-opt-status">Atual</span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="2">
-              <span class="step-opt-num">2</span>
+              <span class="step-opt-num">1</span>
               <span class="step-opt-body">
                 <strong>Professor & Sala</strong>
                 <small>Titular, classe e equipe de revezamento</small>
@@ -73,6 +72,14 @@
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="3">
+              <span class="step-opt-num">2</span>
+              <span class="step-opt-body">
+                <strong>Nosso Calendário</strong>
+                <small>Calendário, feriados e datas internas PIBJI</small>
+              </span>
+              <span class="step-opt-status"></span>
+            </button>
+            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="4">
               <span class="step-opt-num">3</span>
               <span class="step-opt-body">
                 <strong>Escopo & Perfil</strong>
@@ -80,26 +87,18 @@
               </span>
               <span class="step-opt-status"></span>
             </button>
-            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="4">
+            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="5">
               <span class="step-opt-num">4</span>
               <span class="step-opt-body">
-                <strong>Convenção & Eventos</strong>
-                <small>Calendário, feriados e datas internas PIBJI</small>
-              </span>
-              <span class="step-opt-status"></span>
-            </button>
-            <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="5">
-              <span class="step-opt-num">5</span>
-              <span class="step-opt-body">
-                <strong>Definição da Grade e Temas</strong>
+                <strong>Criação da Grade e Temas</strong>
                 <small>Grade Manual ou Grade Automática</small>
               </span>
               <span class="step-opt-status"></span>
             </button>
             <button type="button" class="step-combo-option" role="option" aria-selected="false" data-step="6">
-              <span class="step-opt-num">6</span>
+              <span class="step-opt-num">5</span>
               <span class="step-opt-body">
-                <strong>Grade Curricular 2027</strong>
+                <strong>Grade Curricular 2027 (Resumo)</strong>
                 <small>Revisão, validação, PDF e WhatsApp</small>
               </span>
               <span class="step-opt-status"></span>
@@ -189,7 +188,7 @@
         <div id="step2MainScreen" class="step2-subscreen active">
           <div class="panel-header">
             <div>
-              <span class="eyebrow">Etapa 2 de 7 • Cadastro de Professores</span>
+              <span class="eyebrow">Etapa 1 de 5 • Cadastro de Professores</span>
               <h2>Professor e Sala da EBD</h2>
               <p>Preencha seu nome, sua classe e sua forma de atuação na sala.</p>
             </div>
@@ -290,7 +289,7 @@
         <div id="step2CoTeachersScreen" class="step2-subscreen" style="display:none;">
           <div class="panel-header">
             <div>
-              <span class="eyebrow">Etapa 2 de 7 • Equipe Docente da Sala</span>
+              <span class="eyebrow">Etapa 1 de 5 • Equipe Docente da Sala</span>
               <h2>Cadastro dos Demais Professores — <span id="coTeachersClassTitle">Adultos</span></h2>
               <p>Cadastre aqui os demais professores que dividem, revezam ou apoiam as aulas nesta sala junto com
                 <strong id="coTeachersMainTeacherLabel">o(a) professor(a) titular</strong>.</p>
@@ -362,10 +361,10 @@
       </section>
 
       <!-- STEP 3: Horizonte (Anual ou por Período), Organização e Profundidade -->
-      <section class="step-panel" id="step-3">
+      <section class="step-panel" id="step-4">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 3 de 7</span>
+            <span class="eyebrow">Etapa 3 de 5</span>
             <h2>Período de Planejamento e Perfil Didático</h2>
             <p>Escolha se deseja montar o plano para o <strong>ano inteiro (2027)</strong> ou para um <strong>período
                 específico</strong> e defina a abordagem das aulas.</p>
@@ -373,7 +372,34 @@
         </div>
 
         <div class="question-block">
-          <h3>1. Qual período você deseja planejar?</h3>
+          <h3>1. Qual a duração de cada tema ou estudo?</h3>
+          <div class="option-cards" data-radio-group="calendarDivision">
+            <label class="option-card">
+              <input type="radio" name="calendarDivision" value="por_livro" />
+              <div class="option-title">Por Livros Bíblicos (Duração Livre)</div>
+              <div class="option-desc">Avança conforme o tamanho de cada livro, sem cortar capítulos por data.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="calendarDivision" value="bimestral" />
+              <div class="option-title">Por Bimestres (Ciclos de 2 meses)</div>
+              <div class="option-desc">Ciclos mais curtos e dinâmicos, ideais para temas variados ao longo do ano.</div>
+            </label>
+            <label class="option-card selected">
+              <input type="radio" name="calendarDivision" value="trimestral" checked />
+              <div class="option-title">Por Trimestres (Ciclos de 3 meses)</div>
+              <div class="option-desc">Padrão EBD: permite fechar um tema a cada trimestre e alinhar com eventos da
+                PIBJI.</div>
+            </label>
+            <label class="option-card">
+              <input type="radio" name="calendarDivision" value="semestral" />
+              <div class="option-title">Por Semestres (Ciclos de 6 meses)</div>
+              <div class="option-desc">Ideal para estudos expositivos mais longos e aprofundamento contínuo.</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="question-block">
+          <h3>2. Qual período você deseja planejar?</h3>
           <div class="option-cards two-options" data-radio-group="planScope">
             <label class="option-card selected">
               <input type="radio" name="planScope" value="anual" checked />
@@ -412,33 +438,6 @@
                 <select id="periodEndSunday"></select>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="question-block">
-          <h3>2. Qual a duração de cada tema ou estudo?</h3>
-          <div class="option-cards" data-radio-group="calendarDivision">
-            <label class="option-card">
-              <input type="radio" name="calendarDivision" value="por_livro" />
-              <div class="option-title">Por Livros Bíblicos (Duração Livre)</div>
-              <div class="option-desc">Avança conforme o tamanho de cada livro, sem cortar capítulos por data.</div>
-            </label>
-            <label class="option-card">
-              <input type="radio" name="calendarDivision" value="bimestral" />
-              <div class="option-title">Por Bimestres (Ciclos de 2 meses)</div>
-              <div class="option-desc">Ciclos mais curtos e dinâmicos, ideais para temas variados ao longo do ano.</div>
-            </label>
-            <label class="option-card selected">
-              <input type="radio" name="calendarDivision" value="trimestral" checked />
-              <div class="option-title">Por Trimestres (Ciclos de 3 meses)</div>
-              <div class="option-desc">Padrão EBD: permite fechar um tema a cada trimestre e alinhar com eventos da
-                PIBJI.</div>
-            </label>
-            <label class="option-card">
-              <input type="radio" name="calendarDivision" value="semestral" />
-              <div class="option-title">Por Semestres (Ciclos de 6 meses)</div>
-              <div class="option-desc">Ideal para estudos expositivos mais longos e aprofundamento contínuo.</div>
-            </label>
           </div>
         </div>
 
@@ -486,11 +485,11 @@
       </section>
 
       <!-- STEP 4: Tela de Convenção -->
-      <section class="step-panel" id="step-4">
+      <section class="step-panel" id="step-3">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 4 de 7 • Tela de Convenção & Calendário</span>
-            <h2>Convenção PIBJI 2027: Nosso Calendário, Datas de Eventos & Temas</h2>
+            <span class="eyebrow">Etapa 2 de 5 • Tela de Convenção & Calendário</span>
+            <h2>Calendário PIBJI 2027: Datas, Eventos e Festas</h2>
             <p>Revise o calendário, <strong>troque a data</strong> ou inclua eventos internos da igreja e confirme se
               haverá aula em domingos próximos a feriados.</p>
           </div>
@@ -533,18 +532,7 @@
           <div class="conv-card">
             <div class="conv-card-header">
               <div>
-                <h3>1. Domingos Próximos a Feriados (Confirmar Aula)</h3>
-                <p>Informe se haverá aula normal da EBD ou recesso em cada domingo próximo a feriado dentro do período
-                  escolhido.</p>
-              </div>
-            </div>
-            <div class="holiday-confirm-list" id="holidayConfirmList"></div>
-          </div>
-
-          <div class="conv-card">
-            <div class="conv-card-header">
-              <div>
-                <h3>2. Eventos Internos da PIBJI (Trocar Data / Incluir)</h3>
+                <h3>1. Eventos Internos da PIBJI (Trocar Data / Incluir)</h3>
                 <p>Altere o domingo de qualquer evento projetado, edite o nome ou adicione um novo evento no ano.</p>
               </div>
             </div>
@@ -565,6 +553,17 @@
             </form>
 
             <div class="pibji-events-list" id="pibjiEventsList"></div>
+          </div>
+
+          <div class="conv-card">
+            <div class="conv-card-header">
+              <div>
+                <h3>2. Domingos Próximos a Feriados (Confirmar Aula)</h3>
+                <p>Informe se haverá aula normal da EBD ou recesso em cada domingo próximo a feriado dentro do período
+                  escolhido.</p>
+              </div>
+            </div>
+            <div class="holiday-confirm-list" id="holidayConfirmList"></div>
           </div>
         </div>
 
@@ -590,7 +589,7 @@
       <section class="step-panel" id="step-5">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 5 de 7 • Montagem da Grade & Temas</span>
+            <span class="eyebrow">Etapa 4 de 5 • Montagem da Grade & Temas</span>
             <h2>Definição da Grade e Temas</h2>
             <p>Defina se deseja montar a grade no modo <strong>Manual</strong> ou <strong>Automático</strong> e cadastre
               os temas que serão abordados nas aulas disponíveis.</p>
@@ -641,6 +640,11 @@
                 <input type="radio" name="manualYearDivision" value="quadrimestre" />
                 <div class="option-title">📆 Por Quadrimestre (3 ciclos)</div>
                 <div class="option-desc">Jan–Abr, Mai–Ago e Set–Dez (4 meses por bloco).</div>
+              </label>
+              <label class="option-card">
+                <input type="radio" name="manualYearDivision" value="semestre" />
+                <div class="option-title">🗓️ Por Semestre (2 ciclos)</div>
+                <div class="option-desc">Jan–Jun e Jul–Dez (6 meses por bloco).</div>
               </label>
             </div>
           </div>
@@ -760,7 +764,7 @@
       <section class="step-panel" id="step-6">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 6 de 7 • Revisão, Validação & Exportação</span>
+            <span class="eyebrow">Etapa 5 de 5 • Revisão, Validação & Exportação</span>
             <h2>Grade Curricular 2027 — <span id="reviewTeacherHeader">Professor(a)</span></h2>
             <p>Clique em qualquer título, texto bíblico, foco devocional, <strong>professor(a) que dará a aula</strong>
               ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar
@@ -871,7 +875,7 @@
       <section class="step-panel" id="step-7">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">Etapa 7 de 7 • Última Página • Documentos Oficiais & Apoio</span>
+            <span class="eyebrow">Última Página • Documentos Oficiais & Apoio</span>
             <h2>Links Úteis & Downloads Diretos da Convenção Batista Brasileira</h2>
             <p>Faça o download direto dos documentos oficiais da <strong>Convenção Batista Brasileira (CBB)</strong> em
               PDF para o planejamento de 2027 e acesse portais bíblicos de apoio ao professor.</p>
@@ -1342,8 +1346,8 @@
                 required />
             </div>
             <div class="field-card">
-              <label for="modalTopicRef">Texto Bíblico Base *</label>
-              <input type="text" id="modalTopicRef" placeholder="Ex.: Efésios 5.22–6.4; Salmo 127" required />
+              <label for="modalTopicRef">Texto Bíblico Base (Opcional)</label>
+              <input type="text" id="modalTopicRef" placeholder="Ex.: Efésios 5.22–6.4; Salmo 127" />
             </div>
           </div>
 

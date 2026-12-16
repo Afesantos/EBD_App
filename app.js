@@ -500,7 +500,7 @@ function goToStep(step) {
     renderManualModeDates();
   }
 
-  if (step === 4) {
+  if (step === 3) {
     const selectedScope = document.querySelector("input[name='planScope']:checked")?.value;
     if (selectedScope === "periodo") {
       const s3Start = parseInt(document.getElementById("periodStartSunday")?.value, 10);
@@ -2865,13 +2865,11 @@ function renderCoTeachersList() {
 const STEP_COMBO_TITLES = {
   1: "Boas-Vindas",
   2: "Professor & Sala",
-  3: "Escopo & Perfil",
-  4: "Convenção & Eventos",
-  5: "Estratégia & Devocional",
-  6: "Radar de Temas & Lacunas",
-  7: "Modo da Grade & Eixos",
-  8: "Grade Curricular 2027",
-  9: "Links Úteis & CBB"
+  3: "Nosso Calendário",
+  4: "Escopo & Perfil",
+  5: "Criação da Grade e Temas",
+  6: "Grade Curricular 2027 (Resumo)",
+  7: "Links Úteis"
 };
 
 function initStepCombobox() {
@@ -2919,9 +2917,18 @@ function syncStepComboboxUI(step) {
   const labelEl = document.getElementById("stepComboLabel");
   const eyebrowEl = document.querySelector(".step-combo-eyebrow");
 
-  if (badgeEl) badgeEl.textContent = String(step);
+  if (step === 1) {
+    if (badgeEl) badgeEl.innerHTML = '<img src="icon-ebd.svg" alt="EBD" style="width:20px;height:20px;object-fit:contain;" />';
+    if (eyebrowEl) eyebrowEl.textContent = "APRESENTAÇÃO";
+  } else if (step === 7) {
+    if (badgeEl) badgeEl.textContent = "🔗";
+    if (eyebrowEl) eyebrowEl.textContent = "LINKS ÚTEIS";
+  } else {
+    const displayNum = step - 1;
+    if (badgeEl) badgeEl.textContent = String(displayNum);
+    if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${displayNum} DE 5`;
+  }
   if (labelEl) labelEl.textContent = STEP_COMBO_TITLES[step] || `Etapa ${step}`;
-  if (eyebrowEl) eyebrowEl.textContent = `ETAPA ATUAL • ${step} DE 9`;
 
   document.querySelectorAll(".step-combo-option").forEach(opt => {
     const s = parseInt(opt.dataset.step, 10);
@@ -3806,6 +3813,14 @@ function getManualDivisionGroupInfo(monthIdx, divisionType) {
     ];
     return { index: qdIdx, label: names[qdIdx] || "Quadrimestre" };
   }
+  if (divisionType === "semestre") {
+    const sIdx = Math.floor(monthIdx / 6);
+    const names = [
+      "1º Semestre (Jan – Jun 2027)",
+      "2º Semestre (Jul – Dez 2027)"
+    ];
+    return { index: sIdx, label: names[sIdx] || "Semestre" };
+  }
   const tIdx = Math.floor(monthIdx / 3);
   const names = [
     "1º Trimestre (Jan – Mar 2027)",
@@ -3890,7 +3905,8 @@ function updateManualDatesSummaryBox() {
   const divLabels = {
     trimestre: "Por Trimestre (4 ciclos)",
     bimestre: "Por Bimestre (6 ciclos)",
-    quadrimestre: "Por Quadrimestre (3 ciclos)"
+    quadrimestre: "Por Quadrimestre (3 ciclos)",
+    semestre: "Por Semestre (2 ciclos)"
   };
 
   if (modalSummary) {
@@ -4086,8 +4102,8 @@ function initCustomTopicsModal() {
       const title = titleEl.value.trim();
       const ref = refEl.value.trim();
       const devotional = devEl.value.trim() || "Aplicação prática e oração em classe sobre o tema estudado.";
-      if (!title || !ref) {
-        showToast("Preencha o título do tema e o texto bíblico.");
+      if (!title) {
+        showToast("Preencha o título do tema.");
         return;
       }
 
