@@ -2,11 +2,7 @@
 let currentStep = 1;
 let currentPlan = null;
 let hasUnsavedEdits = false;
-<<<<<<< HEAD
-let sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
-=======
 let sundaysState = deepClone(INITIAL_PIBJI_SUNDAYS_2027);
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
 let customTeacherTopics = [];
 let unforeseenEvents = [];
 let coTeachers = [];
@@ -22,8 +18,6 @@ let step4DatesExplicitlySet = false;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
 const CLASSES_STORAGE_KEY = "pibji_ebd_2027_classes_v1";
-<<<<<<< HEAD
-=======
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
@@ -58,7 +52,6 @@ function safeLocalStorageSet(key, value) {
     return false;
   }
 }
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
 const DEFAULT_EBD_CLASSES = [
   "Adultos",
   "Ministério 50+",
@@ -315,14 +308,14 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       }
-      goToStep(8);
+      goToStep(6);
     });
   }
 
   const btnTopbarLinks = document.getElementById("btnTopbarLinksUteis");
   if (btnTopbarLinks) {
     btnTopbarLinks.addEventListener("click", () => {
-      goToStep(9);
+      goToStep(7);
     });
   }
 
@@ -416,17 +409,30 @@ function handleGoHomeFromBrand() {
     return;
   }
 
-  if (isEditingPage()) {
+  if (hasUnsavedEdits) {
+    const wantsSave = window.confirm(
+      "Existem alterações não salvas no planejamento.\n\nDeseja salvar o planejamento antes de voltar para a página principal?"
+    );
+    if (wantsSave && typeof saveCurrentTeacher === "function") {
+      if (!currentPlan && typeof generateCurriculumPlan === "function") {
+        generateCurriculumPlan(true);
+      }
+      if (currentPlan) {
+        saveCurrentTeacher(true);
+        return;
+      }
+    }
+  } else if (isEditingPage()) {
     const confirmed = window.confirm(
       "Você está editando o planejamento atual.\n\nDeseja voltar para a página principal? Todas as suas alterações serão mantidas na memória para você continuar quando quiser."
     );
     if (!confirmed) return;
-    goToStep(1);
-    showToast("Você voltou à página principal. Suas alterações foram mantidas na memória!");
-    return;
   }
 
   goToStep(1);
+  if (hasUnsavedEdits) {
+    showToast("Você voltou à página principal sem salvar as últimas alterações.");
+  }
 }
 
 function scrollToStepBoxTop(targetPanel) {
@@ -1351,7 +1357,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   const className = document.getElementById("className").value;
   const rotatingPool = getRotatingTeachersPool(teacherName, teacherRole, coTeachers);
   const division = document.querySelector("input[name='calendarDivision']:checked").value;
-  const depth = document.querySelector("input[name='depthLevel']:checked").value;
+  const depth = document.querySelector("input[name='depthLevel']:checked")?.value || "equilibrado";
   const continuingBook = document.getElementById("continuingBook").value.trim();
   const sliderEl = document.getElementById("theoryDevotionalSlider");
   const theoryPct = sliderEl ? parseInt(sliderEl.value, 10) : 60;
@@ -1601,7 +1607,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   updateTopbarNavState();
   renderReviewStep();
   if (!stayOnCurrentStep) {
-    goToStep(8);
+    goToStep(6);
     showToast(`Grade gerada (${currentPlan.scopeDescription}) com ${activeLessonSeq} aulas!`);
   }
 }
@@ -1724,10 +1730,6 @@ function renderReviewStep() {
     <div class="summary-item">
       <span>Horizonte & Aulas</span>
       <strong>${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s)</strong>
-    </div>
-    <div class="summary-item">
-      <span>Práticas Devocionais</span>
-      <strong>${currentPlan.practices.length ? currentPlan.practices.join(", ") : "Oração e leitura bíblica"}</strong>
     </div>
     <div class="summary-item">
       <span>Temas Reforçados (Radar)</span>
@@ -2106,11 +2108,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
     list.push(currentPlan);
   }
 
-<<<<<<< HEAD
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-=======
   safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
   hasUnsavedEdits = false;
   updateSavedTeachersUI();
@@ -2132,7 +2130,7 @@ function saveCurrentTeacher(returnToInitialAfter) {
     confirmBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  showToast(`Registro salvo e exportado como "${jsonFilename}"!`);
+  showToast(`Arquivo salvo: "${jsonFilename}" (pasta Downloads do navegador) e nos Registros Salvos!`);
 
   if (returnToInitialAfter) {
     resetFormForNewTeacher();
@@ -2161,7 +2159,7 @@ function resetFormForNewTeacher() {
   importedJsonFilename = null;
   hasUnsavedEdits = false;
   goToStep(1);
-  showToast("Registro salvo! Você voltou à tela inicial.");
+  showToast(`Arquivo "${jsonFilename}" salvo na pasta Downloads e nos Registros Salvos! Você voltou à tela inicial.`);
 }
 
 function updateSavedTeachersUI() {
@@ -2279,18 +2277,14 @@ function loadSavedTeacher(idx) {
   updateSavedTeachersUI();
   closeModal("teachersModal");
   renderReviewStep();
-  goToStep(8);
+  goToStep(6);
   showToast(`Planejamento de ${currentPlan.teacherName} carregado!`);
 }
 
 function deleteSavedTeacher(idx) {
   const list = getSavedTeachers();
   list.splice(idx, 1);
-<<<<<<< HEAD
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-=======
   safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
   updateSavedTeachersUI();
   showToast("Registro removido.");
@@ -2390,8 +2384,13 @@ function downloadJson(obj, filename) {
   const a = document.createElement("a");
   a.href = url;
   a.download = finalFilename;
+  a.style.display = "none";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
 
 // Renderização do Calendário Anual 2027 (12 Meses) refletindo decisões da Convenção
@@ -2677,11 +2676,7 @@ function syncMainTeacherAndClassIntoPlan() {
   );
   if (matchIdx >= 0) {
     list[matchIdx] = JSON.parse(JSON.stringify(currentPlan));
-<<<<<<< HEAD
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-=======
     safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   }
 
   updateSavedTeachersUI();
@@ -2707,7 +2702,7 @@ function applyStep2EditsAndUpdatePlan() {
   const updated = syncMainTeacherAndClassIntoPlan();
   if (updated) {
     hasUnsavedEdits = false;
-    goToStep(8);
+    goToStep(6);
     showToast(`Dados de ${newMainName} atualizados na Grade Curricular 2027!`);
   } else {
     generateCurriculumPlan(false);
@@ -2762,6 +2757,17 @@ function addCoTeacherFromInput() {
   if (!name) {
     nameEl.focus();
     showToast("Informe o nome do(a) outro(a) professor(a) da sala.");
+    return;
+  }
+
+  const normalizedName = name.toLowerCase();
+  const mainTeacherName = (document.getElementById("teacherName")?.value || "").trim().toLowerCase();
+  const isDuplicateCoTeacher = coTeachers.some(
+    ct => ct.id !== editingCoTeacherId && (ct.name || "").trim().toLowerCase() === normalizedName
+  );
+  if (normalizedName === mainTeacherName || isDuplicateCoTeacher) {
+    nameEl.focus();
+    showToast("Este(a) professor(a) já está cadastrado(a) nesta sala.");
     return;
   }
 
@@ -2833,7 +2839,7 @@ function renderCoTeachersList() {
   }
   if (screenTotalEl) {
     const totalTeam = 1 + coTeachers.length;
-    screenTotalEl.textContent = `${totalTeam} professor(a)${totalTeam > 1 ? "es" : ""}`;
+    screenTotalEl.textContent = totalTeam > 1 ? `${totalTeam} professores` : "1 professor(a)";
   }
 
   if (!coTeachers.length) {
@@ -3059,7 +3065,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   updateSavedTeachersUI();
   updateTopbarNavState();
   renderReviewStep();
-  goToStep(8);
+  goToStep(6);
   showToast(`Grade de ${currentPlan.teacherName || "Professor(a)"} importada com sucesso!`);
 }
 
@@ -3101,11 +3107,7 @@ function handleImportSavedPlanFile(e) {
             else list.push(reg);
           }
         });
-<<<<<<< HEAD
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-=======
         safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
@@ -3138,11 +3140,7 @@ function clearAllAppData() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.clear();
-<<<<<<< HEAD
-    localStorage.setItem(CLEAN_STATE_KEY, "true");
-=======
     safeLocalStorageSet(CLEAN_STATE_KEY, "true");
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   } catch (e) {
     // ignora restrições de storage
   }
@@ -4258,11 +4256,7 @@ function loadStoredClasses() {
 function syncClassesIntoPlanAndStorage(list) {
   availableClasses = list;
   try {
-<<<<<<< HEAD
-    localStorage.setItem(CLASSES_STORAGE_KEY, JSON.stringify(list));
-=======
     safeLocalStorageSet(CLASSES_STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   } catch (e) {}
 
   if (currentPlan) {
@@ -4275,11 +4269,7 @@ function syncClassesIntoPlanAndStorage(list) {
       savedList.forEach(item => {
         item.availableClasses = [...list];
       });
-<<<<<<< HEAD
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
-=======
       safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
     }
   } catch (e) {}
 }
@@ -4419,11 +4409,7 @@ function renameClassItem(idx) {
     }
   });
   if (updatedSaved) {
-<<<<<<< HEAD
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList));
-=======
     safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
   }
 
   hasUnsavedEdits = true;
@@ -5143,11 +5129,7 @@ function importListedDirectoryFile(idx) {
             else list.push(reg);
           }
         });
-<<<<<<< HEAD
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-=======
         safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
->>>>>>> aa5ec04 (Melhorias de segurança, performance e cache do Service Worker)
         localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
