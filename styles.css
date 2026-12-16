@@ -229,6 +229,15 @@ body.bg-theme-7 {
   margin: 6px 10px;
 }
 
+.step-combo-option[data-step="7"] {
+  padding-left: 46px;
+  background: #eff6ff;
+}
+
+.step-combo-option[data-step="7"]:hover {
+  background: #dbeafe;
+}
+
 .step-combo-option {
   width: 100%;
   display: flex;
