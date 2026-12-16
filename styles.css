@@ -3779,6 +3779,10 @@ body.bg-theme-1 .topbar {
   min-width: 0;
   z-index: 5;
 }
+/* Eleva o conjunto inteiro para que o menu fique acima dos cartões e campos vizinhos. */
+.date-select-combobox.open {
+  z-index: 99999;
+}
 .date-select-trigger {
   width: 100%;
   min-height: 44px;
@@ -3845,7 +3849,7 @@ body.bg-theme-1 .topbar {
   transform: translateY(-8px) scale(.985);
   transform-origin: top center;
   transition: opacity .18s ease, transform .2s ease, visibility .18s;
-  z-index: 150;
+  z-index: 100000;
 }
 .date-select-combobox.open .date-select-menu {
   opacity: 1;
@@ -3890,6 +3894,20 @@ body.bg-theme-1 .topbar {
 .date-select-option-text {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.date-select-date-emphasis {
+  color: #1e3a8a;
+  font-weight: 800;
+}
+.date-select-option.active .date-select-date-emphasis {
+  color: #1d4ed8;
+}
+.date-select-label {
+  font-weight: 400;
+}
+.date-select-label .date-select-date-emphasis {
+  font-weight: 800;
 }
 .date-select-option-status {
   flex: 0 0 auto;

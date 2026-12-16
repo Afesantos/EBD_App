@@ -5190,7 +5190,24 @@ function initDateSelectMenus() {
     const selected = Array.from(select.options).find(option => option.value === value);
     const label = wrapper.querySelector(".date-select-label");
     const menu = wrapper.querySelector(".date-select-menu");
-    if (label) label.textContent = selected ? selected.textContent.trim() : "Selecione uma data";
+    const appendDateEmphasis = (container, text) => {
+      const content = String(text || "Selecione uma data").trim();
+      const dateMatch = content.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+      container.replaceChildren();
+      if (!dateMatch) {
+        container.textContent = content;
+        return;
+      }
+      const dateIndex = dateMatch.index;
+      if (dateIndex > 0) container.appendChild(document.createTextNode(content.slice(0, dateIndex)));
+      const date = document.createElement("strong");
+      date.className = "date-select-date-emphasis";
+      date.textContent = dateMatch[0];
+      container.appendChild(date);
+      const afterDate = content.slice(dateIndex + dateMatch[0].length);
+      if (afterDate) container.appendChild(document.createTextNode(afterDate));
+    };
+    if (label) appendDateEmphasis(label, selected ? selected.textContent : "Selecione uma data");
     if (!menu) return;
     menu.innerHTML = "";
     const heading = document.createElement("div");
@@ -5206,7 +5223,7 @@ function initDateSelectMenus() {
       item.setAttribute("aria-selected", option.value === value ? "true" : "false");
       const copy = document.createElement("span");
       copy.className = "date-select-option-text";
-      copy.textContent = option.textContent.trim() || "Selecione";
+      appendDateEmphasis(copy, option.textContent.trim() || "Selecione");
       const status = document.createElement("span");
       status.className = "date-select-option-status";
       status.textContent = option.value === value ? "✓" : "";
