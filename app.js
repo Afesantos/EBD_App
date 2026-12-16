@@ -1220,8 +1220,6 @@ function updateGlobalCounters() {
     if (hasBothDatesSelected || hasAnyDateSelected) {
       const rangeInfo = rangeDatesText ? `${rangeDatesText} • ` : "";
       convDetailEl.textContent = `${rangeInfo}${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s)`;
-    } else {
-      convDetailEl.textContent = `Selecione a data inicial e a data final para calcular as aulas disponíveis.`;
     }
   }
 
@@ -2267,7 +2265,7 @@ function loadSavedTeacher(idx) {
   const hasImportedRange = Boolean(
     currentPlan.step4DatesExplicitlySet === true ||
     (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
-     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+      currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
   );
   step4DatesExplicitlySet = hasImportedRange;
   scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
@@ -2673,7 +2671,7 @@ function syncMainTeacherAndClassIntoPlan() {
   const list = getSavedTeachers();
   const matchIdx = list.findIndex(
     t => (t.id && currentPlan.id && t.id === currentPlan.id) ||
-         (t.teacherName.toLowerCase() === (oldMainName || "").toLowerCase() && t.className === oldClassName)
+      (t.teacherName.toLowerCase() === (oldMainName || "").toLowerCase() && t.className === oldClassName)
   );
   if (matchIdx >= 0) {
     list[matchIdx] = JSON.parse(JSON.stringify(currentPlan));
@@ -2965,7 +2963,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   if (!planObj || !Array.isArray(planObj.lessons)) {
     throw new Error("Formato de grade inválido.");
   }
-  try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) {}
+  try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) { }
   currentPlan = normalizeImportedPlanSchema(planObj);
   if (sourceFilename) {
     importedJsonFilename = sourceFilename;
@@ -3062,7 +3060,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   const hasImportedRange = Boolean(
     currentPlan.step4DatesExplicitlySet === true ||
     (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
-     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+      currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
   );
   step4DatesExplicitlySet = hasImportedRange;
   scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
@@ -3116,7 +3114,7 @@ function handleImportSavedPlanFile(e) {
           }
         });
         safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
-  localStorage.removeItem(CLEAN_STATE_KEY);
+        localStorage.removeItem(CLEAN_STATE_KEY);
         updateSavedTeachersUI();
         if (parsed.registros.length === 1) {
           applyImportedPlanObject(parsed.registros[0], file.name);
@@ -3341,9 +3339,9 @@ function buildReportContainerElement(reportType) {
         <div style="font-size:0.84rem;font-weight:700;color:#1e3a8a;">Total de Registros: ${listToRender.length}</div>
       </div>
       ${listToRender.map((p, idx) => {
-        const profs = getAllRoomTeachersNames(p).join(" • ");
-        const activeLessons = (p.lessons || []).filter(l => l.hasClass);
-        return `
+      const profs = getAllRoomTeachersNames(p).join(" • ");
+      const activeLessons = (p.lessons || []).filter(l => l.hasClass);
+      return `
           <div style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;overflow:hidden;page-break-inside:avoid;">
             <div style="background:#1e3a8a;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
               <span>${idx + 1}. Classe: ${p.className} — Professores: ${profs}</span>
@@ -3371,7 +3369,7 @@ function buildReportContainerElement(reportType) {
             </table>
           </div>
         `;
-      }).join("")}
+    }).join("")}
     `;
     return wrapper;
   }
@@ -3410,8 +3408,8 @@ function buildReportContainerElement(reportType) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">${summaryBadges}</div>
       </div>
       ${presentQuarters.map(qIdx => {
-        const qRows = currentPlan.lessons.filter(l => l.q === qIdx);
-        return `
+      const qRows = currentPlan.lessons.filter(l => l.q === qIdx);
+      return `
           <div style="border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;overflow:hidden;">
             <div style="background:#1e3a8a;color:#fff;padding:6px 10px;font-size:0.82rem;font-weight:700;">
               ${qRanges[qIdx]} — ${currentPlan.quarterNames[qIdx]}
@@ -3444,7 +3442,7 @@ function buildReportContainerElement(reportType) {
             </table>
           </div>
         `;
-      }).join("")}
+    }).join("")}
     `;
     return wrapper;
   }
@@ -3507,8 +3505,8 @@ function buildReportContainerElement(reportType) {
         <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
           <strong style="color:#047857;display:block;margin-bottom:4px;">Práticas Devocionais Adotadas</strong>
           ${(currentPlan.practices && currentPlan.practices.length)
-            ? currentPlan.practices.map(p => `<div>✓ ${p}</div>`).join("")
-            : "<div>✓ Leitura bíblica e oração em classe</div>"}
+        ? currentPlan.practices.map(p => `<div>✓ ${p}</div>`).join("")
+        : "<div>✓ Leitura bíblica e oração em classe</div>"}
         </div>
       </div>
 
@@ -4216,8 +4214,8 @@ function updateCustomTopicsUI() {
     const whereBadge = sunObj
       ? `📅 Data informada: ${sunObj.date}`
       : (ct.placement === "quarter"
-          ? `🗓️ ${qNames[ct.q] || "Trimestre"}`
-          : `✨ Divisão automática nas ${availableCount} aulas`);
+        ? `🗓️ ${qNames[ct.q] || "Trimestre"}`
+        : `✨ Divisão automática nas ${availableCount} aulas`);
 
     return `
       <div class="custom-topic-badge">
@@ -4266,7 +4264,7 @@ function loadStoredClasses() {
         return parsed.filter(c => typeof c === "string" && c.trim());
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return [...DEFAULT_EBD_CLASSES];
 }
 
@@ -4274,7 +4272,7 @@ function syncClassesIntoPlanAndStorage(list) {
   availableClasses = list;
   try {
     safeLocalStorageSet(CLASSES_STORAGE_KEY, JSON.stringify(list));
-  } catch (e) {}
+  } catch (e) { }
 
   if (currentPlan) {
     currentPlan.availableClasses = [...list];
@@ -4288,7 +4286,7 @@ function syncClassesIntoPlanAndStorage(list) {
       });
       safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function saveStoredClasses(list) {
@@ -4856,7 +4854,7 @@ function initAppInstallButton() {
   }
 
   if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js").catch(() => { });
   }
 
   btnInstall.addEventListener("click", async () => {
