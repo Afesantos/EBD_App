@@ -1570,16 +1570,29 @@ function generateCurriculumPlan(keepCurrentStep = false) {
     }
   });
 
-  // No Modo Automático: divide proporcionalmente os temas cadastrados (sem data fixa e sem trimestre fixo, ou todos os temas flexíveis) entre todas as aulas disponíveis
+  // Reserva primeiro as vagas letivas iniciais para continuidade. Domingos sem aula
+  // nunca consomem a reserva, e temas com data fixa (sunday) mantêm precedência.
   const allAvailableScopedSundays = getAvailableScopedSundays();
+  const continuitySundayNums = new Set();
+  if (gradeBuildMode === "automatica" && continuingBook && continuingSundayCount > 0) {
+    allAvailableScopedSundays
+      .filter(s => !exactDateTopicsBySunday[s.num])
+      .slice(0, continuingSundayCount)
+      .forEach(s => continuitySundayNums.add(s.num));
+  }
+
+  // A divisão proporcional considera somente as vagas restantes após a reserva
+  // de continuidade e as datas ocupadas por temas fixos.
   const autoDividedTopicBySunday = {};
   if (gradeBuildMode === "automatica") {
     const flexibleTopics = customTeacherTopics.filter(ct => !ct.sundayNum && (ct.placement === "auto_divide" || ct.placement === undefined));
-    const unpinnedSundays = allAvailableScopedSundays.filter(s => !exactDateTopicsBySunday[s.num]);
-    if (flexibleTopics.length > 0 && unpinnedSundays.length > 0) {
-      const totalSlots = unpinnedSundays.length;
+    const remainingSundays = allAvailableScopedSundays.filter(s =>
+      !exactDateTopicsBySunday[s.num] && !continuitySundayNums.has(s.num)
+    );
+    if (flexibleTopics.length > 0 && remainingSundays.length > 0) {
+      const totalSlots = remainingSundays.length;
       const totalTopics = flexibleTopics.length;
-      unpinnedSundays.forEach((sun, idx) => {
+      remainingSundays.forEach((sun, idx) => {
         const topicIdx = Math.min(totalTopics - 1, Math.floor((idx * totalTopics) / totalSlots));
         const chosenTopic = flexibleTopics[topicIdx];
         // Calcula qual aula dentro do bloco deste tema (ex.: Parte 1/4)
@@ -1587,11 +1600,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
         const blockEnd = Math.ceil(((topicIdx + 1) * totalSlots) / totalTopics) - 1;
         const partCount = Math.max(1, blockEnd - blockStart + 1);
         const partNum = idx - blockStart + 1;
-        autoDividedTopicBySunday[sun.num] = {
-          topic: chosenTopic,
-          partNum,
-          partCount
-        };
+        autoDividedTopicBySunday[sun.num] = { topic: chosenTopic, partNum, partCount };
       });
     }
   }
@@ -1686,8 +1695,15 @@ function generateCurriculumPlan(keepCurrentStep = false) {
           queueCursor++;
         }
 
-        // Reserva os primeiros domingos letivos disponíveis do período para concluir o estudo iniciado em 2026.
-        if (continuingBook && continuingSundaysReserved < continuingSundayCount) {
+        // A data fixa prevalece; as demais vagas previamente reservadas recebem continuidade.
+        if (gradeBuildMode === "automatica" && continuitySundayNums.has(sun.num) && pinnedList.length === 0) {
+          item = {
+            title: `Continuidade: ${continuingBook} (${continuingSundaysReserved + 1}/${continuingSundayCount})`,
+            ref: "Estudo iniciado em 2026 — conclusão",
+            devotional: "Continuação do estudo do ano anterior."
+          };
+          continuingSundaysReserved++;
+        } else if (gradeBuildMode !== "automatica" && continuingBook && continuingSundaysReserved < continuingSundayCount) {
           item = {
             title: `Continuidade: ${continuingBook} (${continuingSundaysReserved + 1}/${continuingSundayCount})`,
             ref: "Estudo iniciado em 2026 — conclusão",
@@ -1909,12 +1925,8 @@ function renderReviewStep() {
 
   document.getElementById("planSummaryBanner").innerHTML = `
     <div class="summary-item">
-      <span>Horizonte & Aulas</span>
-      <strong>${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s)</strong>
-    </div>
-    <div class="summary-item">
-      <span>Temas Reforçados (Radar)</span>
-      <strong>${currentPlan.selectedGapIds.length} tema(s) reforçado(s)</strong>
+      <span>Tipo de Grade</span>
+      <strong class="summary-grade-value">${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s)</strong>
     </div>
   `;
 
@@ -1973,7 +1985,7 @@ function renderLessonsTable(filterQ) {
 
       if (!row.hasClass) {
         return `
-          <tr class="row-no-class">
+          <tr class="row-no-class" data-association-status="no-class">
             <td><strong>Recesso</strong><br><small>Sem Aula</small></td>
             <td>
               <span class="date-pill editable-cell" contenteditable="true" style="background:#fee2e2;color:#be123c" onblur="updateLessonDate(${rowIdxInPlan}, this.innerText)">${row.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
@@ -4580,19 +4592,40 @@ function handleManualLessonTeacherSelect(sundayNum, selectEl) {
   showToast(`Aula atribuída a ${chosen}.`);
 }
 
-function applyRegisteredTopicToManualDate(sundayNum, topicId) {
-  if (!topicId) return;
-  const topic = customTeacherTopics.find(t => t.id === topicId);
-  if (!topic) return;
+function handleManualLessonTopicSelect(sundayNum, selectEl) {
   if (!manualLessonsData[sundayNum]) {
     manualLessonsData[sundayNum] = { title: "", ref: "", devotional: "", teacher: "" };
   }
+
+  const chosen = selectEl.value;
+  if (!chosen) return;
+
+  if (chosen === "__custom__") {
+    const currentTitle = manualLessonsData[sundayNum].title || "";
+    const customTitle = window.prompt("Digite o tema e conteúdo teórico desta aula:", currentTitle);
+    if (customTitle === null) {
+      renderManualModeDates();
+      return;
+    }
+    manualLessonsData[sundayNum].title = customTitle.trim();
+    hasUnsavedEdits = true;
+    renderManualModeDates();
+    showToast("Tema da aula atualizado.");
+    return;
+  }
+
+  const topic = customTeacherTopics.find(t => String(t.id) === String(chosen));
+  if (!topic) return;
   manualLessonsData[sundayNum].title = topic.title;
-  manualLessonsData[sundayNum].ref = topic.ref;
+  manualLessonsData[sundayNum].ref = topic.ref || manualLessonsData[sundayNum].ref || "";
   manualLessonsData[sundayNum].devotional = topic.devotional || "";
   hasUnsavedEdits = true;
   renderManualModeDates();
   showToast(`Tema "${topic.title}" aplicado à data selecionada!`);
+}
+
+function applyRegisteredTopicToManualDate(sundayNum, topicId) {
+  handleManualLessonTopicSelect(sundayNum, { value: topicId });
 }
 
 function openManualDatesModal() {
@@ -4625,6 +4658,8 @@ function updateManualAssociationStats() {
 }
 
 function updateManualDatesSummaryBox() {
+  // Mantém os indicadores da Associação Livre sincronizados com a grade atual.
+  updateManualAssociationStats();
   const summaryBox = document.getElementById("manualDatesSummaryBox");
   const modalSummary = document.getElementById("manualModalPeriodSummary");
   const scoped = getScopedSundays();
@@ -4657,9 +4692,9 @@ function updateManualDatesSummaryBox() {
 }
 
 function renderManualModeDates() {
-  const container = document.getElementById("manualDatesContainer");
+  const containers = document.querySelectorAll("#manualDatesPanelContainer, #manualDatesModalContainer");
   const badgeEl = document.getElementById("manualAvailableDatesBadge");
-  if (!container) return;
+  if (!containers.length) return;
 
   const scoped = getScopedSundays();
   const availableSundays = scoped.filter(s => s.hasClass);
@@ -4671,7 +4706,8 @@ function renderManualModeDates() {
   updateManualDatesSummaryBox();
 
   if (!scoped.length) {
-    container.innerHTML = `<div style="padding:18px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#be123c;font-size:0.86rem;">Nenhum domingo encontrado no período selecionado. Verifique as datas na Etapa 4 (Convenção & Eventos).</div>`;
+    const emptyState = `<div style="padding:18px;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;color:#be123c;font-size:0.86rem;">Nenhum domingo encontrado no período selecionado. Verifique as datas na Etapa 4 (Convenção & Eventos).</div>`;
+    containers.forEach(container => { container.innerHTML = emptyState; });
     return;
   }
 
@@ -4717,7 +4753,7 @@ function renderManualModeDates() {
 
       if (!sun.hasClass) {
         return `
-          <tr class="row-no-class">
+          <tr class="row-no-class" data-association-status="no-class">
             <td><strong>Recesso</strong><br><small>Sem Aula</small></td>
             <td>
               <span class="date-pill" style="background:#fee2e2;color:#be123c">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
@@ -4741,22 +4777,26 @@ function renderManualModeDates() {
         `<option value="${rt.name.replace(/"/g, "&quot;")}" ${rt.name === assignedName ? "selected" : ""}>👤 ${rt.name}</option>`
       ).join("") + `<option value="__custom__">✏️ Digitar outro nome...</option>`;
 
-      const topicPickerHtml = hasRegisteredTopics
-        ? `<div style="margin-bottom:6px;">
-            <select class="date-swap-select" style="width:100%;font-size:0.76rem;padding:4px 6px;" title="Preencher com um tema cadastrado" onchange="applyRegisteredTopicToManualDate(${sun.num}, this.value)">
-              <option value="">📚 Selecionar tema cadastrado...</option>
-              ${customTeacherTopics.map(ct => `<option value="${ct.id}" ${savedEntry.title === ct.title ? "selected" : ""}>${ct.title}</option>`).join("")}
-            </select>
-          </div>`
+      const selectedTopic = customTeacherTopics.find(ct => ct.title === savedEntry.title);
+      const topicOptionsHtml = customTeacherTopics.map(ct =>
+        `<option value="${ct.id}" ${selectedTopic && String(selectedTopic.id) === String(ct.id) ? "selected" : ""}>📚 ${escapeHtml(ct.title)}</option>`
+      ).join("");
+      const currentCustomOption = savedEntry.title && !selectedTopic
+        ? `<option value="__current__" selected>${escapeHtml(savedEntry.title)}</option>`
         : "";
-
-      const titleDisplay = savedEntry.title ? escapeHtml(savedEntry.title) : "";
+      const topicSelectHtml = `<select class="lesson-teacher-select lesson-topic-select" title="Selecione o tema e conteúdo teórico desta aula" onchange="handleManualLessonTopicSelect(${sun.num}, this)">
+        <option value="" ${!savedEntry.title ? "selected" : ""}>📚 Selecionar tema e conteúdo...</option>
+        ${currentCustomOption}
+        ${topicOptionsHtml}
+        <option value="__custom__">✏️ Digitar outro tema...</option>
+      </select>`;
       const refDisplay = savedEntry.ref || "";
       const devDisplay = savedEntry.devotional || "";
       const reservedRowClass = "";
+      const isAssigned = Boolean((savedEntry.title && savedEntry.title.trim()) || (savedEntry.ref && savedEntry.ref.trim()) || customTeacherTopics.some(ct => ct.sundayNum === sun.num));
 
       return `
-        <tr class="${reservedRowClass}">
+        <tr class="${reservedRowClass}" data-association-status="${isAssigned ? "assigned" : "pending"}">
           <td><strong>#${lessonInGroup}</strong><br><small style="color:#64748b">Aula ${seq}</small></td>
           <td>
             <span class="date-pill">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
@@ -4767,8 +4807,7 @@ function renderManualModeDates() {
             </select>
           </td>
           <td>
-            ${topicPickerHtml}
-            <div class="editable-cell" contenteditable="true" style="${isContinuing ? "background:#fff2b3 !important;" : ""}" data-placeholder="Continuidade do ano anterior — clique para informar o tema da Aula ${seq}" onfocus="this.dataset.originalPlaceholder=this.dataset.placeholder;this.dataset.placeholder='';" onblur="if(!this.innerText.trim())this.dataset.placeholder=this.dataset.originalPlaceholder||'Continuidade do ano anterior';updateManualLessonEntry(${sun.num}, 'title', this.innerText)">${titleDisplay}</div>
+            ${topicSelectHtml}
           </td>
           <td>
             <div class="editable-cell" contenteditable="true" data-placeholder="Ex.: Gn 1.1-31" onblur="updateManualLessonEntry(${sun.num}, 'ref', this.innerText)"><strong>${refDisplay}</strong></div>
@@ -4801,8 +4840,92 @@ function renderManualModeDates() {
     `;
   });
 
-  container.innerHTML = html;
+  containers.forEach(container => { container.innerHTML = html; });
+  bindManualAssociationFilters();
+  filterManualAssociations();
 }
+
+// Filtra as linhas da Associação Livre pelo conteúdo efetivamente selecionado/editado.
+// Não usa row.textContent diretamente porque ele inclui todas as opções dos <select>,
+// inclusive professores e temas que não foram escolhidos.
+function filterManualAssociations() {
+  const searchEl = document.getElementById("associationSearch");
+  const statusEl = document.getElementById("associationStatusFilter");
+  const query = normalizeAssociationSearch(searchEl?.value || "");
+  const status = statusEl?.value || "all";
+
+  // O painel e o modal exibem a mesma grade; filtre cada cópia sem depender
+  // de qual delas está aberta.
+  ["manualDatesPanelContainer", "manualDatesModalContainer"].forEach(id => {
+    const container = document.getElementById(id);
+    if (!container) return;
+
+    container.querySelectorAll(".quarter-block").forEach(block => {
+      let visibleRows = 0;
+      block.querySelectorAll("tbody tr").forEach(row => {
+        const rowStatus = row.dataset.associationStatus || "pending";
+        const statusMatches = status === "all" || rowStatus === status;
+        const parts = [];
+        parts.push(row.querySelector("td:nth-child(1)")?.innerText || "");
+        parts.push(row.querySelector("td:nth-child(2)")?.innerText || "");
+        row.querySelectorAll("select").forEach(select => {
+          const selected = select.options?.[select.selectedIndex];
+          parts.push(selected?.textContent || select.value || "");
+        });
+        row.querySelectorAll("input:not([type=hidden]), textarea, [contenteditable='true']").forEach(el => {
+          parts.push("value" in el ? el.value : (el.innerText || el.textContent || ""));
+        });
+        const searchable = normalizeAssociationSearch(parts.join(" "));
+        const show = statusMatches && (!query || searchable.includes(query));
+        row.hidden = !show;
+        row.style.display = show ? "" : "none";
+        if (show) visibleRows++;
+      });
+      block.hidden = visibleRows === 0;
+      block.style.display = visibleRows ? "" : "none";
+    });
+  });
+}
+
+function normalizeAssociationSearch(value) {
+  return String(value || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR").trim();
+}
+
+// Garante que a busca e o filtro continuem ligados mesmo após re-renderizações
+// do painel/modal. Os handlers inline existentes permanecem compatíveis.
+function bindManualAssociationFilters() {
+  const searchEl = document.getElementById("associationSearch");
+  const statusEl = document.getElementById("associationStatusFilter");
+  const buttonEl = document.getElementById("associationSearchButton");
+
+  if (buttonEl && !buttonEl.dataset.filterBound) {
+    buttonEl.addEventListener("click", filterManualAssociations);
+    buttonEl.dataset.filterBound = "true";
+  }
+  if (searchEl && !searchEl.dataset.filterBound) {
+    // Ao apagar todo o texto, remove imediatamente o filtro de busca e
+    // restaura as linhas, respeitando o filtro de situação ainda selecionado.
+    searchEl.addEventListener("input", () => {
+      if (!searchEl.value.trim()) filterManualAssociations();
+    });
+    searchEl.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        filterManualAssociations();
+      }
+    });
+    searchEl.dataset.filterBound = "true";
+  }
+  if (statusEl && !statusEl.dataset.filterBound) {
+    statusEl.addEventListener("change", filterManualAssociations);
+    statusEl.dataset.filterBound = "true";
+  }
+}
+
+// Disponibiliza a função para os controles e para chamadas de compatibilidade.
+window.filterManualAssociations = filterManualAssociations;
 
 
 // =========================================================

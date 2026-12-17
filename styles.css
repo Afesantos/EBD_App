@@ -813,16 +813,6 @@ body.bg-theme-7 {
   color: var(--text);
 }
 
-/* Seletores do período letivo: datas em negrito e pendências em vermelho claro. */
-.date-range-select {
-  font-weight: 700;
-}
-
-.date-range-select.date-not-configured {
-  background: #fee2e2 !important;
-  border-color: #fca5a5 !important;
-}
-
 input[type="text"], select, textarea {
   width: 100%;
   padding: 10px 13px;
@@ -839,6 +829,37 @@ input[type="text"]:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+}
+
+/* Seletores de domingo inicial e final — Etapa 3 */
+#periodStartSunday,
+#periodEndSunday {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 36px 9px 13px;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 10px;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+#periodStartSunday:hover,
+#periodEndSunday:hover {
+  border-color: #60a5fa;
+  background-color: #dbeafe;
+}
+
+#periodStartSunday:focus,
+#periodEndSunday:focus {
+  outline: none;
+  border-color: var(--primary);
+  background-color: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
 }
 
 .hint {
@@ -1417,6 +1438,10 @@ input[type="range"] {
 .summary-item strong {
   font-size: 0.92rem;
   color: var(--text);
+}
+
+.summary-item .summary-grade-value {
+  white-space: nowrap;
 }
 
 .quarter-tabs {
@@ -3632,9 +3657,14 @@ body.bg-theme-1 .topbar {
 }
 .association-toolbar {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(170px, 230px);
+  grid-template-columns: minmax(220px, 1fr) auto minmax(170px, 230px);
   gap: 10px;
   margin: 14px 0 10px;
+}
+.association-toolbar .association-search-button {
+  min-height: 42px;
+  padding: 9px 18px;
+  white-space: nowrap;
 }
 .association-toolbar input,
 .association-toolbar select {
@@ -3935,38 +3965,67 @@ body.pdf-export-mode .lessons-table td {
   box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
 }
 
-/* Combos de datas: preserva a tipografia padrão dos demais seletores. */
-.date-range-select {
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 400;
+
+/* Etapa 5: ações compactas em botões quadrados do tamanho de ícones */
+.review-actions.review-actions-tiles {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: auto;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.date-range-select option {
-  color: var(--text);
-  background: #fff;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 400;
+.review-actions-tiles .review-action-tile {
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  height: 56px;
+  min-height: 56px !important;
+  max-height: 56px;
+  flex: 0 0 56px !important;
+  aspect-ratio: 1 / 1;
+  padding: 0 !important;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  white-space: nowrap;
+  text-align: center;
+  border-radius: 11px;
+  line-height: 1;
 }
 
-.date-range-select option:checked {
-  color: var(--primary-dark);
-  background: var(--primary-soft);
-  font-weight: 400;
+.review-action-icon {
+  display: block;
+  font-size: 1.55rem;
+  line-height: 1;
 }
 
-/* Combos de datas da Etapa 2 no padrão visual do menu de etapas. */
-.class-date-native-hidden { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
-.class-date-combo { position: relative; width: 100%; font-family: inherit; }
-.class-date-trigger { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
-.class-date-trigger .class-date-chevron { color: #64748b; flex: 0 0 auto; }
-.class-date-trigger .class-date-placeholder { color: #64748b; }
-.class-date-trigger.is-placeholder:not(.is-open) { background: #fee2e2; border-color: #fca5a5; }
-.class-date-trigger.is-placeholder.is-open { background: #fff; border-color: var(--border); }
-.class-date-menu { position: absolute; z-index: 1000; top: calc(100% + 6px); left: 0; right: 0; max-height: 280px; overflow-y: auto; padding: 6px; border: 1px solid #dbe3ee; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
-.class-date-menu[hidden] { display: none; }
-.class-date-option { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
-.class-date-option:hover, .class-date-option.is-selected { background: #eff6ff; color: #1e3a8a; }
-.class-date-option strong, .class-date-trigger strong { font-weight: 700; }
-.class-date-option span, .class-date-trigger span:not(.class-date-chevron) { font-weight: 400; }
+/* O nome permanece disponível no title e para tecnologias assistivas. */
+.review-action-label {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .review-actions.review-actions-tiles {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: auto;
+    gap: 6px;
+  }
+  .review-actions-tiles .review-action-tile {
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px;
+    min-height: 52px !important;
+    max-height: 52px;
+    flex: 0 0 52px !important;
+  }
+  .review-action-icon {
+    font-size: 1.45rem;
+  }
+}

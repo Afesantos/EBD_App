@@ -556,7 +556,8 @@
 </div>
 </div>
 <div class="association-toolbar">
-<input aria-label="Buscar associações" id="associationSearch" oninput="filterManualAssociations()" placeholder="Buscar por data, tema ou professor..." type="search"/>
+<input aria-label="Buscar associações" id="associationSearch" placeholder="Buscar por data, tema ou professor..." type="search"/>
+<button class="btn btn-primary association-search-button" id="associationSearchButton" type="button">Buscar</button>
 <select aria-label="Filtrar por situação" id="associationStatusFilter" onchange="filterManualAssociations()">
 <option value="all">Todas as datas</option>
 <option value="pending">Pendentes</option>
@@ -565,7 +566,7 @@
 </select>
 </div>
 <div class="association-summary" id="manualDatesSummaryBox">Carregando datas disponíveis...</div>
-<div class="manual-blocks-container" id="manualDatesContainer"></div>
+<div class="manual-blocks-container" id="manualDatesPanelContainer"></div>
 </div>
 </div>
 <!-- PAINEL MODO AUTOMÁTICO -->
@@ -631,10 +632,7 @@
 </div>
 </div>
 </div>
-<div class="field-card" style="margin-top:16px;">
-<label for="teacherNotes">Observações Específicas ou Pedidos da Classe</label>
-<textarea id="teacherNotes" placeholder="Ex.: Gostaria de reservar o domingo do Dia das Mães e o Aniversário da PIBJI para aulas temáticas especiais..." rows="2"></textarea>
-</div>
+<textarea id="teacherNotes" hidden aria-hidden="true"></textarea>
 <div class="panel-footer">
 <button class="btn btn-ghost" onclick="goToStep(4)" type="button">← Voltar ao Escopo &amp; Perfil</button>
 <button class="btn btn-primary" id="btnGeneratePlan" type="button">
@@ -652,19 +650,23 @@
               ou alterne o status dos <strong>domingos próximos a feriados</strong> diretamente abaixo antes de validar
               e salvar.</p>
 </div>
-<div class="review-actions">
-<button class="btn btn-success" disabled="" id="btnSaveTeacherProfile" type="button">
-              💾 Salvar Registro do Professor
-            </button>
-<button class="btn btn-whatsapp" disabled="" id="btnShareCurriculumWhatsApp" type="button">
-              📲 Enviar Grade Curricular via WhatsApp
-            </button>
-<button class="btn btn-primary" disabled="" id="btnOpenReportsModal" onclick="openReportsCenterModal()" type="button">
-              🖨️ Relatórios &amp; PDF
-            </button>
-<button class="btn btn-danger" id="btnClearAllAppData" title="Excluir todos os registros e limpar o aplicativo" type="button">
-              🗑️ Limpar tudo!
-            </button>
+<div class="review-actions review-actions-tiles" aria-label="Ações da grade curricular">
+<button class="btn btn-success review-action-tile" disabled="" id="btnSaveTeacherProfile" type="button" title="Salvar Registro do Professor">
+  <span class="review-action-icon" aria-hidden="true">💾</span>
+  <span class="review-action-label">Salvar Registro</span>
+</button>
+<button class="btn btn-whatsapp review-action-tile" disabled="" id="btnShareCurriculumWhatsApp" type="button" title="Enviar Grade Curricular via WhatsApp">
+  <span class="review-action-icon" aria-hidden="true">📲</span>
+  <span class="review-action-label">Enviar pelo WhatsApp</span>
+</button>
+<button class="btn btn-primary review-action-tile" disabled="" id="btnOpenReportsModal" onclick="openReportsCenterModal()" type="button" title="Relatórios e PDF">
+  <span class="review-action-icon" aria-hidden="true">📄</span>
+  <span class="review-action-label">Relatórios &amp; PDF</span>
+</button>
+<button class="btn btn-danger review-action-tile" id="btnClearAllAppData" title="Excluir todos os registros e limpar o aplicativo" type="button">
+  <span class="review-action-icon" aria-hidden="true">🗑️</span>
+  <span class="review-action-label">Limpar tudo</span>
+</button>
 </div>
 </div>
 <!-- Mensagem de Confirmação após Salvar Registro do Professor -->
@@ -681,7 +683,6 @@
           </button>
 </div>
 <!-- Painel de Validação de Datas Truncadas ou Conflitos de Estudo -->
-<div class="validation-panel valid" id="validationStatusBox"></div>
 <div class="plan-summary-banner" id="planSummaryBanner"></div>
 <div class="quarter-tabs" id="quarterTabs">
 <button class="q-tab active" data-q="all" disabled="" id="btnViewAllScope" type="button">Ver Todo o Escopo
@@ -1232,7 +1233,7 @@
             </button>
 </div>
 </div>
-<div class="manual-blocks-container" id="manualDatesContainer"></div>
+<div class="manual-blocks-container" id="manualDatesModalContainer"></div>
 </div>
 <div class="modal-footer">
 <button class="btn btn-primary" data-close-modal="manualDatesModal" type="button">💾 Confirmar Datas e Voltar à
