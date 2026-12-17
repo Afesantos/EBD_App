@@ -829,8 +829,9 @@ function initSlider() {
 // =========================================================
 // Realça somente os algarismos da data nos combos, mantendo trimestre e observações normais.
 function formatDateForOption(date) {
-  const boldDigits = { "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗" };
-  return String(date).replace(/[0-9]/g, digit => boldDigits[digit]);
+  // Mantém a família tipográfica e os algarismos originais do aplicativo.
+  // O destaque em negrito é aplicado pelo elemento <strong> nos combos personalizados.
+  return String(date);
 }
 
 function buildClassRangeOptionsHtml() {
@@ -5927,10 +5928,6 @@ function updateImportSelectedFilesControls() {
   if (button) {
     button.disabled = selectedCount === 0;
     button.textContent = selectedCount ? `📥 Importar selecionados (${selectedCount})` : "📥 Importar selecionados";
-  }
-  if (selectAll) {
-    selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
-    selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
   }
 }
 

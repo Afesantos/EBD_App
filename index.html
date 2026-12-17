@@ -935,8 +935,8 @@
 <div class="modal-dialog modal-lg">
 <div class="modal-header">
 <div>
-<h3>📂 Importar Configurações EBD (ebd_*.json)</h3>
-<p>Selecione uma pasta ou vários arquivos JSON iniciados por <strong>ebd_</strong>. As grades salvas neste navegador também aparecem na mesma lista. Marque os itens desejados e use o botão <strong>Importar selecionados</strong> no final da janela.</p>
+<h3>📂 Importar Configurações EBD</h3>
+<p>Selecione uma pasta ou arquivos de configuração EBD. Marque o que deseja importar.</p>
 </div>
 <button class="modal-close" data-close-modal="importPlansModal" type="button">✕</button>
 </div>
@@ -946,15 +946,11 @@
 <button class="btn btn-primary btn-sm" id="btnPickImportDirectory" type="button">
               📁 Selecionar Pasta / Diretório
             </button>
-<button class="btn btn-outline btn-sm" id="btnSelectSingleJsonFallback" type="button">
-              📄 Escolher um ou mais arquivos
-            </button>
 </div>
 <div aria-live="polite" class="import-dir-display" id="importSelectedDirBox" role="status">
 <span class="import-dir-display-label">Diretório selecionado para busca:</span>
 <strong class="import-dir-display-value" id="importSelectedDirName">Nenhum diretório selecionado</strong>
 </div>
-<p style="margin:8px 0 0;color:#64748b;font-size:.76rem;">O caminho exibido é o caminho completo disponível a partir da pasta selecionada. Por segurança, navegadores não revelam o caminho absoluto do disco (por exemplo, C:\ ou /home).</p>
 </div>
 <div class="import-empty-box" id="importEmptyMessageBox" style="display:none;">
 <span aria-hidden="true" class="import-empty-icon">📭</span>
@@ -971,15 +967,14 @@
 <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;">
 <input id="importSelectAllDirectoryFiles" type="checkbox"/> Marcar todos
 </label>
-<span style="font-size:.78rem;color:#64748b;">JSON e histórico local</span>
+
 </div>
 </div>
 <div class="saved-teachers-list" id="importDirectoryFilesList"></div>
 </div>
 </div>
-<div class="modal-footer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+<div class="modal-footer" style="display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;">
 <button class="btn btn-primary" disabled id="btnImportSelectedDirectoryFiles" type="button">📥 Importar selecionados</button>
-<button class="btn btn-ghost" data-close-modal="importPlansModal" type="button">Fechar</button>
 </div>
 </div>
 </div>
