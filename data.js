@@ -204,26 +204,6 @@ const QUARTER_TEMPLATES = {
 // Links Úteis e Documentos Oficiais da CBB & Apoio ao Professor PIBJI
 const DEFAULT_USEFUL_LINKS = [
   {
-    id: "link_compromisso_facilitador_1t2027",
-    category: "Download Direto • Revista CBB 2027",
-    title: "compromisso-facilitador-1t2027.pdf (Revista Compromisso Facilitador • 1º Trimestre 2027)",
-    desc: "Material oficial de apoio ao professor/facilitador da Convenção Batista Brasileira (Convicção Editora) para o 1º Trimestre de 2027.",
-    url: "https://convencaobatista.com.br/site/uploads/compromisso-facilitador-1t2027.pdf",
-    altUrl: "https://www.conviccaoeditora.com.br/compromisso-facilitador-1t-2027",
-    filename: "compromisso-facilitador-1t2027.pdf",
-    isPdfDownload: true
-  },
-  {
-    id: "link_matriz_curricular_cbb",
-    category: "Download Direto • Documento Oficial CBB",
-    title: "MATRIZ CURRICULAR DA CBB.pdf (Matriz Curricular Contínua de Educação Cristã)",
-    desc: "Documento oficial da Convenção Batista Brasileira com a estrutura cíclica/contínua das revistas e faixas etárias da Escola Bíblica Dominical.",
-    url: "https://convencaobatista.com.br/site/uploads/MATRIZ%20CURRICULAR%20DA%20CBB.pdf",
-    altUrl: "https://convencaobatista.com.br/site/pagina.php?DOD_ID=1125",
-    filename: "MATRIZ CURRICULAR DA CBB.pdf",
-    isPdfDownload: true
-  },
-  {
     id: "link_cbb_portal",
     category: "Convenção Batista Brasileira",
     title: "Portal Oficial da Convenção Batista Brasileira (CBB) — Educação Cristã",

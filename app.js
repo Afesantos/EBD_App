@@ -1,5 +1,6 @@
 // Estado da Aplicação
 let currentStep = 1;
+let ebdExportDirectoryHandle = null; // pasta de destino escolhida para exportações JSON nesta sessão
 let currentPlan = null;
 let hasUnsavedEdits = false;
 let sundaysState = deepClone(INITIAL_PIBJI_SUNDAYS_2027);
@@ -18,6 +19,8 @@ let step4DatesExplicitlySet = false;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
 const CLASSES_STORAGE_KEY = "pibji_ebd_2027_classes_v1";
+const PROFESSORS_SETTINGS_STORAGE_KEY = "pibji_ebd_2027_professores_v1";
+const PIBJI_EVENTS_SETTINGS_STORAGE_KEY = "pibji_ebd_2027_eventos_pibji_v1";
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
@@ -66,6 +69,8 @@ function enforceCleanStateIfFlagged() {
   try {
     if (localStorage.getItem(CLEAN_STATE_KEY) === "true") {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(PROFESSORS_SETTINGS_STORAGE_KEY);
+      localStorage.removeItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY);
       sessionStorage.clear();
       currentPlan = null;
       hasUnsavedEdits = false;
@@ -98,13 +103,13 @@ document.addEventListener("DOMContentLoaded", () => {
   updateTopbarVisibility(currentStep);
   enforceCleanStateIfFlagged();
   initClassesManager();
+  loadPersistedSelectiveConfigurations();
   initOptionCards();
   initChipCards();
   initDevotionalPracticeCreator();
   initSlider();
   initScopeControls();
   initConventionScreen();
-  initDateSelectMenus();
   renderForgottenTopics();
   initStep7ModeControls();
   initCustomTopicsModal();
@@ -190,6 +195,23 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (dirFallbackInput) {
     dirFallbackInput.addEventListener("change", handleDirectoryFallbackFiles);
+  }
+  const importDirectoryFilesList = document.getElementById("importDirectoryFilesList");
+  if (importDirectoryFilesList) {
+    importDirectoryFilesList.addEventListener("change", updateImportSelectedFilesControls);
+  }
+  const importSelectAllDirectoryFiles = document.getElementById("importSelectAllDirectoryFiles");
+  if (importSelectAllDirectoryFiles) {
+    importSelectAllDirectoryFiles.addEventListener("change", () => {
+      document.querySelectorAll("#importDirectoryFilesList .import-item-checkbox").forEach(box => {
+        box.checked = importSelectAllDirectoryFiles.checked;
+      });
+      updateImportSelectedFilesControls();
+    });
+  }
+  const btnImportSelectedDirectoryFiles = document.getElementById("btnImportSelectedDirectoryFiles");
+  if (btnImportSelectedDirectoryFiles) {
+    btnImportSelectedDirectoryFiles.addEventListener("click", importSelectedDirectoryFiles);
   }
   if (btnPickDir) {
     btnPickDir.addEventListener("click", selectImportDirectoryAndListFiles);
@@ -282,7 +304,83 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnLoadSample = document.getElementById("btnLoadSample");
   if (btnLoadSample) btnLoadSample.addEventListener("click", loadSampleProfile);
   document.getElementById("btnGeneratePlan").addEventListener("click", () => generateCurriculumPlan(false));
-  document.getElementById("btnSaveTeacherProfile").addEventListener("click", () => saveCurrentTeacher(false));
+  document.getElementById("btnSaveTeacherProfile").addEventListener("click", openSaveConfigurationModal);
+  const exportConfigInputs = Array.from(document.querySelectorAll("input[name='exportEbdConfig']"));
+  exportConfigInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      const allOption = exportConfigInputs.find(item => item.value === "todas");
+      if (input.checked && input.value === "todas") {
+        exportConfigInputs.filter(item => item !== input).forEach(item => { item.checked = false; });
+      } else if (input.checked && allOption) {
+        allOption.checked = false;
+      }
+    });
+  });
+  const btnChooseExportDirectory = document.getElementById("btnChooseExportDirectory");
+  const btnClearExportDirectory = document.getElementById("btnClearExportDirectory");
+  const exportDirectoryStatus = document.getElementById("exportDirectoryStatus");
+
+  if (btnChooseExportDirectory) {
+    btnChooseExportDirectory.addEventListener("click", async () => {
+      if (typeof window.showDirectoryPicker !== "function") {
+        showToast("Este navegador não permite escolher uma pasta diretamente. Os arquivos continuarão sendo baixados pela pasta padrão.", "error");
+        return;
+      }
+
+      try {
+        const directoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        let permission = await directoryHandle.queryPermission({ mode: "readwrite" });
+        if (permission !== "granted") {
+          permission = await directoryHandle.requestPermission({ mode: "readwrite" });
+        }
+        if (permission !== "granted") {
+          showToast("Permissão de gravação não concedida. A pasta padrão continuará sendo usada.", "error");
+          return;
+        }
+
+        ebdExportDirectoryHandle = directoryHandle;
+        if (exportDirectoryStatus) {
+          exportDirectoryStatus.textContent = `Destino: ${directoryHandle.name}`;
+          exportDirectoryStatus.style.color = "#166534";
+        }
+        showToast(`Pasta "${directoryHandle.name}" selecionada para as próximas exportações JSON.`);
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error("Falha ao selecionar pasta de exportação:", err);
+        showToast("Não foi possível selecionar a pasta. Verifique as permissões do navegador.", "error");
+      }
+    });
+  }
+
+  if (btnClearExportDirectory) {
+    btnClearExportDirectory.addEventListener("click", () => {
+      ebdExportDirectoryHandle = null;
+      if (exportDirectoryStatus) {
+        exportDirectoryStatus.textContent = "Destino: pasta padrão de downloads do navegador";
+        exportDirectoryStatus.style.color = "#64748b";
+      }
+      showToast("As próximas exportações voltarão para a pasta padrão de downloads.");
+    });
+  }
+
+  const btnExportSelectedConfigurations = document.getElementById("btnExportSelectedConfigurations");
+  if (btnExportSelectedConfigurations) btnExportSelectedConfigurations.addEventListener("click", () => {
+    const selected = exportConfigInputs.filter(input => input.checked).map(input => input.value);
+    if (!selected.length) {
+      showToast("Selecione ao menos uma opção para exportar.", "error");
+      return;
+    }
+    closeModal("saveConfigurationModal");
+    exportConfigInputs.forEach(input => { input.checked = false; });
+    if (selected.includes("todas")) {
+      saveCurrentTeacher(false);
+      return;
+    }
+    selected.forEach(category => exportSelectiveEbdSettings(category));
+    if (selected.length > 1) {
+      showToast(`${selected.length} arquivos JSON preparados para download. Autorize vários downloads no navegador, caso seja solicitado.`);
+    }
+  });
   document.getElementById("btnExportAllTeachers").addEventListener("click", exportAllTeachersJson);
   const btnShareWa = document.getElementById("btnShareCurriculumWhatsApp");
   if (btnShareWa) {
@@ -463,7 +561,30 @@ function scrollToStepBoxTop(targetPanel) {
   });
 }
 
+function isSchoolYearConfigured() {
+  const firstSel = document.getElementById("firstClassSundaySelect");
+  const lastSel = document.getElementById("lastClassSundaySelect");
+  if (!firstSel || !lastSel) return false;
+
+  const first = Number.parseInt(firstSel.value, 10);
+  const last = Number.parseInt(lastSel.value, 10);
+  return step4DatesExplicitlySet === true &&
+    firstSel.value !== "" && lastSel.value !== "" &&
+    Number.isInteger(first) && Number.isInteger(last) &&
+    first >= 1 && last >= first && last <= sundaysState.length;
+}
+
 function goToStep(step) {
+  // As Etapas 4 e 5 dependem do período letivo, bloqueia seu acesso
+  // enquanto a primeira e a última aula não estiverem definidas na Etapa 2.
+  if ((step === 5 || step === 6) && !isSchoolYearConfigured()) {
+    showToast("Configure o ano letivo na Etapa 2: selecione a data da primeira e da última aula.", "error");
+    const firstSel = document.getElementById("firstClassSundaySelect");
+    goToStep(3);
+    if (firstSel) firstSel.focus();
+    return;
+  }
+
   const targetPanel = document.getElementById(`step-${step}`);
   if (!targetPanel) return;
 
@@ -603,6 +724,12 @@ function initScopeControls() {
 
 function getScopedSundays() {
   return sundaysState.filter(s => s.num >= scopeStartNum && s.num <= scopeEndNum);
+}
+
+// Fonte única para a quantidade de aulas: aplica o período definido na Etapa 2
+// e exclui domingos marcados como "sem aula" na convenção/calendário.
+function getAvailableScopedSundays() {
+  return getScopedSundays().filter(s => s.hasClass === true);
 }
 
 function initOptionCards() {
@@ -1189,8 +1316,7 @@ function updateGlobalCounters() {
 
   const scoped = getScopedSundays();
   const totalScopedSundays = scoped.length;
-  const scopedSkippedCount = scoped.filter(s => !s.hasClass).length;
-  const totalAvailableScoped = totalScopedSundays - scopedSkippedCount;
+  const totalAvailableScoped = getAvailableScopedSundays().length;
 
   const pibjiList = scoped.filter(s => s.type === "pibji");
   const holidayList = scoped.filter(s => s.type === "holiday");
@@ -1220,6 +1346,8 @@ function updateGlobalCounters() {
     if (hasBothDatesSelected || hasAnyDateSelected) {
       const rangeInfo = rangeDatesText ? `${rangeDatesText} • ` : "";
       convDetailEl.textContent = `${rangeInfo}${pibjiList.length} evento(s) PIBJI • ${holidayList.length} feriado(s)`;
+    } else {
+      convDetailEl.textContent = `Selecione a data inicial e a data final para calcular as aulas disponíveis.`;
     }
   }
 
@@ -1411,7 +1539,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   });
 
   // No Modo Automático: divide proporcionalmente os temas cadastrados (sem data fixa e sem trimestre fixo, ou todos os temas flexíveis) entre todas as aulas disponíveis
-  const allAvailableScopedSundays = scopedSundays.filter(s => s.hasClass);
+  const allAvailableScopedSundays = getAvailableScopedSundays();
   const autoDividedTopicBySunday = {};
   if (gradeBuildMode === "automatica") {
     const flexibleTopics = customTeacherTopics.filter(ct => !ct.sundayNum && (ct.placement === "auto_divide" || ct.placement === undefined));
@@ -1565,6 +1693,15 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   const startSun = sundaysState.find(s => s.num === scopeStartNum);
   const endSun = sundaysState.find(s => s.num === scopeEndNum);
 
+  const verifiedAvailableLessonCount = getAvailableScopedSundays().length;
+  if (activeLessonSeq !== verifiedAvailableLessonCount) {
+    showToast(
+      `Divergência na quantidade de aulas: Etapa 2 indica ${verifiedAvailableLessonCount}, mas a grade preparou ${activeLessonSeq}. Revise o período letivo.`,
+      "error"
+    );
+    return;
+  }
+
   currentPlan = {
     id: `prof_${Date.now()}`,
     schemaSteps: 9,
@@ -1596,7 +1733,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
     unforeseenEvents: JSON.parse(JSON.stringify(unforeseenEvents)),
     sundaysSnapshot: JSON.parse(JSON.stringify(sundaysState)),
     availableClasses: [...availableClasses],
-    totalActiveLessons: activeLessonSeq,
+    totalActiveLessons: verifiedAvailableLessonCount,
     truncatedTopics,
     notes,
     quarterNames: quarters.map(q => q.name),
@@ -1952,6 +2089,240 @@ function ensureJsonExtension(filename) {
   return enforceEbdJsonFilename(filename);
 }
 
+function getCurrentProfessorSettings() {
+  const teacherName = (document.getElementById("teacherName")?.value || currentPlan?.teacherName || "").trim();
+  const teacherRole = document.getElementById("teacherRole")?.value || currentPlan?.teacherRole || "";
+  const extras = Array.isArray(coTeachers) ? coTeachers : (Array.isArray(currentPlan?.coTeachers) ? currentPlan.coTeachers : []);
+  return {
+    professorPrincipal: { nome: teacherName, funcao: teacherRole },
+    coTeachers: extras.map((item, index) => ({
+      id: item.id || `co_teacher_${index + 1}`,
+      name: String(item.name || item.nome || "").trim(),
+      role: item.role || item.funcao || "Revezamento Semanal (1x1 — Alterna cada domingo)"
+    })).filter(item => item.name),
+    professores: [
+      ...(teacherName ? [{ nome: teacherName, funcao: teacherRole, titular: true }] : []),
+      ...extras.map(item => ({ nome: String(item.name || item.nome || "").trim(), funcao: item.role || item.funcao || "", titular: false })).filter(item => item.nome)
+    ]
+  };
+}
+
+function getCurrentPibjiEvents() {
+  return sundaysState
+    .filter(s => s.type === "pibji")
+    .map(s => ({ sundayNum: s.num, date: s.date, title: s.note || "Evento PIBJI", hasClass: s.hasClass !== false }));
+}
+
+function persistPibjiEventsSettings() {
+  safeLocalStorageSet(PIBJI_EVENTS_SETTINGS_STORAGE_KEY, JSON.stringify({
+    ebdTipoArquivo: "eventos_pibji",
+    versao: 1,
+    ano: 2027,
+    eventosPIBJI: getCurrentPibjiEvents()
+  }));
+}
+
+function applyPibjiEventsToCalendar(events) {
+  if (!Array.isArray(events)) throw new Error("A lista de eventos PIBJI é inválida.");
+
+  // Remove somente os eventos PIBJI existentes; feriados e eventos não previstos são preservados.
+  sundaysState.forEach(sun => {
+    if (sun.type === "pibji") {
+      sun.note = "";
+      sun.type = "regular";
+      sun.hasClass = true;
+    }
+  });
+
+  events.forEach(event => {
+    const requestedNum = Number(event.sundayNum ?? event.num);
+    const target = sundaysState.find(sun =>
+      Number.isFinite(requestedNum) && sun.num === requestedNum
+    ) || sundaysState.find(sun => event.date && sun.date === event.date);
+    const title = String(event.title || event.nome || event.note || "").trim();
+    if (!target || !title) return;
+    target.note = title;
+    target.type = "pibji";
+    target.hasClass = event.hasClass !== false;
+  });
+}
+
+function loadPersistedSelectiveConfigurations() {
+  try {
+    const professorRaw = localStorage.getItem(PROFESSORS_SETTINGS_STORAGE_KEY);
+    if (professorRaw) {
+      const saved = JSON.parse(professorRaw);
+      const main = saved.professorPrincipal || {};
+      if (main.nome || main.name) {
+        const nameEl = document.getElementById("teacherName");
+        if (nameEl) nameEl.value = main.nome || main.name;
+      }
+      if (main.funcao || main.role) {
+        const roleEl = document.getElementById("teacherRole");
+        if (roleEl) roleEl.value = main.funcao || main.role;
+      }
+      if (Array.isArray(saved.coTeachers)) {
+        coTeachers = saved.coTeachers.map((item, index) => ({
+          id: item.id || `co_teacher_imported_${index + 1}`,
+          name: String(item.name || item.nome || "").trim(),
+          role: item.role || item.funcao || "Revezamento Semanal (1x1 — Alterna cada domingo)"
+        })).filter(item => item.name);
+      }
+    }
+  } catch (err) {
+    console.warn("Não foi possível restaurar as configurações de professores:", err);
+  }
+
+  try {
+    const eventsRaw = localStorage.getItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY);
+    if (eventsRaw) {
+      const saved = JSON.parse(eventsRaw);
+      if (saved && Array.isArray(saved.eventosPIBJI)) {
+        applyPibjiEventsToCalendar(saved.eventosPIBJI);
+      }
+    }
+  } catch (err) {
+    console.warn("Não foi possível restaurar os eventos PIBJI:", err);
+  }
+}
+
+function openSaveConfigurationModal() {
+  openModal("saveConfigurationModal");
+}
+
+function buildSelectiveSettingsFilename(category) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return enforceEbdJsonFilename(`${category}_${stamp}`);
+}
+
+function exportSelectiveEbdSettings(category) {
+  const common = {
+    igreja: "Primeira Igreja Batista em Jardim das Imbuias (PIBJI)",
+    ano: 2027,
+    ebdTipoArquivo: category,
+    versao: 1,
+    exportadoEm: new Date().toISOString()
+  };
+
+  if (category === "professores") {
+    const data = getCurrentProfessorSettings();
+    if (!data.professorPrincipal.nome && !data.coTeachers.length) {
+      showToast("Informe o professor titular ou cadastre ao menos um professor antes de exportar.", "error");
+      return;
+    }
+    const payload = { ...common, ...data };
+    safeLocalStorageSet(PROFESSORS_SETTINGS_STORAGE_KEY, JSON.stringify(payload));
+    downloadJson(payload, buildSelectiveSettingsFilename("professores"));
+    showToast("Configurações de professores exportadas em JSON.");
+    return;
+  }
+
+  if (category === "classes") {
+    const classes = (Array.isArray(availableClasses) && availableClasses.length)
+      ? [...availableClasses]
+      : loadStoredClasses();
+    const payload = { ...common, classes };
+    downloadJson(payload, buildSelectiveSettingsFilename("classes"));
+    showToast("Lista de classes exportada em JSON.");
+    return;
+  }
+
+  if (category === "eventos_pibji") {
+    const payload = { ...common, eventosPIBJI: getCurrentPibjiEvents() };
+    safeLocalStorageSet(PIBJI_EVENTS_SETTINGS_STORAGE_KEY, JSON.stringify(payload));
+    downloadJson(payload, buildSelectiveSettingsFilename("eventos_pibji"));
+    showToast("Eventos PIBJI exportados em JSON.");
+    return;
+  }
+
+  showToast("Tipo de configuração não reconhecido.", "error");
+}
+
+function applyImportedSelectiveConfiguration(parsed, sourceFilename = "arquivo JSON") {
+  const category = parsed && parsed.ebdTipoArquivo;
+  if (!category) return false;
+
+  if (category === "professores") {
+    const principal = parsed.professorPrincipal || {};
+    const listed = Array.isArray(parsed.professores) ? parsed.professores : [];
+    const mainFromList = listed.find(item => item && item.titular) || listed[0] || {};
+    const mainName = String(principal.nome || principal.name || mainFromList.nome || mainFromList.name || "").trim();
+    const mainRole = principal.funcao || principal.role || mainFromList.funcao || mainFromList.role || "";
+    const rawExtras = Array.isArray(parsed.coTeachers)
+      ? parsed.coTeachers
+      : listed.filter(item => item && item !== mainFromList && !item.titular);
+
+    if (!mainName && !rawExtras.length) throw new Error("O arquivo não contém professores válidos.");
+
+    const nameEl = document.getElementById("teacherName");
+    const roleEl = document.getElementById("teacherRole");
+    if (nameEl && mainName) nameEl.value = mainName;
+    if (roleEl && mainRole) roleEl.value = mainRole;
+    coTeachers = rawExtras.map((item, index) => ({
+      id: item.id || `co_teacher_imported_${Date.now()}_${index}`,
+      name: String(item.name || item.nome || "").trim(),
+      role: item.role || item.funcao || "Revezamento Semanal (1x1 — Alterna cada domingo)"
+    })).filter(item => item.name);
+    renderCoTeachersList();
+
+    const normalized = {
+      ebdTipoArquivo: "professores",
+      versao: 1,
+      professorPrincipal: { nome: mainName, funcao: mainRole },
+      coTeachers
+    };
+    safeLocalStorageSet(PROFESSORS_SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
+    localStorage.removeItem(CLEAN_STATE_KEY);
+    if (currentPlan) {
+      if (mainName) currentPlan.teacherName = mainName;
+      if (mainRole) currentPlan.teacherRole = mainRole;
+      currentPlan.coTeachers = deepClone(coTeachers);
+    }
+    updateSavedTeachersUI();
+    hasUnsavedEdits = true;
+    updateStep8ActionButtonsState();
+    showToast(`Configurações de professores importadas de "${sourceFilename}".`);
+    return true;
+  }
+
+  if (category === "classes") {
+    const classes = Array.isArray(parsed.classes) ? parsed.classes
+      : (Array.isArray(parsed.availableClasses) ? parsed.availableClasses : null);
+    const normalizedClasses = classes ? [...new Set(classes.map(c => String(c || "").trim()).filter(Boolean))] : [];
+    if (!normalizedClasses.length) throw new Error("O arquivo não contém classes válidas.");
+    const currentSelected = document.getElementById("className")?.value;
+    saveStoredClasses(normalizedClasses);
+    localStorage.removeItem(CLEAN_STATE_KEY);
+    renderClassSelectOptions(normalizedClasses.includes(currentSelected) ? currentSelected : normalizedClasses[0]);
+    renderClassManagerList();
+    if (currentPlan) currentPlan.availableClasses = [...normalizedClasses];
+    hasUnsavedEdits = true;
+    updateStep8ActionButtonsState();
+    showToast(`Lista de classes importada de "${sourceFilename}".`);
+    return true;
+  }
+
+  if (category === "eventos_pibji") {
+    const events = Array.isArray(parsed.eventosPIBJI) ? parsed.eventosPIBJI : null;
+    if (!events) throw new Error("O arquivo não contém uma lista de eventos PIBJI válida.");
+    applyPibjiEventsToCalendar(events);
+    persistPibjiEventsSettings();
+    localStorage.removeItem(CLEAN_STATE_KEY);
+    if (currentPlan) {
+      currentPlan.sundaysSnapshot = deepClone(sundaysState);
+    }
+    refreshConventionLists();
+    updateGlobalCounters();
+    render12MonthCalendar();
+    hasUnsavedEdits = true;
+    updateStep8ActionButtonsState();
+    showToast(`${events.length} evento(s) PIBJI importado(s) de "${sourceFilename}".`);
+    return true;
+  }
+
+  throw new Error(`Tipo de arquivo de configuração não reconhecido: ${category}`);
+}
+
 function resolveTargetSaveFilename(plan) {
   const remembered = importedJsonFilename || (plan && plan.importedFilename) || null;
   if (!remembered) {
@@ -2230,6 +2601,7 @@ function loadSavedTeacher(idx) {
   }
   if (currentPlan.sundaysSnapshot) {
     sundaysState = JSON.parse(JSON.stringify(currentPlan.sundaysSnapshot));
+    persistPibjiEventsSettings();
   }
   coTeachers = Array.isArray(currentPlan.coTeachers) ? JSON.parse(JSON.stringify(currentPlan.coTeachers)) : [];
   renderCoTeachersList();
@@ -2265,7 +2637,7 @@ function loadSavedTeacher(idx) {
   const hasImportedRange = Boolean(
     currentPlan.step4DatesExplicitlySet === true ||
     (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
-      currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
   );
   step4DatesExplicitlySet = hasImportedRange;
   scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
@@ -2376,9 +2748,62 @@ function exportAllTeachersJson() {
   );
 }
 
+async function writeJsonIntoSelectedDirectory(directoryHandle, blob, filename) {
+  let permission = await directoryHandle.queryPermission({ mode: "readwrite" });
+  if (permission !== "granted") {
+    permission = await directoryHandle.requestPermission({ mode: "readwrite" });
+  }
+  if (permission !== "granted") {
+    throw new Error("Permissão de gravação na pasta não concedida.");
+  }
+
+  const dot = filename.lastIndexOf(".");
+  const baseName = dot > 0 ? filename.slice(0, dot) : filename;
+  const extension = dot > 0 ? filename.slice(dot) : ".json";
+  let fileHandle = null;
+
+  // Não sobrescreve exportações anteriores: acrescenta _2, _3 etc. quando necessário.
+  for (let suffix = 1; suffix <= 100; suffix += 1) {
+    const candidate = suffix === 1 ? `${baseName}${extension}` : `${baseName}_${suffix}${extension}`;
+    try {
+      await directoryHandle.getFileHandle(candidate, { create: false });
+    } catch (err) {
+      if (!err || err.name !== "NotFoundError") throw err;
+      fileHandle = await directoryHandle.getFileHandle(candidate, { create: true });
+      break;
+    }
+  }
+
+  if (!fileHandle) throw new Error("Não foi possível reservar um nome de arquivo disponível.");
+
+  const writable = await fileHandle.createWritable();
+  try {
+    await writable.write(blob);
+    await writable.close();
+  } catch (err) {
+    if (typeof writable.abort === "function") {
+      try { await writable.abort(); } catch (_) { /* ignora falha durante abort */ }
+    }
+    throw err;
+  }
+}
+
 function downloadJson(obj, filename) {
   const finalFilename = enforceEbdJsonFilename(filename);
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+
+  if (ebdExportDirectoryHandle) {
+    const targetDirectory = ebdExportDirectoryHandle;
+    writeJsonIntoSelectedDirectory(targetDirectory, blob, finalFilename)
+      .then(() => showToast(`Arquivo ${finalFilename} salvo na pasta "${targetDirectory.name}".`))
+      .catch(err => {
+        console.error("Erro ao gravar JSON na pasta escolhida:", err);
+        showToast(`Não foi possível gravar ${finalFilename} na pasta escolhida. Use "Pasta padrão" e tente novamente.`, "error");
+      });
+    return;
+  }
+
+  // Compatibilidade: navegadores sem acesso direto a pastas usam o download normal.
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -2671,7 +3096,7 @@ function syncMainTeacherAndClassIntoPlan() {
   const list = getSavedTeachers();
   const matchIdx = list.findIndex(
     t => (t.id && currentPlan.id && t.id === currentPlan.id) ||
-      (t.teacherName.toLowerCase() === (oldMainName || "").toLowerCase() && t.className === oldClassName)
+         (t.teacherName.toLowerCase() === (oldMainName || "").toLowerCase() && t.className === oldClassName)
   );
   if (matchIdx >= 0) {
     list[matchIdx] = JSON.parse(JSON.stringify(currentPlan));
@@ -2963,7 +3388,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   if (!planObj || !Array.isArray(planObj.lessons)) {
     throw new Error("Formato de grade inválido.");
   }
-  try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) { }
+  try { localStorage.removeItem(CLEAN_STATE_KEY); } catch (e) {}
   currentPlan = normalizeImportedPlanSchema(planObj);
   if (sourceFilename) {
     importedJsonFilename = sourceFilename;
@@ -3025,6 +3450,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   }
   if (Array.isArray(currentPlan.sundaysSnapshot)) {
     sundaysState = JSON.parse(JSON.stringify(currentPlan.sundaysSnapshot));
+    persistPibjiEventsSettings();
   }
   coTeachers = Array.isArray(currentPlan.coTeachers) ? JSON.parse(JSON.stringify(currentPlan.coTeachers)) : [];
   renderCoTeachersList();
@@ -3060,7 +3486,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   const hasImportedRange = Boolean(
     currentPlan.step4DatesExplicitlySet === true ||
     (typeof currentPlan.scopeStartNum === "number" && typeof currentPlan.scopeEndNum === "number" &&
-      currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
+     currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
   );
   step4DatesExplicitlySet = hasImportedRange;
   scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
@@ -3075,64 +3501,132 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   showToast(`Grade de ${currentPlan.teacherName || "Professor(a)"} importada com sucesso!`);
 }
 
-function handleImportSavedPlanFile(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  if (file.webkitRelativePath) {
-    const parts = file.webkitRelativePath.split("/");
-    if (parts.length > 1) {
-      updateSelectedImportDirectoryUI(parts.slice(0, -1).join("/"));
-    }
-  } else if (!selectedImportDirectoryLabel) {
-    updateSelectedImportDirectoryUI(`Seleção manual (${file.name})`);
+function processEbdJsonImport(parsed, sourceFilename) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("O conteúdo do arquivo JSON é inválido.");
   }
-  closeModal("importPlansModal");
 
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      // Suporta tanto arquivo individual quanto arquivo consolidado (com array "registros")
-      if (parsed && Array.isArray(parsed.registros)) {
-        if (Array.isArray(parsed.availableClasses) && parsed.availableClasses.length) {
-          saveStoredClasses(parsed.availableClasses);
-          renderClassSelectOptions(parsed.availableClasses[0]);
-          renderClassManagerList();
-        }
-        if (!parsed.registros.length) {
-          showToast("O arquivo consolidado não possui grades salvas.");
-          return;
-        }
-        const list = getSavedTeachers();
-        parsed.registros.forEach(reg => {
-          if (reg && Array.isArray(reg.lessons)) {
-            const idx = list.findIndex(
-              t => t.teacherName.toLowerCase() === (reg.teacherName || "").toLowerCase() && t.className === reg.className
-            );
-            if (idx >= 0) list[idx] = reg;
-            else list.push(reg);
-          }
-        });
-        safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
-        localStorage.removeItem(CLEAN_STATE_KEY);
-        updateSavedTeachersUI();
-        if (parsed.registros.length === 1) {
-          applyImportedPlanObject(parsed.registros[0], file.name);
-        } else {
-          openModal("teachersModal");
-          showToast(`${parsed.registros.length} grades importadas! Selecione qual deseja abrir.`);
-        }
-        return;
-      }
+  // Os arquivos seletivos são aplicados somente à categoria identificada no próprio JSON.
+  if (parsed.ebdTipoArquivo) {
+    const applied = applyImportedSelectiveConfiguration(parsed, sourceFilename);
+    if (applied) return;
+  }
 
-      applyImportedPlanObject(parsed, file.name);
-    } catch (err) {
-      showToast("Não foi possível importar o arquivo. Verifique se é uma grade .JSON válida.");
+  // Compatibilidade com o formato consolidado já utilizado pelo aplicativo.
+  if (Array.isArray(parsed.registros)) {
+    if (Array.isArray(parsed.availableClasses) && parsed.availableClasses.length) {
+      saveStoredClasses(parsed.availableClasses);
+      renderClassSelectOptions(parsed.availableClasses[0]);
+      renderClassManagerList();
     }
-  };
-  reader.readAsText(file, "utf-8");
+    if (!parsed.registros.length) {
+      showToast("O arquivo consolidado não possui grades salvas.");
+      return;
+    }
+    const list = getSavedTeachers();
+    parsed.registros.forEach(reg => {
+      if (reg && Array.isArray(reg.lessons)) {
+        const idx = list.findIndex(
+          t => (t.teacherName || "").toLowerCase() === (reg.teacherName || "").toLowerCase() && t.className === reg.className
+        );
+        if (idx >= 0) list[idx] = reg;
+        else list.push(reg);
+      }
+    });
+    safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
+    localStorage.removeItem(CLEAN_STATE_KEY);
+    updateSavedTeachersUI();
+    if (parsed.registros.length === 1) {
+      applyImportedPlanObject(parsed.registros[0], sourceFilename);
+    } else {
+      openModal("teachersModal");
+      showToast(`${parsed.registros.length} grades importadas! Selecione qual deseja abrir.`);
+    }
+    return;
+  }
+
+  applyImportedPlanObject(parsed, sourceFilename);
 }
 
+function readEbdJsonFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = event => resolve(String(event.target.result || ""));
+    reader.onerror = () => reject(new Error("Falha ao ler o arquivo."));
+    reader.readAsText(file, "utf-8");
+  });
+}
+
+async function importEbdJsonFiles(files, inputToReset = null) {
+  const selectedFiles = Array.from(files || []).filter(file => file && /\.json$/i.test(file.name || ""));
+  if (!selectedFiles.length) {
+    showToast("Selecione um ou mais arquivos .json para importar.", "error");
+    if (inputToReset) inputToReset.value = "";
+    return;
+  }
+
+  closeModal("importPlansModal");
+  const prepared = [];
+  const failures = [];
+
+  for (const file of selectedFiles) {
+    try {
+      const content = await readEbdJsonFile(file);
+      prepared.push({ file, parsed: JSON.parse(content) });
+    } catch (err) {
+      failures.push(`${file.name}: ${err.message || "JSON inválido"}`);
+    }
+  }
+
+  // Importa primeiro os registros completos e depois as categorias seletivas,
+  // para que Professores, Classes e Eventos importados separadamente prevaleçam.
+  prepared.sort((a, b) => Number(Boolean(a.parsed && a.parsed.ebdTipoArquivo)) - Number(Boolean(b.parsed && b.parsed.ebdTipoArquivo)));
+
+  let imported = 0;
+  for (const item of prepared) {
+    try {
+      processEbdJsonImport(item.parsed, item.file.name);
+      imported += 1;
+    } catch (err) {
+      console.error(`Falha ao importar ${item.file.name}:`, err);
+      failures.push(`${item.file.name}: ${err.message || "não foi possível importar"}`);
+    }
+  }
+
+  if (inputToReset) inputToReset.value = "";
+  if (imported && !failures.length) {
+    showToast(`${imported} arquivo(s) importado(s) com sucesso.`);
+  } else if (imported) {
+    showToast(`${imported} arquivo(s) importado(s); ${failures.length} falha(s). Confira o console para detalhes.`, "error");
+  } else {
+    showToast(`Nenhum arquivo foi importado. ${failures.join(" | ")}`, "error");
+  }
+}
+
+function handleImportSavedPlanFile(e) {
+  const files = Array.from(e.target.files || []).filter(file => isCompatibleEbdJsonFilename(file.name));
+  if (!files.length) {
+    showToast("Selecione ao menos um arquivo no formato ebd_*.json.", "error");
+    e.target.value = "";
+    return;
+  }
+
+  const firstRelativePath = files.find(file => file.webkitRelativePath)?.webkitRelativePath;
+  updateSelectedImportDirectoryUI(firstRelativePath
+    ? firstRelativePath.split("/").slice(0, -1).join("/")
+    : `Seleção manual (${files.length} arquivo(s))`);
+  listedDirectoryFiles = files.map(file => ({
+    name: file.name,
+    path: file.webkitRelativePath || file.name,
+    size: file.size,
+    lastModified: file.lastModified,
+    file
+  })).sort((a, b) => b.lastModified - a.lastModified);
+
+  renderImportDirectoryScanResult(listedDirectoryFiles, selectedImportDirectoryLabel || "arquivos selecionados");
+  showToast(`${listedDirectoryFiles.length} arquivo(s) pronto(s) para importação. Marque os desejados e clique em Importar selecionados.`);
+  e.target.value = "";
+}
 
 function clearAllAppData() {
   const confirmed = window.confirm(
@@ -3145,6 +3639,8 @@ function clearAllAppData() {
 
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(PROFESSORS_SETTINGS_STORAGE_KEY);
+    localStorage.removeItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY);
     sessionStorage.clear();
     safeLocalStorageSet(CLEAN_STATE_KEY, "true");
   } catch (e) {
@@ -3317,13 +3813,90 @@ function getAllRoomTeachersNames(plan) {
   return names;
 }
 
+function normalizePdfTables(root, pageContentWidth = 1034) {
+  if (!root) return;
+
+  root.style.boxSizing = "border-box";
+  root.style.width = `${pageContentWidth + 28}px`;
+  root.style.maxWidth = `${pageContentWidth + 28}px`;
+  root.style.minWidth = "0";
+  root.style.marginLeft = "0";
+  root.style.marginRight = "0";
+  root.style.transform = "none";
+  root.style.overflow = "visible";
+
+  root.querySelectorAll("*").forEach((el) => {
+    el.style.transform = "none";
+    el.style.left = "auto";
+    el.style.right = "auto";
+    el.style.boxSizing = "border-box";
+  });
+
+  root.querySelectorAll(".quarter-block, .lessons-container, .table-responsive, .report-container, .pdf-report-wrapper").forEach((el) => {
+    el.style.boxSizing = "border-box";
+    el.style.width = "100%";
+    el.style.maxWidth = "100%";
+    el.style.minWidth = "0";
+    el.style.marginLeft = "0";
+    el.style.marginRight = "0";
+    el.style.paddingLeft = "0";
+    el.style.paddingRight = "0";
+    el.style.overflow = "visible";
+    el.style.transform = "none";
+    el.scrollLeft = 0;
+  });
+
+  root.querySelectorAll("table").forEach((table) => {
+    const firstRow = table.querySelector("tr");
+    if (!firstRow) return;
+    const cells = Array.from(firstRow.children);
+    const count = cells.length || 1;
+    let widths;
+    if (count === 5) widths = [10, 13, 27, 17, 33];
+    else if (count === 6) widths = [7, 10, 25, 13, 20, 25];
+    else if (count === 4) widths = [12, 18, 45, 25];
+    else widths = Array(count).fill(100 / count);
+
+    const oldColgroup = table.querySelector(":scope > colgroup");
+    if (oldColgroup) oldColgroup.remove();
+    const colgroup = document.createElement("colgroup");
+    widths.forEach((width) => {
+      const col = document.createElement("col");
+      col.style.width = `${width}%`;
+      colgroup.appendChild(col);
+    });
+    table.insertBefore(colgroup, table.firstChild);
+
+    table.style.display = "table";
+    table.style.boxSizing = "border-box";
+    table.style.width = "100%";
+    table.style.minWidth = "0";
+    table.style.maxWidth = "100%";
+    table.style.tableLayout = "fixed";
+    table.style.borderCollapse = "collapse";
+    table.style.marginLeft = "0";
+    table.style.marginRight = "0";
+    table.style.transform = "none";
+    table.querySelectorAll("th, td").forEach((cell) => {
+      cell.style.boxSizing = "border-box";
+      cell.style.minWidth = "0";
+      cell.style.maxWidth = "none";
+      cell.style.whiteSpace = "normal";
+      cell.style.overflow = "visible";
+      cell.style.overflowWrap = "anywhere";
+      cell.style.wordBreak = "normal";
+    });
+  });
+}
+
 function buildReportContainerElement(reportType) {
   const wrapper = document.createElement("div");
   wrapper.style.background = "#ffffff";
   wrapper.style.padding = "14px";
   wrapper.style.color = "#0f172a";
   wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
-  wrapper.style.width = "1040px";
+  wrapper.style.width = "1062px";
+  wrapper.style.boxSizing = "border-box";
 
   const nowStr = new Date().toLocaleString("pt-BR");
 
@@ -3339,9 +3912,9 @@ function buildReportContainerElement(reportType) {
         <div style="font-size:0.84rem;font-weight:700;color:#1e3a8a;">Total de Registros: ${listToRender.length}</div>
       </div>
       ${listToRender.map((p, idx) => {
-      const profs = getAllRoomTeachersNames(p).join(" • ");
-      const activeLessons = (p.lessons || []).filter(l => l.hasClass);
-      return `
+        const profs = getAllRoomTeachersNames(p).join(" • ");
+        const activeLessons = (p.lessons || []).filter(l => l.hasClass);
+        return `
           <div style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;overflow:hidden;page-break-inside:avoid;">
             <div style="background:#1e3a8a;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;font-size:0.86rem;font-weight:700;">
               <span>${idx + 1}. Classe: ${p.className} — Professores: ${profs}</span>
@@ -3369,8 +3942,9 @@ function buildReportContainerElement(reportType) {
             </table>
           </div>
         `;
-    }).join("")}
+      }).join("")}
     `;
+    normalizePdfTables(wrapper, 1034);
     return wrapper;
   }
 
@@ -3408,8 +3982,8 @@ function buildReportContainerElement(reportType) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">${summaryBadges}</div>
       </div>
       ${presentQuarters.map(qIdx => {
-      const qRows = currentPlan.lessons.filter(l => l.q === qIdx);
-      return `
+        const qRows = currentPlan.lessons.filter(l => l.q === qIdx);
+        return `
           <div style="border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px;overflow:hidden;">
             <div style="background:#1e3a8a;color:#fff;padding:6px 10px;font-size:0.82rem;font-weight:700;">
               ${qRanges[qIdx]} — ${currentPlan.quarterNames[qIdx]}
@@ -3442,8 +4016,9 @@ function buildReportContainerElement(reportType) {
             </table>
           </div>
         `;
-    }).join("")}
+      }).join("")}
     `;
+    normalizePdfTables(wrapper, 1034);
     return wrapper;
   }
 
@@ -3482,6 +4057,7 @@ function buildReportContainerElement(reportType) {
     calContainer.style.pageBreakBefore = "always";
     calContainer.appendChild(calClone);
     wrapper.appendChild(calContainer);
+    normalizePdfTables(wrapper, 1034);
     return wrapper;
   }
 
@@ -3505,8 +4081,8 @@ function buildReportContainerElement(reportType) {
         <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc;">
           <strong style="color:#047857;display:block;margin-bottom:4px;">Práticas Devocionais Adotadas</strong>
           ${(currentPlan.practices && currentPlan.practices.length)
-        ? currentPlan.practices.map(p => `<div>✓ ${p}</div>`).join("")
-        : "<div>✓ Leitura bíblica e oração em classe</div>"}
+            ? currentPlan.practices.map(p => `<div>✓ ${p}</div>`).join("")
+            : "<div>✓ Leitura bíblica e oração em classe</div>"}
         </div>
       </div>
 
@@ -3527,36 +4103,108 @@ function buildReportContainerElement(reportType) {
         </div>
       ` : ""}
     `;
+    normalizePdfTables(wrapper, 1034);
     return wrapper;
   }
 
-  // Padrão: "grade_completa"
-  const headerClone = document.getElementById("printPlanHeader").cloneNode(true);
-  headerClone.style.display = "flex";
+  // Grade completa: montar uma versão editorial própria para PDF.
+  // Não clonar a tabela responsiva da tela: seus wrappers/estilos de rolagem
+  // causavam deslocamento horizontal e corte da primeira coluna na captura.
+  const escapePdfText = (value) => String(value ?? "—").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
 
-  const lessonsClone = document.getElementById("lessonsContainer").cloneNode(true);
-  lessonsClone.querySelectorAll(".lesson-teacher-select").forEach(sel => {
-    const selectedOpt = sel.options[sel.selectedIndex];
-    const cleanName = selectedOpt ? selectedOpt.textContent.replace(/^👤\s*/, "").trim() : "";
-    const span = document.createElement("span");
-    span.className = "print-teacher-name";
-    span.style.display = "inline-block";
-    span.textContent = cleanName;
-    sel.replaceWith(span);
+  wrapper.style.width = "1062px"; // 281 mm úteis em A4 paisagem (297 mm - 2 x 8 mm)
+  wrapper.style.maxWidth = "1062px";
+  wrapper.style.minWidth = "1062px";
+  wrapper.style.padding = "0";
+  wrapper.style.margin = "0";
+  wrapper.style.boxSizing = "border-box";
+  wrapper.style.position = "relative";
+  wrapper.style.left = "0";
+  wrapper.style.top = "0";
+  wrapper.style.overflow = "visible";
+
+  const header = document.createElement("div");
+  header.style.cssText = "width:100%;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;margin:0 0 12px;background:#eff6ff;border:1px solid #93c5fd;border-radius:7px;color:#0f172a;font-size:12px;";
+  header.innerHTML = `<div><strong style="display:block;color:#1e3a8a;font-size:15px;">Planejamento Curricular EBD 2027 • PIBJI</strong><span style="color:#475569;">Primeira Igreja Batista em Jardim das Imbuias</span></div><div style="text-align:right;"><strong>Sala / Classe:</strong> ${escapePdfText(currentPlan.className)}<br><strong>Professores:</strong> ${escapePdfText(getAllRoomTeachersNames(currentPlan).join(" • "))}</div>`;
+  wrapper.appendChild(header);
+
+  const quarterRanges = ["Jan – Mar 2027", "Abr – Jun 2027", "Jul – Set 2027", "Out – Dez 2027"];
+  const columnWidths = ["6%", "12%", "13%", "25%", "14%", "30%"];
+  const quarters = [...new Set((currentPlan.lessons || []).map((lesson) => lesson.q))].sort((a, b) => a - b);
+
+  quarters.forEach((qIdx) => {
+    const rows = currentPlan.lessons.filter((lesson) => lesson.q === qIdx);
+    if (!rows.length) return;
+    const activeCount = rows.filter((lesson) => lesson.hasClass).length;
+    const section = document.createElement("section");
+    section.style.cssText = "width:100%;max-width:100%;box-sizing:border-box;margin:0 0 12px;padding:0;overflow:visible;break-inside:auto;page-break-inside:auto;";
+
+    const sectionTitle = document.createElement("div");
+    sectionTitle.style.cssText = "width:100%;box-sizing:border-box;background:#214bb8;color:#fff;padding:8px 11px;border-radius:5px 5px 0 0;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;";
+    sectionTitle.innerHTML = `<span>${qIdx + 1}º Trimestre (${quarterRanges[qIdx] || "2027"}) — ${escapePdfText((currentPlan.quarterNames || [])[qIdx] || "")}</span><span style="white-space:nowrap;">${activeCount} Aulas Confirmadas</span>`;
+    section.appendChild(sectionTitle);
+
+    const table = document.createElement("table");
+    table.style.cssText = "display:table;width:100%;max-width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0;box-sizing:border-box;font-family:Arial,sans-serif;font-size:9px;color:#1f2937;";
+    const colgroup = document.createElement("colgroup");
+    columnWidths.forEach((width) => {
+      const col = document.createElement("col");
+      col.style.width = width;
+      colgroup.appendChild(col);
+    });
+    table.appendChild(colgroup);
+
+    const thead = document.createElement("thead");
+    thead.style.display = "table-header-group";
+    const headerRow = document.createElement("tr");
+    ["LIÇÃO", "DOMINGO / EVENTO", "PROFESSOR", "TEMA & CONTEÚDO TEÓRICO", "TEXTO BÍBLICO", "FOCO DEVOCIONAL & VIVÊNCIA"].forEach((label) => {
+      const th = document.createElement("th");
+      th.textContent = label;
+      th.style.cssText = "padding:6px 5px;background:#eef2f7;color:#475569;text-align:left;font-size:8px;line-height:1.25;border:1px solid #d8e0e8;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;";
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    rows.forEach((lesson) => {
+      const tr = document.createElement("tr");
+      tr.style.cssText = "break-inside:avoid;page-break-inside:avoid;";
+      const values = lesson.hasClass
+        ? [`#${lesson.lessonInQ ?? "—"}`, lesson.date, lesson.teacher || currentPlan.teacherName || "—", lesson.title, lesson.ref, lesson.devotional]
+        : ["Recesso", lesson.date, "—", lesson.calendarNote || lesson.title || "Sem aula regular de EBD", "—", "—"];
+      values.forEach((value, index) => {
+        const td = document.createElement("td");
+        td.textContent = String(value ?? "—");
+        td.style.cssText = "padding:6px 5px;border:1px solid #e2e8f0;vertical-align:top;line-height:1.3;white-space:normal;overflow-wrap:anywhere;word-break:normal;box-sizing:border-box;";
+        if (index === 0 || index === 1) td.style.fontWeight = "700";
+        if (!lesson.hasClass) {
+          td.style.background = "#fff7f7";
+          td.style.color = "#881337";
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    section.appendChild(table);
+    wrapper.appendChild(section);
   });
-  lessonsClone.querySelectorAll("select, .lesson-teacher-tag, .screen-only-label").forEach(el => el.remove());
-  lessonsClone.querySelectorAll(".print-teacher-name, .print-only-label").forEach(el => {
-    el.style.display = "inline-block";
-  });
 
-  const calClone = document.getElementById("printCalendarSection").cloneNode(true);
-  calClone.style.display = "block";
-  calClone.style.marginTop = "20px";
-  calClone.style.pageBreakBefore = "always";
-
-  wrapper.appendChild(headerClone);
-  wrapper.appendChild(lessonsClone);
-  wrapper.appendChild(calClone);
+  const calSource = document.getElementById("printCalendarSection");
+  if (calSource) {
+    const calClone = calSource.cloneNode(true);
+    calClone.style.display = "block";
+    calClone.style.width = "100%";
+    calClone.style.maxWidth = "100%";
+    calClone.style.boxSizing = "border-box";
+    calClone.style.marginTop = "0";
+    calClone.style.pageBreakBefore = "always";
+    calClone.style.breakBefore = "page";
+    wrapper.appendChild(calClone);
+  }
   return wrapper;
 }
 
@@ -3647,10 +4295,15 @@ async function generateReportPdf(reportType = "grade_completa") {
 
   document.body.classList.add("pdf-export-mode");
   const offscreenHost = document.createElement("div");
-  offscreenHost.style.position = "absolute";
-  offscreenHost.style.left = "-12000px";
-  offscreenHost.style.top = "0";
-  offscreenHost.style.width = "1060px";
+  offscreenHost.style.position = "fixed";
+  offscreenHost.style.left = "0px";
+  offscreenHost.style.top = "0px";
+  offscreenHost.style.width = "1062px";
+  offscreenHost.style.maxWidth = "1062px";
+  offscreenHost.style.minWidth = "1062px";
+  offscreenHost.style.overflow = "visible";
+  offscreenHost.style.boxSizing = "border-box";
+  offscreenHost.style.zIndex = "-1";
   offscreenHost.style.background = "#ffffff";
   offscreenHost.style.pointerEvents = "none";
   offscreenHost.appendChild(exportWrapper);
@@ -3661,7 +4314,7 @@ async function generateReportPdf(reportType = "grade_completa") {
       margin: [8, 8, 8, 8],
       filename: pdfFilename,
       image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1060 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1200, backgroundColor: "#ffffff" },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
       pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
     };
@@ -3888,6 +4541,30 @@ function applyRegisteredTopicToManualDate(sundayNum, topicId) {
 function openManualDatesModal() {
   renderManualModeDates();
   openModal("manualDatesModal");
+}
+
+function updateManualAssociationStats() {
+  const scoped = getScopedSundays();
+  const availableSundays = scoped.filter(s => s.hasClass);
+  const assignedCount = availableSundays.filter(s => {
+    const entry = manualLessonsData[s.num];
+    const hasCustom = customTeacherTopics.some(ct => ct.sundayNum === s.num);
+    return (entry && ((entry.title && entry.title.trim()) || (entry.ref && entry.ref.trim()))) || hasCustom;
+  }).length;
+
+  const total = availableSundays.length;
+  const pending = Math.max(0, total - assignedCount);
+  const percent = total ? Math.round((assignedCount / total) * 100) : 0;
+
+  const totalEl = document.getElementById("associationTotalDates");
+  const assignedEl = document.getElementById("associationAssignedCount");
+  const pendingEl = document.getElementById("associationPendingCount");
+  const progressEl = document.getElementById("associationProgressPercent");
+
+  if (totalEl) totalEl.textContent = String(total);
+  if (assignedEl) assignedEl.textContent = String(assignedCount);
+  if (pendingEl) pendingEl.textContent = String(pending);
+  if (progressEl) progressEl.textContent = `${percent}%`;
 }
 
 function updateManualDatesSummaryBox() {
@@ -4202,8 +4879,7 @@ function updateCustomTopicsUI() {
   if (inlineBadge) inlineBadge.textContent = String(customTeacherTopics.length);
   if (totalEl) totalEl.textContent = String(customTeacherTopics.length);
 
-  const scoped = getScopedSundays();
-  const availableCount = scoped.filter(s => s.hasClass).length;
+  const availableCount = getAvailableScopedSundays().length;
   const autoInfoEl = document.getElementById("autoAvailableLessonsInfo");
   if (autoInfoEl) autoInfoEl.textContent = String(availableCount);
 
@@ -4214,8 +4890,8 @@ function updateCustomTopicsUI() {
     const whereBadge = sunObj
       ? `📅 Data informada: ${sunObj.date}`
       : (ct.placement === "quarter"
-        ? `🗓️ ${qNames[ct.q] || "Trimestre"}`
-        : `✨ Divisão automática nas ${availableCount} aulas`);
+          ? `🗓️ ${qNames[ct.q] || "Trimestre"}`
+          : `✨ Divisão automática nas ${availableCount} aulas`);
 
     return `
       <div class="custom-topic-badge">
@@ -4264,7 +4940,7 @@ function loadStoredClasses() {
         return parsed.filter(c => typeof c === "string" && c.trim());
       }
     }
-  } catch (e) { }
+  } catch (e) {}
   return [...DEFAULT_EBD_CLASSES];
 }
 
@@ -4272,7 +4948,7 @@ function syncClassesIntoPlanAndStorage(list) {
   availableClasses = list;
   try {
     safeLocalStorageSet(CLASSES_STORAGE_KEY, JSON.stringify(list));
-  } catch (e) { }
+  } catch (e) {}
 
   if (currentPlan) {
     currentPlan.availableClasses = [...list];
@@ -4286,7 +4962,7 @@ function syncClassesIntoPlanAndStorage(list) {
       });
       safeLocalStorageSet(STORAGE_KEY, JSON.stringify(savedList));
     }
-  } catch (e) { }
+  } catch (e) {}
 }
 
 function saveStoredClasses(list) {
@@ -4648,7 +5324,8 @@ async function generateSelectedQuarterPdf() {
   wrapper.style.padding = "14px";
   wrapper.style.color = "#0f172a";
   wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
-  wrapper.style.width = "1040px";
+  wrapper.style.width = "1062px";
+  wrapper.style.boxSizing = "border-box";
 
   const printHeaderEl = document.getElementById("printPlanHeader");
   if (printHeaderEl) {
@@ -4723,6 +5400,8 @@ async function generateSelectedQuarterPdf() {
     wrapper.appendChild(tableWrap);
   }
 
+  normalizePdfTables(wrapper, 1034);
+
   if (typeof html2pdf === "undefined") {
     if (typeof printSelectedQuarterTable === "function") {
       printSelectedQuarterTable();
@@ -4745,9 +5424,13 @@ async function generateSelectedQuarterPdf() {
   document.body.classList.add("pdf-export-mode");
   const offscreenHost = document.createElement("div");
   offscreenHost.style.position = "absolute";
-  offscreenHost.style.left = "-12000px";
+  offscreenHost.style.left = "0";
   offscreenHost.style.top = "0";
-  offscreenHost.style.width = "1060px";
+  offscreenHost.style.width = "1122px";
+  offscreenHost.style.maxWidth = "1122px";
+  offscreenHost.style.overflow = "visible";
+  offscreenHost.style.boxSizing = "border-box";
+  offscreenHost.style.zIndex = "-1";
   offscreenHost.style.background = "#ffffff";
   offscreenHost.style.pointerEvents = "none";
   offscreenHost.appendChild(wrapper);
@@ -4758,7 +5441,7 @@ async function generateSelectedQuarterPdf() {
       margin: [8, 8, 8, 8],
       filename: pdfFilename,
       image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1060 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1122, width: 1062, backgroundColor: "#ffffff" },
       jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
       pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
     };
@@ -4854,7 +5537,7 @@ function initAppInstallButton() {
   }
 
   if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
-    navigator.serviceWorker.register("sw.js").catch(() => { });
+    navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
   btnInstall.addEventListener("click", async () => {
@@ -4897,6 +5580,79 @@ if (btnDismissSaveConf) {
 }
 
 
+// A pasta escolhida para importação fica lembrada entre sessões por IndexedDB.
+// O navegador só permite reler seus arquivos automaticamente quando a permissão continua concedida.
+const IMPORT_DIRECTORY_DB_NAME = "pibji_ebd_file_handles_v1";
+const IMPORT_DIRECTORY_STORE_NAME = "directories";
+const IMPORT_DIRECTORY_HANDLE_KEY = "ebd_import_directory";
+
+function openImportDirectoryHandleDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("Armazenamento de permissões indisponível neste navegador."));
+      return;
+    }
+    const request = window.indexedDB.open(IMPORT_DIRECTORY_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(IMPORT_DIRECTORY_STORE_NAME)) {
+        db.createObjectStore(IMPORT_DIRECTORY_STORE_NAME);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Não foi possível abrir o armazenamento de pastas."));
+  });
+}
+
+async function persistImportDirectoryHandle(handle) {
+  const db = await openImportDirectoryHandleDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMPORT_DIRECTORY_STORE_NAME, "readwrite");
+      tx.objectStore(IMPORT_DIRECTORY_STORE_NAME).put(handle, IMPORT_DIRECTORY_HANDLE_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Não foi possível lembrar a pasta selecionada."));
+      tx.onabort = () => reject(tx.error || new Error("Não foi possível lembrar a pasta selecionada."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function getPersistedImportDirectoryHandle() {
+  const db = await openImportDirectoryHandleDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMPORT_DIRECTORY_STORE_NAME, "readonly");
+      const request = tx.objectStore(IMPORT_DIRECTORY_STORE_NAME).get(IMPORT_DIRECTORY_HANDLE_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Não foi possível recuperar a pasta lembrada."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function collectCompatibleEbdFilesFromDirectory(dirHandle, parentPath = "") {
+  const found = [];
+  for await (const entry of dirHandle.values()) {
+    const relativePath = [parentPath, entry.name].filter(Boolean).join("/");
+    if (entry.kind === "file" && isCompatibleEbdJsonFilename(entry.name)) {
+      const fileObj = await entry.getFile();
+      found.push({
+        name: fileObj.name,
+        path: relativePath,
+        size: fileObj.size,
+        lastModified: fileObj.lastModified,
+        file: fileObj
+      });
+    } else if (entry.kind === "directory") {
+      found.push(...await collectCompatibleEbdFilesFromDirectory(entry, relativePath));
+    }
+  }
+  return found;
+}
+
 // =========================================================
 // JANELA DE IMPORTAÇÃO DE ARQUIVOS COMPATÍVEIS (ebd_*.json)
 // =========================================================
@@ -4922,65 +5678,87 @@ function updateSelectedImportDirectoryUI(dirPathLabel) {
 
 function openImportPlansModal() {
   renderLocalPlansInImportModal();
+  updateSelectedImportDirectoryUI(selectedImportDirectoryLabel);
+  openModal("importPlansModal");
+
+  // Sempre atualiza a lista ao abrir a janela usando a última pasta autorizada.
+  // O modal aparece imediatamente; a leitura da pasta acontece em seguida.
+  refreshRememberedImportDirectoryOnOpen();
+}
+
+async function refreshRememberedImportDirectoryOnOpen() {
   const emptyBox = document.getElementById("importEmptyMessageBox");
   const dirSection = document.getElementById("importDirectoryFilesSection");
+  let dirHandle = lastDirectoryHandle;
 
-  updateSelectedImportDirectoryUI(selectedImportDirectoryLabel);
-
-  if (listedDirectoryFiles.length > 0) {
-    if (emptyBox) emptyBox.style.display = "none";
-    if (dirSection) dirSection.style.display = "block";
-    renderDirectoryFilesList(listedDirectoryFiles);
-  } else {
-    if (dirSection) dirSection.style.display = "none";
-    const localSaved = getSavedTeachers();
-    if ((!localSaved.length || selectedImportDirectoryLabel) && emptyBox) {
-      emptyBox.style.display = "flex";
-      const detailEl = document.getElementById("importEmptyMessageDetail");
-      if (detailEl) {
-        detailEl.innerHTML = selectedImportDirectoryLabel
-          ? `Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado no diretório <strong>"${selectedImportDirectoryLabel}"</strong>.`
-          : 'Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado ainda. Clique em <strong>"Selecionar Pasta / Diretório"</strong> para verificar uma pasta do computador ou salve um planejamento na Etapa 8.';
-      }
-    } else if (emptyBox) {
-      emptyBox.style.display = "none";
+  if (!dirHandle) {
+    try {
+      dirHandle = await getPersistedImportDirectoryHandle();
+    } catch (err) {
+      console.warn("Não foi possível recuperar a pasta de importação lembrada:", err);
     }
   }
 
-  openModal("importPlansModal");
-}
-
-function renderLocalPlansInImportModal() {
-  const container = document.getElementById("importLocalPlansList");
-  const countEl = document.getElementById("importLocalFilesCount");
-  const sectionEl = document.getElementById("importLocalStorageSection");
-  if (!container) return;
-
-  const list = getSavedTeachers();
-  if (countEl) countEl.textContent = String(list.length);
-
-  if (!list.length) {
-    if (sectionEl) sectionEl.style.display = "none";
-    container.innerHTML = "";
+  if (!dirHandle) {
+    if (listedDirectoryFiles.length || getSavedTeachers().length) {
+      if (emptyBox) emptyBox.style.display = "none";
+      if (dirSection) dirSection.style.display = "block";
+      renderDirectoryFilesList(listedDirectoryFiles);
+    } else {
+      if (dirSection) dirSection.style.display = "none";
+      showImportEmptyState("Nenhuma pasta foi selecionada ainda. Selecione uma pasta ou escolha arquivos JSON para listar.");
+    }
     return;
   }
 
-  if (sectionEl) sectionEl.style.display = "block";
-  container.innerHTML = list.map((t, idx) => {
-    const fileLabel = enforceEbdJsonFilename(t.importedFilename || buildTeacherBackupFilename(t));
-    return `
-      <div class="teacher-item">
-        <div>
-          <strong>📄 ${fileLabel}</strong>
-          <div style="font-size:0.82rem;color:#1e3a8a;font-weight:600;">${t.teacherName} • ${t.className}</div>
-          <div style="font-size:0.76rem;color:#475569;">${t.scopeDescription || "Anual"} • ${t.totalActiveLessons || 52} aula(s) • Atualizado em ${t.updatedAt || t.createdAt || "—"}</div>
-        </div>
-        <div class="teacher-item-actions">
-          <button type="button" class="btn btn-sm btn-primary" onclick="importFromLocalSavedList(${idx})">Importar</button>
-        </div>
-      </div>
-    `;
-  }).join("");
+  lastDirectoryHandle = dirHandle;
+  updateSelectedImportDirectoryUI(dirHandle.name);
+
+  try {
+    const permission = await dirHandle.queryPermission({ mode: "read" });
+    if (permission !== "granted") {
+      listedDirectoryFiles = [];
+      if (dirSection) dirSection.style.display = "none";
+      showImportEmptyState(`A pasta <strong>"${escapeHtml(dirHandle.name)}"</strong> foi lembrada, mas o navegador precisa de autorização para reler seu conteúdo. Clique em <strong>Selecionar Pasta / Diretório</strong> e autorize o acesso.`);
+      return;
+    }
+
+    const matchedFiles = await collectCompatibleEbdFilesFromDirectory(dirHandle, dirHandle.name);
+    matchedFiles.sort((a, b) => b.lastModified - a.lastModified);
+    listedDirectoryFiles = matchedFiles;
+    renderImportDirectoryScanResult(matchedFiles, dirHandle.name);
+  } catch (err) {
+    console.warn("Falha ao atualizar automaticamente a pasta de importação:", err);
+    listedDirectoryFiles = [];
+    if (dirSection) dirSection.style.display = "none";
+    showImportEmptyState(`Não foi possível atualizar a pasta <strong>"${escapeHtml(dirHandle.name)}"</strong>. Selecione a pasta novamente para conceder acesso.`);
+  }
+}
+
+function showImportEmptyState(messageHtml) {
+  const emptyBox = document.getElementById("importEmptyMessageBox");
+  const detailEl = document.getElementById("importEmptyMessageDetail");
+  if (emptyBox) emptyBox.style.display = "flex";
+  if (detailEl) detailEl.innerHTML = messageHtml;
+}
+
+function renderImportDirectoryScanResult(files, directoryName) {
+  const emptyBox = document.getElementById("importEmptyMessageBox");
+  const dirSection = document.getElementById("importDirectoryFilesSection");
+  const hasLocalPlans = getSavedTeachers().length > 0;
+  if (!files.length && !hasLocalPlans) {
+    if (dirSection) dirSection.style.display = "none";
+    showImportEmptyState(`Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado em <strong>"${escapeHtml(directoryName)}"</strong>.`);
+    return;
+  }
+  if (emptyBox) emptyBox.style.display = "none";
+  if (dirSection) dirSection.style.display = "block";
+  renderDirectoryFilesList(files);
+}
+
+function renderLocalPlansInImportModal() {
+  // As grades salvas no navegador aparecem na mesma grade dos arquivos JSON.
+  renderDirectoryFilesList(listedDirectoryFiles);
 }
 
 function importFromLocalSavedList(idx) {
@@ -4999,38 +5777,19 @@ async function selectImportDirectoryAndListFiles() {
       const dirHandle = await window.showDirectoryPicker({ mode: "read" });
       lastDirectoryHandle = dirHandle;
       updateSelectedImportDirectoryUI(dirHandle.name);
-
-      const matchedFiles = [];
-      for await (const entry of dirHandle.values()) {
-        if (entry.kind === "file" && isCompatibleEbdJsonFilename(entry.name)) {
-          const fileObj = await entry.getFile();
-          matchedFiles.push({
-            name: fileObj.name,
-            size: fileObj.size,
-            lastModified: fileObj.lastModified,
-            file: fileObj
-          });
-        }
+      try {
+        await persistImportDirectoryHandle(dirHandle);
+      } catch (persistError) {
+        console.warn("Não foi possível lembrar a pasta selecionada:", persistError);
       }
 
+      const matchedFiles = await collectCompatibleEbdFilesFromDirectory(dirHandle, dirHandle.name);
       matchedFiles.sort((a, b) => b.lastModified - a.lastModified);
       listedDirectoryFiles = matchedFiles;
-
-      if (matchedFiles.length === 0) {
-        if (dirSection) dirSection.style.display = "none";
-        if (emptyBox) {
-          emptyBox.style.display = "flex";
-          if (emptyDetail) {
-            emptyDetail.innerHTML = `Nenhum arquivo compatível (<code>ebd_*.json</code>) foi encontrado no diretório <strong>"${dirHandle.name}"</strong>.`;
-          }
-        }
-        showToast("Não existem nenhum arquivo criado ainda neste diretório.");
-      } else {
-        if (emptyBox) emptyBox.style.display = "none";
-        if (dirSection) dirSection.style.display = "block";
-        renderDirectoryFilesList(matchedFiles);
-        showToast(`${matchedFiles.length} arquivo(s) compatível(is) encontrado(s)!`);
-      }
+      renderImportDirectoryScanResult(matchedFiles, dirHandle.name);
+      showToast(matchedFiles.length
+        ? `${matchedFiles.length} arquivo(s) compatível(is) encontrado(s)!`
+        : "Nenhum arquivo ebd_*.json foi encontrado nesta pasta.");
       return;
     } catch (err) {
       if (err && err.name === "AbortError") return;
@@ -5063,6 +5822,7 @@ function handleDirectoryFallbackFiles(e) {
     .filter(f => isCompatibleEbdJsonFilename(f.name))
     .map(f => ({
       name: f.name,
+      path: f.webkitRelativePath || f.name,
       size: f.size,
       lastModified: f.lastModified,
       file: f
@@ -5091,219 +5851,105 @@ function handleDirectoryFallbackFiles(e) {
 function renderDirectoryFilesList(filesList) {
   const container = document.getElementById("importDirectoryFilesList");
   const countEl = document.getElementById("importDirFilesCount");
+  const sectionEl = document.getElementById("importDirectoryFilesSection");
   if (!container) return;
 
-  if (countEl) countEl.textContent = String(filesList.length);
+  const files = Array.isArray(filesList) ? filesList : [];
+  const localPlans = getSavedTeachers();
+  if (countEl) countEl.textContent = String(files.length + localPlans.length);
+  if (sectionEl) sectionEl.style.display = (files.length || localPlans.length) ? "block" : "none";
 
-  container.innerHTML = filesList.map((item, idx) => {
+  const fileCards = files.map((item, idx) => {
     const dtStr = item.lastModified ? new Date(item.lastModified).toLocaleString("pt-BR") : "";
     const kbSize = Math.max(1, Math.round((item.size || 0) / 1024));
+    const fullAvailablePath = item.path || item.name;
     return `
       <div class="teacher-item" style="border-color:#93c5fd;background:#eff6ff;">
-        <div>
-          <strong>📄 ${item.name}</strong>
-          <div style="font-size:0.78rem;color:#475569;">Tamanho: ${kbSize} KB${dtStr ? ` • Modificado em: ${dtStr}` : ""}</div>
-        </div>
-        <div class="teacher-item-actions">
-          <button type="button" class="btn btn-sm btn-success" onclick="importListedDirectoryFile(${idx})">
-            📥 Importar Arquivo
-          </button>
-        </div>
+        <label style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;cursor:pointer;">
+          <input class="import-item-checkbox import-file-checkbox" type="checkbox" data-import-file-index="${idx}" style="margin-top:4px;width:17px;height:17px;flex:0 0 auto;"/>
+          <span style="min-width:0;overflow-wrap:anywhere;">
+            <strong>📄 ${escapeHtml(item.name)}</strong>
+            <span style="display:block;font-size:0.78rem;color:#334155;overflow-wrap:anywhere;">Caminho: ${escapeHtml(fullAvailablePath)}</span>
+            <span style="display:block;font-size:0.78rem;color:#64748b;">Tamanho: ${kbSize} KB${dtStr ? ` • Modificado em: ${dtStr}` : ""}</span>
+          </span>
+        </label>
       </div>
     `;
   }).join("");
+
+  const localCards = localPlans.map((plan, idx) => {
+    const fileLabel = enforceEbdJsonFilename(plan.importedFilename || buildTeacherBackupFilename(plan));
+    const updatedAt = plan.updatedAt || plan.createdAt || "—";
+    return `
+      <div class="teacher-item" style="border-color:#93c5fd;background:#eff6ff;">
+        <label style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;cursor:pointer;">
+          <input class="import-item-checkbox import-local-plan-checkbox" type="checkbox" data-local-plan-index="${idx}" style="margin-top:4px;width:17px;height:17px;flex:0 0 auto;"/>
+          <span style="min-width:0;overflow-wrap:anywhere;">
+            <strong>📄 ${escapeHtml(fileLabel)}</strong>
+            <span style="display:block;font-size:0.82rem;color:#1e3a8a;font-weight:600;">${escapeHtml(plan.teacherName || "Professor(a) sem nome")} • ${escapeHtml(plan.className || "Classe não informada")}</span>
+            <span style="display:block;font-size:0.78rem;color:#334155;">Origem: Histórico local do aplicativo</span>
+            <span style="display:block;font-size:0.78rem;color:#64748b;">${escapeHtml(plan.scopeDescription || "Anual")} • ${Number(plan.totalActiveLessons) || 52} aula(s) • Atualizado em ${escapeHtml(updatedAt)}</span>
+          </span>
+        </label>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = fileCards + localCards;
+  const selectAll = document.getElementById("importSelectAllDirectoryFiles");
+  if (selectAll) {
+    selectAll.checked = false;
+    selectAll.indeterminate = false;
+  }
+  updateImportSelectedFilesControls();
+}
+
+function updateImportSelectedFilesControls() {
+  const checkboxes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-item-checkbox"));
+  const selectedCount = checkboxes.filter(box => box.checked).length;
+  const button = document.getElementById("btnImportSelectedDirectoryFiles");
+  const selectAll = document.getElementById("importSelectAllDirectoryFiles");
+  if (button) {
+    button.disabled = selectedCount === 0;
+    button.textContent = selectedCount ? `📥 Importar selecionados (${selectedCount})` : "📥 Importar selecionados";
+  }
+  if (selectAll) {
+    selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+  }
+}
+
+function importSelectedDirectoryFiles() {
+  const selectedFileIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-file-checkbox:checked"))
+    .map(box => Number(box.dataset.importFileIndex))
+    .filter(Number.isInteger);
+  const selectedLocalIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-local-plan-checkbox:checked"))
+    .map(box => Number(box.dataset.localPlanIndex))
+    .filter(Number.isInteger);
+  const files = selectedFileIndexes.map(index => listedDirectoryFiles[index]?.file).filter(Boolean);
+
+  if (files.length && selectedLocalIndexes.length) {
+    showToast("Para evitar misturar a abertura de uma grade salva com a importação de arquivos, selecione os arquivos JSON ou uma grade do histórico por vez.", "error");
+    return;
+  }
+  if (files.length) {
+    importEbdJsonFiles(files);
+    return;
+  }
+  if (selectedLocalIndexes.length > 1) {
+    showToast("Selecione apenas uma grade do histórico local por vez para abri-la.", "error");
+    return;
+  }
+  if (selectedLocalIndexes.length === 1) {
+    closeModal("importPlansModal");
+    loadSavedTeacher(selectedLocalIndexes[0]);
+    return;
+  }
+  showToast("Marque ao menos um arquivo ou uma grade para importar.", "error");
 }
 
 function importListedDirectoryFile(idx) {
   const item = listedDirectoryFiles[idx];
   if (!item || !item.file) return;
-
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      closeModal("importPlansModal");
-
-      if (parsed && Array.isArray(parsed.registros)) {
-        if (Array.isArray(parsed.availableClasses) && parsed.availableClasses.length) {
-          saveStoredClasses(parsed.availableClasses);
-          renderClassSelectOptions(parsed.availableClasses[0]);
-          renderClassManagerList();
-        }
-        if (!parsed.registros.length) {
-          showToast("O arquivo consolidado não possui grades salvas.");
-          return;
-        }
-        const list = getSavedTeachers();
-        parsed.registros.forEach(reg => {
-          if (reg && Array.isArray(reg.lessons)) {
-            const existingIdx = list.findIndex(
-              t => t.teacherName.toLowerCase() === (reg.teacherName || "").toLowerCase() && t.className === reg.className
-            );
-            if (existingIdx >= 0) list[existingIdx] = reg;
-            else list.push(reg);
-          }
-        });
-        safeLocalStorageSet(STORAGE_KEY, JSON.stringify(list));
-        localStorage.removeItem(CLEAN_STATE_KEY);
-        updateSavedTeachersUI();
-        if (parsed.registros.length === 1) {
-          applyImportedPlanObject(parsed.registros[0], item.name);
-        } else {
-          openModal("teachersModal");
-          showToast(`${parsed.registros.length} grades importadas! Selecione qual deseja abrir.`);
-        }
-        return;
-      }
-
-      applyImportedPlanObject(parsed, item.name);
-    } catch (err) {
-      showToast("Não foi possível ler o arquivo JSON selecionado.");
-    }
-  };
-  reader.readAsText(item.file, "utf-8");
-}
-
-
-// =========================================================
-// MENUS PERSONALIZADOS PARA SELEÇÃO DE DATAS
-// Replica o padrão visual do menu de navegação entre etapas.
-// O <select> original permanece no DOM para preservar a lógica existente.
-// =========================================================
-function initDateSelectMenus() {
-  const dateSelectIds = [
-    "periodStartSunday",
-    "periodEndSunday",
-    "firstClassSundaySelect",
-    "lastClassSundaySelect",
-    "newEpisodeSunday",
-    "modalTopicSunday"
-  ];
-  const selector = dateSelectIds.map(id => `#${id}`).join(",");
-
-  const refreshDateSelectMenu = (select) => {
-    const wrapper = select?.nextElementSibling;
-    if (!wrapper || !wrapper.classList.contains("date-select-combobox")) return;
-    const value = select.value;
-    const selected = Array.from(select.options).find(option => option.value === value);
-    const label = wrapper.querySelector(".date-select-label");
-    const menu = wrapper.querySelector(".date-select-menu");
-    const appendDateEmphasis = (container, text) => {
-      const content = String(text || "Selecione uma data").trim();
-      const dateMatch = content.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
-      container.replaceChildren();
-      if (!dateMatch) {
-        container.textContent = content;
-        return;
-      }
-      const dateIndex = dateMatch.index;
-      if (dateIndex > 0) container.appendChild(document.createTextNode(content.slice(0, dateIndex)));
-      const date = document.createElement("strong");
-      date.className = "date-select-date-emphasis";
-      date.textContent = dateMatch[0];
-      container.appendChild(date);
-      const afterDate = content.slice(dateIndex + dateMatch[0].length);
-      if (afterDate) container.appendChild(document.createTextNode(afterDate));
-    };
-    if (label) appendDateEmphasis(label, selected ? selected.textContent : "Selecione uma data");
-    if (!menu) return;
-    menu.innerHTML = "";
-    const heading = document.createElement("div");
-    heading.className = "date-select-menu-header";
-    heading.textContent = "SELECIONE UMA DATA";
-    menu.appendChild(heading);
-
-    Array.from(select.options).forEach(option => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "date-select-option" + (option.value === value ? " active" : "");
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", option.value === value ? "true" : "false");
-      const copy = document.createElement("span");
-      copy.className = "date-select-option-text";
-      appendDateEmphasis(copy, option.textContent.trim() || "Selecione");
-      const status = document.createElement("span");
-      status.className = "date-select-option-status";
-      status.textContent = option.value === value ? "✓" : "";
-      item.append(copy, status);
-      item.disabled = option.disabled;
-      item.addEventListener("click", () => {
-        select.value = option.value;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        refreshDateSelectMenu(select);
-        wrapper.classList.remove("open");
-        wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
-      });
-      menu.appendChild(item);
-    });
-  };
-
-  const enhance = (select) => {
-    if (!select || select.dataset.customDateMenu === "true") return;
-    const wrapper = document.createElement("div");
-    wrapper.className = "date-select-combobox";
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.className = "date-select-trigger";
-    trigger.setAttribute("aria-haspopup", "listbox");
-    trigger.setAttribute("aria-expanded", "false");
-    const label = document.createElement("span");
-    label.className = "date-select-label";
-    const chevron = document.createElement("span");
-    chevron.className = "date-select-chevron";
-    chevron.setAttribute("aria-hidden", "true");
-    chevron.textContent = "▾";
-    trigger.append(label, chevron);
-    const menu = document.createElement("div");
-    menu.className = "date-select-menu";
-    menu.setAttribute("role", "listbox");
-    wrapper.append(trigger, menu);
-    select.insertAdjacentElement("afterend", wrapper);
-    select.classList.add("date-select-native-hidden");
-    select.dataset.customDateMenu = "true";
-
-    trigger.addEventListener("click", () => {
-      const willOpen = !wrapper.classList.contains("open");
-      document.querySelectorAll(".date-select-combobox.open").forEach(open => {
-        open.classList.remove("open");
-        open.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
-      });
-      if (willOpen) {
-        refreshDateSelectMenu(select);
-        wrapper.classList.add("open");
-        trigger.setAttribute("aria-expanded", "true");
-      }
-    });
-    select.addEventListener("change", () => refreshDateSelectMenu(select));
-    refreshDateSelectMenu(select);
-  };
-
-  document.querySelectorAll(selector).forEach(enhance);
-  // Captura selects criados posteriormente (ex.: modal de temas personalizados).
-  const observer = new MutationObserver(records => {
-    records.forEach(record => {
-      record.addedNodes.forEach(node => {
-        if (node.nodeType !== 1) return;
-        if (node.matches?.(selector)) enhance(node);
-        node.querySelectorAll?.(selector).forEach(enhance);
-      });
-    });
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  // Fecha os menus ao clicar fora ou pressionar Esc.
-  document.addEventListener("click", event => {
-    if (event.target.closest(".date-select-combobox")) return;
-    document.querySelectorAll(".date-select-combobox.open").forEach(wrapper => {
-      wrapper.classList.remove("open");
-      wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
-    });
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
-    document.querySelectorAll(".date-select-combobox.open").forEach(wrapper => {
-      wrapper.classList.remove("open");
-      wrapper.querySelector(".date-select-trigger")?.setAttribute("aria-expanded", "false");
-    });
-  });
+  importEbdJsonFiles([item.file]);
 }
