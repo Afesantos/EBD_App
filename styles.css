@@ -813,6 +813,16 @@ body.bg-theme-7 {
   color: var(--text);
 }
 
+/* Seletores do período letivo: datas em negrito e pendências em vermelho claro. */
+.date-range-select {
+  font-weight: 700;
+}
+
+.date-range-select.date-not-configured {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
 input[type="text"], select, textarea {
   width: 100%;
   padding: 10px 13px;
@@ -3923,4 +3933,10 @@ body.pdf-export-mode .lessons-table td {
 }
 .brand-badge-link:hover {
   box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
+}
+
+/* Etapa 2: destaca em vermelho os seletores enquanto exibem a opção "Selecione". */
+#step-2 select:has(option:checked[value=""]) {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
 }

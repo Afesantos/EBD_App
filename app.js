@@ -575,13 +575,12 @@ function isSchoolYearConfigured() {
 }
 
 function goToStep(step) {
-  // As Etapas 4 e 5 dependem do período letivo, bloqueia seu acesso
-  // enquanto a primeira e a última aula não estiverem definidas na Etapa 2.
-  if ((step === 5 || step === 6) && !isSchoolYearConfigured()) {
-    showToast("Configure o ano letivo na Etapa 2: selecione a data da primeira e da última aula.", "error");
-    const firstSel = document.getElementById("firstClassSundaySelect");
+  // A partir da Etapa 3 (Escopo & Perfil), o planejamento depende
+  // das duas datas configuradas na Etapa 2 (Calendário PIBJI).
+  // A validação central também cobre botões, atalhos e o menu de etapas.
+  if ([4, 5, 6].includes(Number(step)) && !isSchoolYearConfigured()) {
     goToStep(3);
-    if (firstSel) firstSel.focus();
+    openModal("schoolYearConfigAlertModal");
     return;
   }
 
@@ -617,12 +616,12 @@ function goToStep(step) {
     updateGlobalCounters();
   }
 
-  if (step === 7) {
+  if (step === 5) {
     updateCustomTopicsUI();
     renderManualModeDates();
   }
 
-  if (step === 3) {
+  if (step === 4) {
     const selectedScope = document.querySelector("input[name='planScope']:checked")?.value;
     if (selectedScope === "periodo") {
       const s3Start = parseInt(document.getElementById("periodStartSunday")?.value, 10);
@@ -844,10 +843,19 @@ function initClassRangeControls() {
   const optionsHtml = buildClassRangeOptionsHtml();
   firstSel.innerHTML = optionsHtml;
   lastSel.innerHTML = optionsHtml;
+
+  // Destaca em vermelho claro os seletores que ainda não foram alterados pelo usuário.
+  [firstSel, lastSel].forEach(select => {
+    select.classList.add("date-range-select");
+    select.classList.toggle("date-not-configured", select.dataset.userChanged !== "true");
+  });
+
   firstSel.value = step4DatesExplicitlySet ? String(scopeStartNum) : "";
   lastSel.value = step4DatesExplicitlySet ? String(scopeEndNum) : "";
 
-  const onRangeChange = () => {
+  const onRangeChange = (event) => {
+    event.currentTarget.dataset.userChanged = "true";
+    event.currentTarget.classList.remove("date-not-configured");
     const rawStart = firstSel.value;
     const rawEnd = lastSel.value;
 
@@ -1969,9 +1977,6 @@ function renderLessonsTable(filterQ) {
           <td>
             <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'ref', this.innerText)"><strong>${row.ref}</strong></div>
           </td>
-          <td>
-            <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'devotional', this.innerText)">${row.devotional}</div>
-          </td>
         </tr>
       `;
     }).join("");
@@ -1991,7 +1996,6 @@ function renderLessonsTable(filterQ) {
                 <th style="width:135px">Professor</th>
                 <th>Tema & Conteúdo Teórico (Editável)</th>
                 <th style="width:135px">Texto Bíblico</th>
-                <th>Foco Devocional & Vivência (Editável)</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -4657,7 +4661,7 @@ function renderManualModeDates() {
             <td>
               <span class="date-pill" style="background:#fee2e2;color:#be123c">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
             </td>
-            <td colspan="4"><em>${sun.note || "Domingo sem aula regular da EBD"}</em></td>
+            <td colspan="3"><em>${sun.note || "Domingo sem aula regular da EBD"}</em></td>
           </tr>
         `;
       }
@@ -4707,9 +4711,6 @@ function renderManualModeDates() {
           <td>
             <div class="editable-cell" contenteditable="true" data-placeholder="Ex.: Gn 1.1-31" onblur="updateManualLessonEntry(${sun.num}, 'ref', this.innerText)"><strong>${refDisplay}</strong></div>
           </td>
-          <td>
-            <div class="editable-cell" contenteditable="true" data-placeholder="Aplicação devocional e vivência..." onblur="updateManualLessonEntry(${sun.num}, 'devotional', this.innerText)">${devDisplay}</div>
-          </td>
         </tr>
       `;
     }).join("");
@@ -4729,7 +4730,6 @@ function renderManualModeDates() {
                 <th style="width:135px">Professor</th>
                 <th>Tema & Conteúdo Teórico (Editável)</th>
                 <th style="width:135px">Texto Bíblico</th>
-                <th>Foco Devocional & Vivência (Editável)</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>

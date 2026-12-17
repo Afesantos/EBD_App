@@ -412,13 +412,13 @@
 </div>
 </div>
 <div class="panel-footer">
-<button class="btn btn-ghost" onclick="goToStep(2)" type="button">← Voltar ao Cadastro &amp; Sala</button>
+<button class="btn btn-ghost" onclick="goToStep(3)" type="button">← Voltar ao Calendário PIBJI</button>
 <div style="display:flex; gap:10px; flex-wrap:wrap;">
 <button class="btn btn-outline" onclick="goToStep(6)" type="button">
               ⚡ Modo Rápido (Ir para Grade)
             </button>
-<button class="btn btn-primary" onclick="goToStep(4)" type="button">
-              Próximo: Convenção &amp; Eventos PIBJI →
+<button class="btn btn-primary" onclick="goToStep(5)" type="button">
+              Próximo: Criação da Grade &amp; Temas →
             </button>
 </div>
 </div>
@@ -470,6 +470,7 @@
                   da igreja.</p>
 </div>
 </div>
+<div class="pibji-events-list" id="pibjiEventsList"></div>
 <form class="inline-add-box" id="addEpisodeForm">
 <div class="inline-row">
 <select id="newEpisodeSunday" required=""></select>
@@ -483,7 +484,6 @@
 <button class="btn btn-sm btn-success" type="submit">+ Incluir Evento</button>
 </div>
 </form>
-<div class="pibji-events-list" id="pibjiEventsList"></div>
 </div>
 <div class="conv-card">
 <div class="conv-card-header">
@@ -497,9 +497,9 @@
 </div>
 </div>
 <div class="panel-footer">
-<button class="btn btn-ghost" onclick="goToStep(3)" type="button">← Voltar ao Escopo &amp; Perfil</button>
-<button class="btn btn-primary" onclick="goToStep(5)" type="button">
-            Próximo: Radar de Temas &amp; Eixos Trimestrais →
+<button class="btn btn-ghost" onclick="goToStep(2)" type="button">← Voltar ao Cadastro &amp; Sala</button>
+<button class="btn btn-primary" onclick="goToStep(4)" type="button">
+            Próximo: Escopo &amp; Perfil →
           </button>
 </div>
 </section>
@@ -639,7 +639,7 @@
 <textarea id="teacherNotes" placeholder="Ex.: Gostaria de reservar o domingo do Dia das Mães e o Aniversário da PIBJI para aulas temáticas especiais..." rows="2"></textarea>
 </div>
 <div class="panel-footer">
-<button class="btn btn-ghost" onclick="goToStep(5)" type="button">← Voltar ao Radar de Temas</button>
+<button class="btn btn-ghost" onclick="goToStep(4)" type="button">← Voltar ao Escopo &amp; Perfil</button>
 <button class="btn btn-primary" id="btnGeneratePlan" type="button">
             ✨ Resumo da Grade Curricular <span id="btnGradeSummaryYear">2027</span>
 </button>
@@ -1247,6 +1247,21 @@
           Etapa 5</button>
 </div>
 </div>
+</div>
+<!-- Aviso em janela modal quando o período letivo ainda não foi configurado -->
+<div aria-hidden="true" class="modal-backdrop" id="schoolYearConfigAlertModal">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="schoolYearConfigAlertTitle" style="max-width:520px;">
+    <div class="modal-header">
+      <h3 id="schoolYearConfigAlertTitle">Configure o ano letivo</h3>
+      <button class="modal-close" data-close-modal="schoolYearConfigAlertModal" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0;line-height:1.65;">As datas do ano letivo ainda não foram configuradas. Na Etapa 2, selecione a data da primeira e da última aula para continuar.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" data-close-modal="schoolYearConfigAlertModal" type="button">Entendi</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 <script crossorigin="anonymous" defer="" referrerpolicy="no-referrer" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
