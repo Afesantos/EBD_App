@@ -70,7 +70,7 @@ function enforceCleanStateIfFlagged() {
     if (localStorage.getItem(CLEAN_STATE_KEY) === "true") {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(PROFESSORS_SETTINGS_STORAGE_KEY);
-      localStorage.removeItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY);
+      // Os eventos internos PIBJI são dados permanentes e não são removidos pela limpeza.
       sessionStorage.clear();
       currentPlan = null;
       hasUnsavedEdits = false;
@@ -656,7 +656,7 @@ function initScopeControls() {
   const periodBox = document.getElementById("periodSelectorBox");
 
   const optionsHtml = sundaysState.map(s =>
-    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)</option>`
+    `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
   ).join("");
   startSel.innerHTML = optionsHtml;
   endSel.innerHTML = optionsHtml;
@@ -827,10 +827,16 @@ function initSlider() {
 // =========================================================
 // TELA DE CONVENÇÃO (ETAPA 4) & AÇÕES DE EVENTOS
 // =========================================================
+// Realça somente os algarismos da data nos combos, mantendo trimestre e observações normais.
+function formatDateForOption(date) {
+  const boldDigits = { "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗" };
+  return String(date).replace(/[0-9]/g, digit => boldDigits[digit]);
+}
+
 function buildClassRangeOptionsHtml() {
   const placeholderOpt = `<option value="">Selecione</option>`;
   const sundayOpts = sundaysState.map(s =>
-    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+    `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
   ).join("");
   return placeholderOpt + sundayOpts;
 }
@@ -1042,14 +1048,14 @@ function populateSundayDropdowns() {
   const epSelect = document.getElementById("newEpisodeSunday");
   if (epSelect) {
     epSelect.innerHTML = scoped.map(s =>
-      `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)</option>`
+      `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
     ).join("");
   }
 
   const unforeseenSel = document.getElementById("unforeseenEventSunday");
   if (unforeseenSel) {
     unforeseenSel.innerHTML = scoped.map(s =>
-      `<option value="${s.num}">📅 ${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+      `<option value="${s.num}">📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
     ).join("");
   }
 }
@@ -1105,7 +1111,7 @@ function renderPibjiEventsList() {
 
   container.innerHTML = pibjiSundays.map(s => {
     const dateOptions = sundaysState.map(opt =>
-      `<option value="${opt.num}" ${opt.num === s.num ? "selected" : ""}>📅 ${opt.date}</option>`
+      `<option value="${opt.num}" ${opt.num === s.num ? "selected" : ""}>📅 ${formatDateForOption(opt.date)}</option>`
     ).join("");
 
     return `
@@ -1184,7 +1190,7 @@ function renderUnforeseenEventsList() {
   container.innerHTML = unforeseenEvents.map((ev, idx) => {
     const sunObj = sundaysState.find(s => s.num === ev.sundayNum);
     const dateOptions = scoped.map(s =>
-      `<option value="${s.num}" ${ev.sundayNum === s.num ? "selected" : ""}>📅 ${s.date} (${s.q + 1}º Trim.)</option>`
+      `<option value="${s.num}" ${ev.sundayNum === s.num ? "selected" : ""}>📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
     ).join("");
 
     return `
@@ -3644,7 +3650,7 @@ function clearAllAppData() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(PROFESSORS_SETTINGS_STORAGE_KEY);
-    localStorage.removeItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY);
+    // Mantém a configuração dos eventos internos PIBJI mesmo após "Limpar Tudo".
     sessionStorage.clear();
     safeLocalStorageSet(CLEAN_STATE_KEY, "true");
   } catch (e) {
@@ -3662,6 +3668,15 @@ function clearAllAppData() {
   manualYearDivision = "trimestre";
   unforeseenEvents = [];
   sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
+  // Reaplica os eventos internos salvos para que permaneçam visíveis após a limpeza.
+  try {
+    const savedPibjiEvents = JSON.parse(localStorage.getItem(PIBJI_EVENTS_SETTINGS_STORAGE_KEY) || "null");
+    if (savedPibjiEvents && Array.isArray(savedPibjiEvents.eventosPIBJI)) {
+      applyPibjiEventsToCalendar(savedPibjiEvents.eventosPIBJI);
+    }
+  } catch (err) {
+    console.warn("Não foi possível restaurar os eventos PIBJI após a limpeza:", err);
+  }
   planScopeMode = "anual";
   scopeStartNum = 1;
   scopeEndNum = 52;
@@ -4836,7 +4851,7 @@ function populateModalTopicSundays() {
   sunSel.innerHTML = scoped.map(s => {
     const statusTag = s.hasClass ? "" : " [Sem Aula/Recesso]";
     const noteTag = s.note ? ` — ${s.note}` : "";
-    return `<option value="${s.num}">📅 ${s.date} (${s.q + 1}º Trim.)${noteTag}${statusTag}</option>`;
+    return `<option value="${s.num}">📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${noteTag}${statusTag}</option>`;
   }).join("");
 }
 

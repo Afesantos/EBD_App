@@ -3935,8 +3935,23 @@ body.pdf-export-mode .lessons-table td {
   box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
 }
 
-/* Etapa 2: destaca em vermelho os seletores enquanto exibem a opção "Selecione". */
-#step-2 select:has(option:checked[value=""]) {
-  background-color: #fee2e2 !important;
-  border-color: #fca5a5 !important;
+/* Combos de datas no padrão visual do menu de etapas.
+   O negrito é aplicado somente aos algarismos da data no próprio texto da opção. */
+.date-range-select {
+  font-weight: 500;
+  border-radius: 12px;
+  min-height: 42px;
+}
+
+.date-range-select option {
+  color: var(--text);
+  background: #fff;
+  font-weight: 400;
+  padding: 8px 10px;
+}
+
+.date-range-select option:checked {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  font-weight: 400;
 }
