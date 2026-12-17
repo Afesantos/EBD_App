@@ -23,6 +23,17 @@
       font-weight: 400;
     }
   </style>
+
+<style>
+.continuing-count-control{display:flex;align-items:center;gap:10px;width:100%;max-width:390px;padding:7px;background:#f1f5f9;border:1px solid #dbe4f0;border-radius:14px;box-sizing:border-box}
+.continuing-count-control .count-step-btn{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:0;border-radius:10px;background:#1e40af;color:#fff;font-size:25px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,transform .15s}
+.continuing-count-control .count-step-btn:hover{background:#1d4ed8}
+.continuing-count-control .count-step-btn:active{transform:scale(.96)}
+.continuing-count-control input[type=number]{width:72px;min-width:0;padding:8px 4px;border:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;text-align:center;font-size:23px;font-weight:800;color:#1e3a8a;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.continuing-count-control input[type=number]::-webkit-inner-spin-button,.continuing-count-control input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.continuing-count-control .count-unit{margin-left:auto;padding-right:10px;color:#475569;font-size:13px;font-weight:600;white-space:nowrap}
+.count-helper{display:block;margin-top:7px;color:#64748b;font-size:12px}
+</style>
 </head>
 <body class="bg-theme-1">
 <div class="app-shell">
@@ -225,27 +236,14 @@
 <strong>👥 Equipe de Professores da Sala</strong>
 <p>Deseja cadastrar ou editar outros professores que atuam ou revezam nesta mesma classe?</p>
 </div>
-<button class="btn btn-soft" id="btnOpenCoTeachersScreen" type="button">
-                ➕ Gerenciar Demais Professores (<span id="coTeachersCountBadge">0</span>) →
-              </button>
-</div>
-<div class="step2-update-plan-bar" id="step2UpdatePlanBanner" style="display:none;">
-<div>
-<strong>🔄 Planejamento Ativo Detectado</strong>
-<p id="step2UpdatePlanDesc">Você pode editar o nome, sala, atuação ou equipe acima e atualizar a grade
-                  curricular imediatamente.</p>
-</div>
-<button class="btn btn-success" id="btnUpdatePlanFromStep2" type="button">
-                💾 Salvar Edição e Atualizar Planejamento
+<button class="btn btn-soft" id="btnOpenCoTeachersScreen" type="button" style="white-space: normal; text-align: center; line-height: 1.2;">
+                ➕ <span>Gerenciar Demais<br>Professores (<span id="coTeachersCountBadge">0</span>) →</span>
               </button>
 </div>
 </div>
 <div class="panel-footer">
 <button class="btn btn-ghost" onclick="handleGoHomeFromBrand()" type="button">← Voltar ao início</button>
 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-<button class="btn btn-outline" id="btnGoToCoTeachersStep2" type="button">
-                👥 Demais Professores (<span id="coTeachersFooterCount">0</span>)
-              </button>
 <button class="btn btn-primary" id="btnConfirmTeacherAndClass" type="button">
                 Próximo →
               </button>
@@ -301,7 +299,7 @@
 </div>
 <div class="co-teachers-exclusive-list-wrap">
 <div class="co-teachers-list-header">
-<strong>Professores Adicionais Cadastrados nesta Sala</strong>
+<strong>Professores nessa Sala</strong>
 <span class="hint">Pressione Enter ou clique em "+ Adicionar à Sala" para incluir vários
                   professores.</span>
 </div>
@@ -322,18 +320,17 @@
 <div>
 <span class="eyebrow">Etapa 3 de 5</span>
 <h2>Configuração do Planejamento</h2>
-<p>Defina o período e a forma de organizar os estudos. Essas escolhas orientarão a montagem da grade na
-              próxima etapa.</p>
+<p>Escolha quando deseja estudar, como dividir os conteúdos e se há um estudo que precisa ser concluído.</p>
 </div>
 </div>
 <div class="question-block">
 <h3>1. Qual período deseja planejar?</h3>
-<p class="hint">Você pode organizar o ano inteiro ou somente um intervalo de domingos.</p>
+<p class="hint">Defina quais domingos farão parte deste planejamento. A organização dos temas será escolhida na pergunta seguinte.</p>
 <div class="option-cards two-options" data-radio-group="planScope">
 <label class="option-card selected">
 <input checked="" name="planScope" type="radio" value="anual"/>
 <div class="option-title">📅 Ano completo de 2027</div>
-<div class="option-desc">Considera o calendário anual, incluindo feriados e eventos cadastrados.</div>
+<div class="option-desc">Inclui todos os domingos de 2027. Feriados e eventos só terão aula quando isso estiver confirmado no calendário da igreja.</div>
 </label>
 <label class="option-card">
 <input name="planScope" type="radio" value="periodo"/>
@@ -368,46 +365,46 @@
 </div>
 <div class="question-block">
 <h3>2. Como deseja organizar os estudos?</h3>
-<p class="hint">Essa opção define como os temas serão divididos ao preparar a grade.</p>
+<p class="hint">Escolha o tamanho dos ciclos de estudo. Essa opção não impede que você estude livros bíblicos completos ou partes deles.</p>
 <div class="option-cards" data-radio-group="calendarDivision">
 <label class="option-card">
-<input name="calendarDivision" type="radio" value="por_livro"/>
-<div class="option-title">Por livros bíblicos</div>
-<div class="option-desc">Estude cada livro conforme seu conteúdo, sem divisão fixa por período.</div>
-</label>
-<label class="option-card">
 <input name="calendarDivision" type="radio" value="bimestral"/>
-<div class="option-title">Por bimestres</div>
-<div class="option-desc">Organize os estudos em ciclos de dois meses.</div>
+<div class="option-title">Bimestres</div>
+<div class="option-desc">Divida o planejamento em ciclos de dois meses.</div>
 </label>
 <label class="option-card selected">
 <input checked="" name="calendarDivision" type="radio" value="trimestral"/>
-<div class="option-title">Por trimestres</div>
-<div class="option-desc">Organize os estudos em ciclos de três meses.</div>
+<div class="option-title">Trimestres</div>
+<div class="option-desc">Divida o planejamento em ciclos de três meses.</div>
 </label>
 <label class="option-card">
 <input name="calendarDivision" type="radio" value="semestral"/>
-<div class="option-title">Por semestres</div>
-<div class="option-desc">Organize os estudos em ciclos de seis meses.</div>
+<div class="option-title">Semestres</div>
+<div class="option-desc">Divida o planejamento em ciclos de seis meses.</div>
 </label>
 </div>
 </div>
 <div class="question-block">
-<h3>3. Há algum estudo iniciado em 2026?</h3>
-<p class="hint">Opcional. Preencha somente se a turma precisar concluir um estudo antes de começar um tema
-            novo.</p>
+<label class="checkbox-option" style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:14px;">
+<input id="continuePreviousYearStudies" type="checkbox" onchange="toggleContinuingStudyFields(this.checked)"/>
+<strong>Vou continuar Estudos do ano passado!</strong>
+</label>
+<div id="continuingStudyFields" style="display:none;">
+<h3>Detalhes do estudo em andamento</h3>
+<p class="hint">Informe o estudo em andamento e quantos domingos de aula deste novo ano serão reservados para concluí-lo.</p>
 <div class="form-grid two-cols">
 <div class="field-card">
 <label for="continuingBook">Livro ou série em andamento</label>
 <input id="continuingBook" placeholder="Ex.: Apocalipse (capítulo 8)" type="text"/>
 </div>
 <div class="field-card">
-<label for="continuingLessons">Aulas necessárias para concluir</label>
-<select id="continuingLessons">
-<option value="13">Até 13 aulas (1º trimestre)</option>
-<option value="6">Até 6 aulas</option>
-<option value="0">Nenhuma — iniciar novo tema</option>
-</select>
+<label for="continuingLessons">Quantidade de domingos a reservar em 2027</label>
+<div class="continuing-count-control" role="group" aria-label="Quantidade de domingos a reservar">
+  <button class="count-step-btn" type="button" aria-label="Diminuir quantidade" onclick="adjustContinuingLessons(-1)">−</button>
+  <input id="continuingLessons" type="number" min="1" max="52" step="1" value="1" inputmode="numeric"/>
+  <button class="count-step-btn" type="button" aria-label="Aumentar quantidade" onclick="adjustContinuingLessons(1)">+</button>
+</div>
+</div>
 </div>
 </div>
 </div>

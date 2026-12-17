@@ -14,7 +14,7 @@ let manualYearDivision = "bimestre"; // "trimestre", "bimestre" ou "quadrimestre
 let manualLessonsData = {}; // { [sundayNum]: { title, ref } }
 let planScopeMode = "anual"; // "anual" ou "periodo"
 let scopeStartNum = 1;
-let scopeEndNum = 52;
+let scopeEndNum = sundaysState.length;
 let step4DatesExplicitlySet = false;
 const STORAGE_KEY = "pibji_ebd_2027_teachers_v6";
 const CLEAN_STATE_KEY = "pibji_ebd_2027_clean_state_v1";
@@ -80,7 +80,7 @@ function enforceCleanStateIfFlagged() {
       sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
       planScopeMode = "anual";
       scopeStartNum = 1;
-      scopeEndNum = 52;
+      scopeEndNum = sundaysState.length;
       step4DatesExplicitlySet = false;
     }
   } catch (e) {
@@ -96,6 +96,19 @@ function updateTopbarVisibility(step) {
   } else {
     topbar.style.display = "";
   }
+}
+
+
+// Controle moderno para reservar domingos de continuidade do ano anterior.
+function adjustContinuingLessons(delta) {
+  const input = document.getElementById("continuingLessons");
+  if (!input) return;
+  const min = Number(input.min || 1);
+  const max = Number(input.max || 52);
+  const current = Number.parseInt(input.value, 10) || min;
+  input.value = String(Math.min(max, Math.max(min, current + delta)));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -656,7 +669,7 @@ function initScopeControls() {
   const periodBox = document.getElementById("periodSelectorBox");
 
   const optionsHtml = sundaysState.map(s =>
-    `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
+    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)</option>`
   ).join("");
   startSel.innerHTML = optionsHtml;
   endSel.innerHTML = optionsHtml;
@@ -686,7 +699,7 @@ function initScopeControls() {
     if (planScopeMode === "anual") {
       periodBox.style.display = "none";
       scopeStartNum = 1;
-      scopeEndNum = 52;
+      scopeEndNum = sundaysState.length;
     } else {
       periodBox.style.display = "block";
       let sNum = parseInt(startSel.value, 10);
@@ -827,17 +840,10 @@ function initSlider() {
 // =========================================================
 // TELA DE CONVENÇÃO (ETAPA 4) & AÇÕES DE EVENTOS
 // =========================================================
-// Realça somente os algarismos da data nos combos, mantendo trimestre e observações normais.
-function formatDateForOption(date) {
-  // Mantém a família tipográfica e os algarismos originais do aplicativo.
-  // O destaque em negrito é aplicado pelo elemento <strong> nos combos personalizados.
-  return String(date);
-}
-
 function buildClassRangeOptionsHtml() {
   const placeholderOpt = `<option value="">Selecione</option>`;
   const sundayOpts = sundaysState.map(s =>
-    `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+    `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
   ).join("");
   return placeholderOpt + sundayOpts;
 }
@@ -1049,14 +1055,14 @@ function populateSundayDropdowns() {
   const epSelect = document.getElementById("newEpisodeSunday");
   if (epSelect) {
     epSelect.innerHTML = scoped.map(s =>
-      `<option value="${s.num}">${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
+      `<option value="${s.num}">${s.date} (${s.q + 1}º Trim.)</option>`
     ).join("");
   }
 
   const unforeseenSel = document.getElementById("unforeseenEventSunday");
   if (unforeseenSel) {
     unforeseenSel.innerHTML = scoped.map(s =>
-      `<option value="${s.num}">📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
+      `<option value="${s.num}">📅 ${s.date} (${s.q + 1}º Trim.)${s.note ? " — " + s.note : ""}</option>`
     ).join("");
   }
 }
@@ -1112,7 +1118,7 @@ function renderPibjiEventsList() {
 
   container.innerHTML = pibjiSundays.map(s => {
     const dateOptions = sundaysState.map(opt =>
-      `<option value="${opt.num}" ${opt.num === s.num ? "selected" : ""}>📅 ${formatDateForOption(opt.date)}</option>`
+      `<option value="${opt.num}" ${opt.num === s.num ? "selected" : ""}>📅 ${opt.date}</option>`
     ).join("");
 
     return `
@@ -1191,7 +1197,7 @@ function renderUnforeseenEventsList() {
   container.innerHTML = unforeseenEvents.map((ev, idx) => {
     const sunObj = sundaysState.find(s => s.num === ev.sundayNum);
     const dateOptions = scoped.map(s =>
-      `<option value="${s.num}" ${ev.sundayNum === s.num ? "selected" : ""}>📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)</option>`
+      `<option value="${s.num}" ${ev.sundayNum === s.num ? "selected" : ""}>📅 ${s.date} (${s.q + 1}º Trim.)</option>`
     ).join("");
 
     return `
@@ -1450,6 +1456,14 @@ function assignLessonTeacher(pool, mainRole, activeLessonIndex, quarterIdx, mont
   return pool[activeLessonIndex % pool.length].name;
 }
 
+function toggleContinuingStudyFields(forceState) {
+  const checkbox = document.getElementById("continuePreviousYearStudies");
+  const fields = document.getElementById("continuingStudyFields");
+  if (!checkbox || !fields) return;
+  if (typeof forceState === "boolean") checkbox.checked = forceState;
+  fields.style.display = checkbox.checked ? "block" : "none";
+}
+
 function loadSampleProfile() {
   document.getElementById("teacherName").value = "Prof. Agnaldo Fernandes";
   document.getElementById("teacherRole").value = "Revezamento Semanal (1x1 — Alterna cada domingo)";
@@ -1459,6 +1473,7 @@ function loadSampleProfile() {
   ];
   hasUnsavedEdits = true;
   renderCoTeachersList();
+  toggleContinuingStudyFields(true);
   document.getElementById("continuingBook").value = "Apocalipse (estamos no capítulo 8)";
   document.getElementById("continuingLessons").value = "13";
   document.getElementById("q1Theme").value = "apocalipse_fim";
@@ -1500,7 +1515,9 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   const rotatingPool = getRotatingTeachersPool(teacherName, teacherRole, coTeachers);
   const division = document.querySelector("input[name='calendarDivision']:checked").value;
   const depth = document.querySelector("input[name='depthLevel']:checked")?.value || "equilibrado";
-  const continuingBook = document.getElementById("continuingBook").value.trim();
+  const continuingEnabled = Boolean(document.getElementById("continuePreviousYearStudies")?.checked);
+  const continuingBook = continuingEnabled ? document.getElementById("continuingBook").value.trim() : "";
+  const continuingSundayCount = continuingEnabled ? Math.max(0, parseInt(document.getElementById("continuingLessons")?.value, 10) || 0) : 0;
   const sliderEl = document.getElementById("theoryDevotionalSlider");
   const theoryPct = sliderEl ? parseInt(sliderEl.value, 10) : 60;
   const devPct = 100 - theoryPct;
@@ -1580,6 +1597,7 @@ function generateCurriculumPlan(keepCurrentStep = false) {
   }
 
   let activeLessonSeq = 0;
+  let continuingSundaysReserved = 0;
   const allRows = [];
 
   for (let qIdx = 0; qIdx < 4; qIdx++) {
@@ -1668,6 +1686,16 @@ function generateCurriculumPlan(keepCurrentStep = false) {
           queueCursor++;
         }
 
+        // Reserva os primeiros domingos letivos disponíveis do período para concluir o estudo iniciado em 2026.
+        if (continuingBook && continuingSundaysReserved < continuingSundayCount) {
+          item = {
+            title: `Continuidade: ${continuingBook} (${continuingSundaysReserved + 1}/${continuingSundayCount})`,
+            ref: "Estudo iniciado em 2026 — conclusão",
+            devotional: "Continuação do estudo do ano anterior."
+          };
+          continuingSundaysReserved++;
+        }
+
         const assignedTeacher = (gradeBuildMode === "manual" && manualEntry && manualEntry.teacher && manualEntry.teacher.trim()) ? manualEntry.teacher.trim() : assignLessonTeacher(rotatingPool, teacherRole, activeLessonSeq - 1, qIdx, sun.month);
 
         allRows.push({
@@ -1739,6 +1767,8 @@ function generateCurriculumPlan(keepCurrentStep = false) {
     division,
     depth,
     continuingBook,
+    continuingStudiesEnabled: continuingEnabled,
+    continuingLessons: document.getElementById("continuingLessons")?.value || "13",
     theoryPct,
     devPct,
     practices,
@@ -1920,6 +1950,7 @@ function renderLessonsTable(filterQ) {
       const sunObj = sundaysState.find(s => s.num === row.sundayNum);
       const isHolidayRow = sunObj && (sunObj.type === "holiday" || (sunObj.note && sunObj.note.toLowerCase().includes("feriad")));
       const hasCollision = row.pinnedCount && row.pinnedCount > 1;
+      const isContinuingStudy = /^Continuidade:/i.test(String(row.title || "").trim());
 
       let badgeHtml = "";
       if (row.calendarNote) {
@@ -1979,7 +2010,7 @@ function renderLessonsTable(filterQ) {
             </select>
           </td>
           <td>
-            <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
+            <div class="editable-cell" contenteditable="true" style="${isContinuingStudy ? "background:#fff2b3 !important;" : ""}" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
           </td>
           <td>
             <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'ref', this.innerText)"><strong>${row.ref}</strong></div>
@@ -2450,8 +2481,10 @@ function saveCurrentTeacher(returnToInitialAfter) {
   if (checkedDiv) currentPlan.division = checkedDiv.value;
   const checkedDepth = document.querySelector("input[name='depthLevel']:checked");
   if (checkedDepth) currentPlan.depth = checkedDepth.value;
+  const continueStudiesCheckbox = document.getElementById("continuePreviousYearStudies");
+  currentPlan.continuingStudiesEnabled = Boolean(continueStudiesCheckbox?.checked);
   const contBookEl = document.getElementById("continuingBook");
-  if (contBookEl) currentPlan.continuingBook = contBookEl.value.trim();
+  if (contBookEl) currentPlan.continuingBook = currentPlan.continuingStudiesEnabled ? contBookEl.value.trim() : "";
   const contLessonsEl = document.getElementById("continuingLessons");
   if (contLessonsEl) currentPlan.continuingLessons = contLessonsEl.value;
   currentPlan.practices = Array.from(document.querySelectorAll("#devotionalPractices input:checked")).map(i => i.value);
@@ -3262,27 +3295,27 @@ function removeCoTeacher(id) {
 function renderCoTeachersList() {
   const container = document.getElementById("coTeachersList");
   const badge = document.getElementById("coTeachersCountBadge");
-  const footerBadge = document.getElementById("coTeachersFooterCount");
   const screenTotalEl = document.getElementById("coTeachersScreenTotal");
   if (!container) return;
 
-  if (badge) {
-    badge.textContent = String(coTeachers.length);
-  }
-  if (footerBadge) {
-    footerBadge.textContent = String(coTeachers.length);
-  }
+  if (badge) badge.textContent = String(coTeachers.length);
+
+  const mainTeacherName = (document.getElementById("teacherName")?.value || currentPlan?.teacherName || "").trim();
+  const totalTeam = (mainTeacherName ? 1 : 0) + coTeachers.length;
   if (screenTotalEl) {
-    const totalTeam = 1 + coTeachers.length;
-    screenTotalEl.textContent = totalTeam > 1 ? `${totalTeam} professores` : "1 professor(a)";
+    screenTotalEl.textContent = totalTeam === 1 ? "1 professor(a)" : `${totalTeam} professores`;
   }
 
-  if (!coTeachers.length) {
-    container.innerHTML = `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum professor adicional cadastrado nesta sala ainda. Preencha o nome acima e clique em <strong>"+ Adicionar à Sala"</strong>.</div>`;
-    return;
-  }
+  const mainTeacherHtml = mainTeacherName ? `
+    <div class="co-teacher-chip">
+      <div class="co-teacher-chip-info">
+        <strong>👤 ${mainTeacherName}</strong>
+        <span class="co-teacher-role-pill">Professor(a) titular</span>
+      </div>
+    </div>
+  ` : "";
 
-  container.innerHTML = coTeachers.map(ct => `
+  const additionalTeachersHtml = coTeachers.map(ct => `
     <div class="co-teacher-chip ${editingCoTeacherId === ct.id ? "is-editing" : ""}">
       <div class="co-teacher-chip-info">
         <strong>👤 ${ct.name}</strong>
@@ -3294,6 +3327,8 @@ function renderCoTeachersList() {
       </div>
     </div>
   `).join("");
+
+  container.innerHTML = mainTeacherHtml + additionalTeachersHtml || `<div style="padding:18px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.84rem;color:#64748b;">Nenhum professor cadastrado nesta sala ainda.</div>`;
 }
 
 
@@ -3417,6 +3452,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
     ensureClassOptionExists(currentPlan.className);
     document.getElementById("className").value = currentPlan.className;
   }
+  toggleContinuingStudyFields(Boolean(currentPlan.continuingStudiesEnabled ?? currentPlan.continuingBook));
   if (document.getElementById("continuingBook") && typeof currentPlan.continuingBook === "string") {
     document.getElementById("continuingBook").value = currentPlan.continuingBook;
   }
@@ -3680,7 +3716,7 @@ function clearAllAppData() {
   }
   planScopeMode = "anual";
   scopeStartNum = 1;
-  scopeEndNum = 52;
+  scopeEndNum = sundaysState.length;
   step4DatesExplicitlySet = false;
 
   // Limpa campos de formulário na interface
@@ -3692,6 +3728,7 @@ function clearAllAppData() {
   if (roleSel) roleSel.value = "Revezamento Semanal (1x1 — Alterna cada domingo)";
   const coInput = document.getElementById("coTeacherNameInput");
   if (coInput) coInput.value = "";
+  toggleContinuingStudyFields(false);
   const contBook = document.getElementById("continuingBook");
   if (contBook) contBook.value = "";
   const contLessons = document.getElementById("continuingLessons");
@@ -4643,6 +4680,12 @@ function renderManualModeDates() {
   const hasRegisteredTopics = Array.isArray(customTeacherTopics) && customTeacherTopics.length > 0;
 
   const groupsMap = new Map();
+  const continuePrevious = Boolean(document.getElementById("continuePreviousYearStudies")?.checked);
+  const continuingBook = (document.getElementById("continuingBook")?.value || "").trim();
+  const continuingCount = continuePrevious
+    ? Math.max(0, parseInt(document.getElementById("continuingLessons")?.value, 10) || 0)
+    : 0;
+  let reservedMarked = 0;
   let seqCounter = 0;
 
   scoped.forEach(sun => {
@@ -4652,7 +4695,9 @@ function renderManualModeDates() {
     }
     if (sun.hasClass) {
       seqCounter++;
-      groupsMap.get(grp.index).items.push({ sun, seq: seqCounter });
+      const isContinuing = reservedMarked < continuingCount;
+      if (isContinuing) reservedMarked++;
+      groupsMap.get(grp.index).items.push({ sun, seq: seqCounter, isContinuing });
     } else {
       groupsMap.get(grp.index).items.push({ sun, seq: null });
     }
@@ -4663,7 +4708,7 @@ function renderManualModeDates() {
     let lessonInGroup = 0;
     const activeInGroup = group.items.filter(it => it.sun.hasClass).length;
 
-    const rowsHtml = group.items.map(({ sun, seq }) => {
+    const rowsHtml = group.items.map(({ sun, seq, isContinuing }) => {
       let badgeHtml = "";
       if (sun.note) {
         const cls = !sun.hasClass ? "recess" : (sun.type === "pibji" ? "pibji" : "holiday");
@@ -4705,12 +4750,13 @@ function renderManualModeDates() {
           </div>`
         : "";
 
-      const titleDisplay = savedEntry.title || "";
+      const titleDisplay = savedEntry.title ? escapeHtml(savedEntry.title) : "";
       const refDisplay = savedEntry.ref || "";
       const devDisplay = savedEntry.devotional || "";
+      const reservedRowClass = "";
 
       return `
-        <tr>
+        <tr class="${reservedRowClass}">
           <td><strong>#${lessonInGroup}</strong><br><small style="color:#64748b">Aula ${seq}</small></td>
           <td>
             <span class="date-pill">${sun.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
@@ -4722,7 +4768,7 @@ function renderManualModeDates() {
           </td>
           <td>
             ${topicPickerHtml}
-            <div class="editable-cell" contenteditable="true" data-placeholder="Clique para digitar o tema da aula #${seq}..." onblur="updateManualLessonEntry(${sun.num}, 'title', this.innerText)">${titleDisplay}</div>
+            <div class="editable-cell" contenteditable="true" style="${isContinuing ? "background:#fff2b3 !important;" : ""}" data-placeholder="Continuidade do ano anterior — clique para informar o tema da Aula ${seq}" onfocus="this.dataset.originalPlaceholder=this.dataset.placeholder;this.dataset.placeholder='';" onblur="if(!this.innerText.trim())this.dataset.placeholder=this.dataset.originalPlaceholder||'Continuidade do ano anterior';updateManualLessonEntry(${sun.num}, 'title', this.innerText)">${titleDisplay}</div>
           </td>
           <td>
             <div class="editable-cell" contenteditable="true" data-placeholder="Ex.: Gn 1.1-31" onblur="updateManualLessonEntry(${sun.num}, 'ref', this.innerText)"><strong>${refDisplay}</strong></div>
@@ -4852,7 +4898,7 @@ function populateModalTopicSundays() {
   sunSel.innerHTML = scoped.map(s => {
     const statusTag = s.hasClass ? "" : " [Sem Aula/Recesso]";
     const noteTag = s.note ? ` — ${s.note}` : "";
-    return `<option value="${s.num}">📅 ${formatDateForOption(s.date)} (${s.q + 1}º Trim.)${noteTag}${statusTag}</option>`;
+    return `<option value="${s.num}">📅 ${s.date} (${s.q + 1}º Trim.)${noteTag}${statusTag}</option>`;
   }).join("");
 }
 
@@ -5928,6 +5974,10 @@ function updateImportSelectedFilesControls() {
   if (button) {
     button.disabled = selectedCount === 0;
     button.textContent = selectedCount ? `📥 Importar selecionados (${selectedCount})` : "📥 Importar selecionados";
+  }
+  if (selectAll) {
+    selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
   }
 }
 
