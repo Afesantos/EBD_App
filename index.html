@@ -34,6 +34,214 @@
 .continuing-count-control .count-unit{margin-left:auto;padding-right:10px;color:#475569;font-size:13px;font-weight:600;white-space:nowrap}
 .count-helper{display:block;margin-top:7px;color:#64748b;font-size:12px}
 </style>
+
+<style id="date-range-combobox-styles">
+/* Caixa de seleção personalizada para Datas Inicial e Final (Etapa 2) */
+.date-combo-wrap {
+  position: relative;
+  width: 100%;
+}
+.date-combo-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.date-combo-trigger {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-sizing: border-box;
+}
+.date-combo-trigger:hover {
+  border-color: #93c5fd;
+  background: #f8fafc;
+}
+.date-combo-trigger:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.date-combo-trigger.date-not-configured {
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  color: #991b1b !important;
+}
+.date-combo-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.date-combo-trigger-text .date-combo-date {
+  font-weight: 700;
+}
+.date-combo-trigger-text .date-combo-meta {
+  font-weight: 400;
+  color: #475569;
+  font-size: 0.84rem;
+}
+.date-combo-chevron {
+  font-size: 0.9rem;
+  color: #64748b;
+  flex: 0 0 auto;
+  transition: transform 0.18s ease;
+}
+.date-combo-wrap.open .date-combo-chevron {
+  transform: rotate(180deg);
+}
+.date-combo-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 280px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.08);
+  padding: 8px;
+  z-index: 1200;
+  box-sizing: border-box;
+}
+.date-combo-wrap.open .date-combo-menu {
+  display: block;
+}
+.date-combo-menu-header {
+  padding: 10px 14px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #334155;
+}
+.date-combo-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+  box-sizing: border-box;
+}
+.date-combo-option:last-child {
+  margin-bottom: 0;
+}
+.date-combo-option:hover {
+  background: #f1f5f9;
+}
+.date-combo-option.active {
+  background: #eff6ff;
+}
+.date-combo-option-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.date-combo-num {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.date-combo-option.active .date-combo-num {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.date-combo-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.date-combo-date {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+.date-combo-option.active .date-combo-date {
+  color: #1e3a8a;
+}
+.date-combo-sub {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #64748b;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.date-combo-badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.date-combo-check {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>
+
 </head>
 <body class="bg-theme-1">
 <div class="app-shell">
@@ -144,7 +352,11 @@
             bíblica, equilíbrio devocional e total sintonia com o calendário e os eventos internos da <strong>Primeira
               Igreja Batista em Jardim das Imbuias</strong>.
           </p>
-<div class="welcome-cta-box welcome-cta-top">
+<div class="welcome-cta-box welcome-cta-top" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+<a class="welcome-help-link" href="ajuda/index.html" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;background:rgba(245,158,11,0.16);border:1.5px solid #f59e0b;color:#b45309;font-weight:700;font-size:0.95rem;text-decoration:none;transition:transform 0.15s ease,background 0.15s ease;">
+              <span>💡</span>
+              <span>Clique aqui antes de começar!</span>
+            </a>
 <button class="btn btn-primary btn-lg-welcome" id="btnStartWelcome" type="button">
               Iniciar Planejamento Curricular →
             </button>
@@ -520,13 +732,13 @@
 <div class="question-block">
 <h3>1. Como deseja montar a Grade Curricular 2027?</h3>
 <div class="option-cards two-options" data-radio-group="gradeBuildMode">
-<label class="option-card" id="cardModeManual">
+<label class="option-card selected" id="cardModeManual">
 <input checked="" name="gradeBuildMode" type="radio" value="manual"/>
 <div class="option-title">✍️ Associação Livre</div>
 <div class="option-desc">Você escolhe como dividir o ano (Trimestre, Bimestre ou Quadrimestre) e informa
                 manualmente em quais datas cada tema será ministrado.</div>
 </label>
-<label class="option-card selected" id="cardModeAuto">
+<label class="option-card" id="cardModeAuto">
 <input name="gradeBuildMode" type="radio" value="automatica"/>
 <div class="option-title">✨ Associação Automática</div>
 <div class="option-desc">Os temas cadastrados e os eixos escolhidos são divididos e distribuídos
@@ -692,7 +904,7 @@
 <button class="q-tab" data-q="2" disabled="" type="button">3º Trimestre (Jul–Set)</button>
 <button class="q-tab" data-q="3" disabled="" type="button">4º Trimestre (Out–Dez)</button>
 <!-- ATUALIZAÇÃO COMENTADA: Botão Gerar PDF da tabela/trimestre selecionado -->
-<button class="btn btn-primary btn-sm" id="btnPrintSelectedQuarterTable" onclick="if(typeof generateSelectedQuarterPdf==='function')generateSelectedQuarterPdf()" type="button">📄 Gerar
+<button class="btn btn-primary btn-sm" id="btnPrintSelectedQuarterTable" type="button">📄 Gerar
             PDF</button>
 </div>
 <!-- Cabeçalho exclusivo para Impressão / PDF: Sala e Professores -->

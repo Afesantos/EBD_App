@@ -1,0 +1,11 @@
+RESULTADO DA VERIFICAÇÃO — RECONSTRUÇÃO EBD PIBJI 2027
+
+Testes de lógica/integração com DOM simulado: 24/24 aprovados; 0 falhas.
+Sintaxe JavaScript: app.js, data.js, sw.js, tests.js e run-tests-node.cjs aprovadas.
+HTML: 76 IDs verificados; nenhum duplicado.
+Referências JS -> HTML: todas presentes.
+Scripts locais: data.js, app.js, tests.js; todos os arquivos presentes.
+Calendário-base: 52 domingos de 2027.
+PWA: cache local v8; sem dependência externa obrigatória.
+
+Limite: não foi possível executar automação em navegador gráfico real neste ambiente. Faça uma conferência visual/interativa no navegador após extrair o ZIP, especialmente impressão/PDF, PWA e importação de arquivos.

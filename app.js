@@ -9,7 +9,7 @@ let unforeseenEvents = [];
 let coTeachers = [];
 let editingCoTeacherId = null;
 let importedJsonFilename = null;
-let gradeBuildMode = "automatica"; // "manual" ou "automatica"
+let gradeBuildMode = "manual"; // "manual" ou "automatica"
 let manualYearDivision = "bimestre"; // "trimestre", "bimestre" ou "quadrimestre"
 let manualLessonsData = {}; // { [sundayNum]: { title, ref } }
 let planScopeMode = "anual"; // "anual" ou "periodo"
@@ -30,6 +30,16 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function isSafeHttpUrl(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(String(url), window.location.origin);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 function deepClone(obj) {
@@ -492,13 +502,13 @@ function updateTopbarNavState() {
   if (btnGrade) {
     btnGrade.disabled = !available;
     btnGrade.classList.toggle("is-locked", !available);
-    btnGrade.classList.toggle("active-view", currentStep === 8);
+    btnGrade.classList.toggle("active-view", currentStep === 6);
     btnGrade.title = available
       ? "Abrir a Grade Curricular 2027 cadastrada"
       : "Disponível somente após gerar ou cadastrar um Planejamento";
   }
   if (btnLinks) {
-    btnLinks.classList.toggle("active-view", currentStep === 9);
+    btnLinks.classList.toggle("active-view", currentStep === 7);
   }
 }
 
@@ -927,6 +937,7 @@ function initClassRangeControls() {
 
   firstSel.addEventListener("change", onRangeChange);
   lastSel.addEventListener("change", onRangeChange);
+  initAllDateRangeComboboxes();
 }
 
 function syncClassRangeDropdowns(readFromSelects = false) {
@@ -974,6 +985,8 @@ function syncClassRangeDropdowns(readFromSelects = false) {
       lastSel.value = String(scopeEndNum);
     }
   }
+  syncDateRangeComboUI(firstSel);
+  syncDateRangeComboUI(lastSel);
 }
 
 function initConventionScreen() {
@@ -1081,7 +1094,7 @@ function renderHolidayConfirmations() {
     <div class="holiday-row ${s.hasClass ? "" : "no-class"}">
       <div class="holiday-info">
         <strong>${s.date} • ${s.q + 1}º Trimestre</strong>
-        <span>${s.note || "Feriado / Emenda"}</span>
+        <span>${escapeHtml(s.note || "Feriado / Emenda")}</span>
       </div>
       <select class="toggle-class-select" onchange="toggleSundayClass(${s.num}, this.value)">
         <option value="yes" ${s.hasClass ? "selected" : ""}>✅ Haverá Aula EBD</option>
@@ -1124,7 +1137,7 @@ function renderPibjiEventsList() {
     return `
       <div class="pibji-event-row ${s.hasClass ? "" : "no-class"}">
         <div class="pibji-event-top">
-          <div class="pibji-event-title-edit" contenteditable="true" title="Clique para editar o nome do evento" onblur="editPibjiEventTitle(${s.num}, this.innerText)">${s.note}</div>
+          <div class="pibji-event-title-edit" contenteditable="true" title="Clique para editar o nome do evento" onblur="editPibjiEventTitle(${s.num}, this.innerText)">${escapeHtml(s.note)}</div>
           <button type="button" class="btn-icon-del" title="Remover evento" onclick="removePibjiEvent(${s.num})">✕</button>
         </div>
         <div class="pibji-event-controls">
@@ -1203,7 +1216,7 @@ function renderUnforeseenEventsList() {
     return `
       <div class="custom-topic-badge" style="border-left-color:${ev.hasClass ? "#059669" : "#e11d48"};">
         <div>
-          <strong>⚠️ ${ev.title}</strong>
+          <strong>⚠️ ${escapeHtml(ev.title)}</strong>
           <span style="margin-left:6px;font-size:0.76rem;font-weight:700;padding:2px 8px;border-radius:999px;background:${ev.hasClass ? "#d1fae5" : "#ffe4e6"};color:${ev.hasClass ? "#065f46" : "#be123c"};">
             ${ev.hasClass ? "✅ Com Aula EBD" : "🚫 Sem Aula EBD"}
           </span>
@@ -1967,7 +1980,7 @@ function renderLessonsTable(filterQ) {
       let badgeHtml = "";
       if (row.calendarNote) {
         const cls = !row.hasClass ? "recess" : (row.calendarType === "pibji" ? "pibji" : "holiday");
-        badgeHtml = `<div class="event-badge ${cls}">${row.calendarNote}</div>`;
+        badgeHtml = `<div class="event-badge ${cls}">${escapeHtml(row.calendarNote)}</div>`;
       }
 
       // Controle direto na Etapa 7 para alterar domingos próximos a feriados (Com Aula / Sem Aula)
@@ -1991,7 +2004,7 @@ function renderLessonsTable(filterQ) {
               <span class="date-pill editable-cell" contenteditable="true" style="background:#fee2e2;color:#be123c" onblur="updateLessonDate(${rowIdxInPlan}, this.innerText)">${row.date}</span>${badgeHtml ? `<br>${badgeHtml}` : ""}
               ${holidayActionHtml}
             </td>
-            <td colspan="4"><em>${row.title}</em></td>
+            <td colspan="4"><em>${escapeHtml(row.title)}</em></td>
           </tr>
         `;
       }
@@ -2006,7 +2019,7 @@ function renderLessonsTable(filterQ) {
       }
 
       const teacherOptionsHtml = roomTeachers.map(rt =>
-        `<option value="${rt.name.replace(/"/g, '&quot;')}" ${rt.name === assignedName ? "selected" : ""}>👤 ${rt.name}</option>`
+        `<option value="${escapeHtml(rt.name)}" ${rt.name === assignedName ? "selected" : ""}>👤 ${escapeHtml(rt.name)}</option>`
       ).join("") + `<option value="__custom__">✏️ Digitar outro nome...</option>`;
 
       return `
@@ -2022,10 +2035,10 @@ function renderLessonsTable(filterQ) {
             </select>
           </td>
           <td>
-            <div class="editable-cell" contenteditable="true" style="${isContinuingStudy ? "background:#fff2b3 !important;" : ""}" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${row.title}</div>
+            <div class="editable-cell" contenteditable="true" style="${isContinuingStudy ? "background:#fff2b3 !important;" : ""}" onblur="updateLessonField(${rowIdxInPlan}, 'title', this.innerText)">${escapeHtml(row.title)}</div>
           </td>
           <td>
-            <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'ref', this.innerText)"><strong>${row.ref}</strong></div>
+            <div class="editable-cell" contenteditable="true" onblur="updateLessonField(${rowIdxInPlan}, 'ref', this.innerText)"><strong>${escapeHtml(row.ref)}</strong></div>
           </td>
         </tr>
       `;
@@ -2034,7 +2047,7 @@ function renderLessonsTable(filterQ) {
     return `
       <div class="quarter-block" data-quarter-index="${qIdx}">
         <div class="quarter-block-header">
-          <h3>${qIdx + 1}º Trimestre (${qRanges[qIdx]}) — ${currentPlan.quarterNames[qIdx]}</h3>
+          <h3>${qIdx + 1}º Trimestre (${qRanges[qIdx]}) — ${escapeHtml(currentPlan.quarterNames[qIdx])}</h3>
           <span>${activeInQ} Aulas Confirmadas</span>
         </div>
         <div class="table-responsive">
@@ -2585,7 +2598,7 @@ function resetFormForNewTeacher() {
   importedJsonFilename = null;
   hasUnsavedEdits = false;
   goToStep(1);
-  showToast(`Arquivo "${jsonFilename}" salvo na pasta Downloads e nos Registros Salvos! Você voltou à tela inicial.`);
+  showToast("Formulário limpo! Você voltou à tela inicial.");
 }
 
 function updateSavedTeachersUI() {
@@ -2627,7 +2640,7 @@ function updateSavedTeachersUI() {
   container.innerHTML = indexedList.map(t => `
     <div class="teacher-item" style="${t.isCurrentTeacher ? "border-color:#2563eb;background:#eff6ff;" : ""}">
       <div>
-        <strong>${t.teacherName}</strong> ${t.isCurrentTeacher ? `<span style="background:#1d4ed8;color:#fff;font-size:0.68rem;padding:2px 6px;border-radius:4px;margin-left:4px;">Ativo</span>` : ""} • <span style="color:#1d4ed8;font-weight:600">${t.className}</span>
+        <strong>${escapeHtml(t.teacherName)}</strong> ${t.isCurrentTeacher ? `<span style="background:#1d4ed8;color:#fff;font-size:0.68rem;padding:2px 6px;border-radius:4px;margin-left:4px;">Ativo</span>` : ""} • <span style="color:#1d4ed8;font-weight:600">${escapeHtml(t.className)}</span>
         <div style="font-size:0.8rem;color:#475569">${t.scopeDescription || "Anual"} | ${t.totalActiveLessons || 52} aulas${t.coTeachers && t.coTeachers.length ? ` • Demais profs.: ${t.coTeachers.map(c => c.name).join(", ")}` : ""}</div>
         <div style="font-size:0.76rem;color:#047857;font-weight:600">Criado em: ${t.createdAt || t.updatedAt} • Atualizado: ${t.updatedAt}</div>
       </div>
@@ -2696,8 +2709,10 @@ function loadSavedTeacher(idx) {
      currentPlan.scopeStartNum >= 1 && currentPlan.scopeEndNum <= sundaysState.length)
   );
   step4DatesExplicitlySet = hasImportedRange;
-  scopeStartNum = hasImportedRange ? currentPlan.scopeStartNum : 1;
-  scopeEndNum = hasImportedRange ? currentPlan.scopeEndNum : sundaysState.length;
+  const rawStart = hasImportedRange ? Number(currentPlan.scopeStartNum) : 1;
+  const rawEnd = hasImportedRange ? Number(currentPlan.scopeEndNum) : sundaysState.length;
+  scopeStartNum = Number.isInteger(rawStart) ? Math.min(Math.max(rawStart, 1), sundaysState.length) : 1;
+  scopeEndNum = Number.isInteger(rawEnd) ? Math.min(Math.max(rawEnd, scopeStartNum), sundaysState.length) : sundaysState.length;
 
   refreshConventionLists();
   updateGlobalCounters();
@@ -3023,18 +3038,20 @@ function renderUsefulLinks() {
   const allLinks = typeof DEFAULT_USEFUL_LINKS !== "undefined" ? DEFAULT_USEFUL_LINKS : [];
 
   container.innerHTML = allLinks.map(link => {
+    const safeUrl = isSafeHttpUrl(link.url) ? escapeHtml(link.url) : "#";
+    const safeFilename = escapeHtml(link.filename || "documento.pdf");
     const actionBtn = link.isPdfDownload
-      ? `<a href="${link.url}" download="${link.filename}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" onclick="triggerDirectPdfDownload(event, '${link.url}', '${link.filename}')">⬇️ Baixar PDF</a>`
-      : `<a href="${link.url}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-soft">Abrir ↗</a>`;
+      ? `<a href="${safeUrl}" download="${safeFilename}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" onclick="triggerDirectPdfDownload(event, '${safeUrl}', '${safeFilename}')">⬇️ Baixar PDF</a>`
+      : `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-soft">Abrir ↗</a>`;
 
     return `
       <div class="useful-link-item">
         <div>
-          <span class="link-cat-badge">${link.category}</span>
-          <a href="${link.url}" ${link.isPdfDownload ? `download="${link.filename}"` : ""} target="_blank" rel="noopener noreferrer" class="link-item-title">
-            ${link.title} ↗
+          <span class="link-cat-badge">${escapeHtml(link.category)}</span>
+          <a href="${safeUrl}" ${link.isPdfDownload ? `download="${safeFilename}"` : ""} target="_blank" rel="noopener noreferrer" class="link-item-title">
+            ${escapeHtml(link.title)} ↗
           </a>
-          <p class="link-item-desc">${link.desc}</p>
+          <p class="link-item-desc">${escapeHtml(link.desc)}</p>
         </div>
         <div class="link-item-actions">
           ${actionBtn}
@@ -3321,7 +3338,7 @@ function renderCoTeachersList() {
   const mainTeacherHtml = mainTeacherName ? `
     <div class="co-teacher-chip">
       <div class="co-teacher-chip-info">
-        <strong>👤 ${mainTeacherName}</strong>
+        <strong>👤 ${escapeHtml(mainTeacherName)}</strong>
         <span class="co-teacher-role-pill">Professor(a) titular</span>
       </div>
     </div>
@@ -3330,8 +3347,8 @@ function renderCoTeachersList() {
   const additionalTeachersHtml = coTeachers.map(ct => `
     <div class="co-teacher-chip ${editingCoTeacherId === ct.id ? "is-editing" : ""}">
       <div class="co-teacher-chip-info">
-        <strong>👤 ${ct.name}</strong>
-        <span class="co-teacher-role-pill">${ct.role}</span>
+        <strong>👤 ${escapeHtml(ct.name)}</strong>
+        <span class="co-teacher-role-pill">${escapeHtml(ct.role)}</span>
       </div>
       <div class="co-teacher-chip-actions">
         <button type="button" class="btn-icon-edit" title="Editar professor(a)" onclick="startEditCoTeacher('${ct.id}')">✏️ Editar</button>
@@ -3713,8 +3730,14 @@ function clearAllAppData() {
   coTeachers = [];
   customTeacherTopics = [];
   manualLessonsData = {};
-  gradeBuildMode = "automatica";
-  manualYearDivision = "trimestre";
+  gradeBuildMode = "manual";
+  manualYearDivision = "bimestre";
+  document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
+    const match = r.value === gradeBuildMode;
+    r.checked = match;
+    const card = r.closest(".option-card");
+    if (card) card.classList.toggle("selected", match);
+  });
   unforeseenEvents = [];
   sundaysState = JSON.parse(JSON.stringify(INITIAL_PIBJI_SUNDAYS_2027));
   // Reaplica os eventos internos salvos para que permaneçam visíveis após a limpeza.
@@ -4477,7 +4500,7 @@ function initStep7ModeControls() {
   if (!manualPanel || !autoPanel) return;
 
   const syncModeUI = () => {
-    const selectedMode = document.querySelector("input[name='gradeBuildMode']:checked")?.value || "automatica";
+    const selectedMode = document.querySelector("input[name='gradeBuildMode']:checked")?.value || "manual";
     gradeBuildMode = selectedMode;
     if (selectedMode === "manual") {
       manualPanel.style.display = "block";
@@ -5082,11 +5105,11 @@ function updateCustomTopicsUI() {
       <div class="custom-topic-badge">
         <div style="flex:1;min-width:220px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
-            <strong style="color:#0f172a;">📖 ${ct.title}</strong>
-            <span style="background:#dbeafe;color:#1e40af;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${ct.ref}</span>
-            <span style="background:#ecfdf5;color:#065f46;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${whereBadge}</span>
+            <strong style="color:#0f172a;">📖 ${escapeHtml(ct.title)}</strong>
+            <span style="background:#dbeafe;color:#1e40af;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${escapeHtml(ct.ref)}</span>
+            <span style="background:#ecfdf5;color:#065f46;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;">${escapeHtml(whereBadge)}</span>
           </div>
-          <div style="font-size:0.78rem;color:#475569;">${ct.devotional}</div>
+          <div style="font-size:0.78rem;color:#475569;">${escapeHtml(ct.devotional)}</div>
         </div>
         <div class="custom-topic-actions">
           <button type="button" class="btn-icon-del" title="Remover tema" onclick="removeCustomTopicById('${ct.id}')">✕</button>
@@ -5195,7 +5218,7 @@ function renderClassManagerList() {
     return `
       <div class="class-manager-item ${isSel ? "is-selected" : ""}">
         <span class="class-manager-item-name" title="Clique para selecionar esta classe" style="cursor:pointer;" onclick="selectClassFromManager(${idx})">
-          ${isSel ? "✅ " : ""}${cls}
+          ${isSel ? "✅ " : ""}${escapeHtml(cls)}
         </span>
         <div class="class-manager-item-actions">
           <button type="button" class="btn-icon-edit" title="Alterar nome desta classe" onclick="renameClassItem(${idx})">✏️</button>
@@ -6137,4 +6160,174 @@ function importListedDirectoryFile(idx) {
   const item = listedDirectoryFiles[idx];
   if (!item || !item.file) return;
   importEbdJsonFiles([item.file]);
+}
+
+
+// =========================================================
+// COMBOBOX PERSONALIZADA PARA DATAS INICIAL E FINAL (ETAPA 2)
+// =========================================================
+function buildDateRangeComboMenuItems(selectId) {
+  const placeholderLabel = "Selecione uma data";
+  const items = [
+    `<button type="button" class="date-combo-option" data-value="" role="option" aria-selected="false">
+      <span class="date-combo-option-main">
+        <span class="date-combo-num">—</span>
+        <span class="date-combo-body">
+          <span class="date-combo-date" style="font-weight:400;color:#64748b;">${placeholderLabel}</span>
+          <span class="date-combo-sub">Nenhuma data selecionada</span>
+        </span>
+      </span>
+    </button>`
+  ];
+
+  sundaysState.forEach(s => {
+    const metaParts = [`${s.q + 1}º Trim.`];
+    if (s.note) metaParts.push(s.note);
+    if (!s.hasClass) metaParts.push("Sem aula");
+    const subText = escapeHtml(metaParts.join(" • "));
+    items.push(
+      `<button type="button" class="date-combo-option" data-value="${s.num}" role="option" aria-selected="false">
+        <span class="date-combo-option-main">
+          <span class="date-combo-num">${s.num}</span>
+          <span class="date-combo-body">
+            <span class="date-combo-date">${escapeHtml(s.date)}</span>
+            <span class="date-combo-sub">${subText}</span>
+          </span>
+        </span>
+        <span class="date-combo-status"></span>
+      </button>`
+    );
+  });
+
+  return items.join("");
+}
+
+function syncDateRangeComboUI(selectEl) {
+  if (!selectEl) return;
+  const wrap = selectEl.closest(".date-combo-wrap");
+  if (!wrap) return;
+  const trigger = wrap.querySelector(".date-combo-trigger");
+  const triggerText = wrap.querySelector(".date-combo-trigger-text");
+  const menu = wrap.querySelector(".date-combo-menu");
+  const val = String(selectEl.value || "");
+
+  const isEmpty = val === "";
+  if (trigger) {
+    trigger.classList.toggle("date-not-configured", isEmpty && selectEl.dataset.userChanged !== "true");
+  }
+
+  if (triggerText) {
+    if (isEmpty) {
+      triggerText.innerHTML = `<span class="date-combo-meta">Selecione</span>`;
+    } else {
+      const sun = sundaysState.find(s => String(s.num) === val);
+      if (sun) {
+        const sub = `${sun.q + 1}º Trim.${sun.note ? " — " + escapeHtml(sun.note) : ""}`;
+        triggerText.innerHTML = `<span class="date-combo-date">${escapeHtml(sun.date)}</span> <span class="date-combo-meta">(${sub})</span>`;
+      } else {
+        triggerText.textContent = "Selecione";
+      }
+    }
+  }
+
+  if (menu) {
+    menu.querySelectorAll(".date-combo-option").forEach(opt => {
+      const isSelected = String(opt.dataset.value || "") === val;
+      opt.classList.toggle("active", isSelected);
+      opt.setAttribute("aria-selected", String(isSelected));
+      const statusEl = opt.querySelector(".date-combo-status");
+      if (statusEl) {
+        statusEl.innerHTML = isSelected
+          ? `<span class="date-combo-badge">Atual</span>`
+          : "";
+      }
+    });
+  }
+}
+
+function setupDateRangeCombobox(selectId, headerTitle) {
+  const selectEl = document.getElementById(selectId);
+  if (!selectEl) return;
+
+  let wrap = selectEl.closest(".date-combo-wrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.className = "date-combo-wrap";
+    selectEl.parentNode.insertBefore(wrap, selectEl);
+    wrap.appendChild(selectEl);
+    selectEl.classList.add("date-combo-native-hidden");
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "date-combo-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.innerHTML = `<span class="date-combo-trigger-text"></span><span class="date-combo-chevron" aria-hidden="true">▾</span>`;
+
+    const menu = document.createElement("div");
+    menu.className = "date-combo-menu";
+    menu.setAttribute("role", "listbox");
+    menu.innerHTML = `<div class="date-combo-menu-header">${escapeHtml(headerTitle)}</div><div class="date-combo-options"></div>`;
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    const closeThis = () => {
+      wrap.classList.remove("open");
+      trigger.setAttribute("aria-expanded", "false");
+    };
+
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !wrap.classList.contains("open");
+      document.querySelectorAll(".date-combo-wrap.open").forEach(other => {
+        if (other !== wrap) {
+          other.classList.remove("open");
+          const ot = other.querySelector(".date-combo-trigger");
+          if (ot) ot.setAttribute("aria-expanded", "false");
+        }
+      });
+      wrap.classList.toggle("open", willOpen);
+      trigger.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        const activeOpt = menu.querySelector(".date-combo-option.active");
+        if (activeOpt && typeof activeOpt.scrollIntoView === "function") {
+          activeOpt.scrollIntoView({ block: "nearest" });
+        }
+      }
+    });
+
+    menu.addEventListener("click", (e) => {
+      const opt = e.target.closest(".date-combo-option");
+      if (!opt) return;
+      e.stopPropagation();
+      selectEl.value = opt.dataset.value;
+      selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+      closeThis();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!wrap.contains(e.target)) closeThis();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && wrap.classList.contains("open")) {
+        closeThis();
+        trigger.focus();
+      }
+    });
+
+    selectEl.addEventListener("change", () => syncDateRangeComboUI(selectEl));
+  }
+
+  const optionsContainer = wrap.querySelector(".date-combo-options");
+  if (optionsContainer) {
+    optionsContainer.innerHTML = buildDateRangeComboMenuItems(selectId);
+  }
+  syncDateRangeComboUI(selectEl);
+}
+
+function initAllDateRangeComboboxes() {
+  setupDateRangeCombobox("firstClassSundaySelect", "Selecionar Data Inicial");
+  setupDateRangeCombobox("lastClassSundaySelect", "Selecionar Data Final");
 }
