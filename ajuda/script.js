@@ -100,3 +100,12 @@ if (closeHelpBtn) {
     window.location.href = '../index.html';
   });
 }
+
+
+// Evita retangulo de foco azul/cinza apos toque em dispositivos moveis
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('button, .tap-zone');
+  if (el && typeof el.blur === 'function') {
+    requestAnimationFrame(() => el.blur());
+  }
+}, { passive: true });

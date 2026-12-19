@@ -512,3 +512,28 @@ p {
   transform: translateY(-50%) scale(1.08);
   background: rgba(255, 255, 255, 0.24);
 }
+
+
+/* Remove mobile tap flash/rectangles across interactive & tap elements */
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+button, [role="button"], .tap-zone, .icon-btn, .rail-btn, .close-help-btn {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+button:focus,
+button:focus-visible,
+button:active,
+.tap-zone:focus,
+.tap-zone:focus-visible,
+.tap-zone:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
