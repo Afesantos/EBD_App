@@ -4,15 +4,13 @@ const slideCounter = document.getElementById('slideCounter');
 const playPauseBtn = document.getElementById('playPauseBtn');
 const pauseIcon = document.getElementById('pauseIcon');
 const playIcon = document.getElementById('playIcon');
-const likeBtn = document.getElementById('likeBtn');
-const likeCount = document.getElementById('likeCount');
+const homeBtn = document.getElementById('homeBtn');
 
 const DURATION_MS = 9000; // 9 segundos por slide
 let currentIndex = 0;
 let elapsed = 0;
 let isPaused = false;
 let lastTick = performance.now();
-let liked = false;
 
 // Build progress bars
 const fills = slides.map(() => {
@@ -74,11 +72,11 @@ document.getElementById('nextBtn').addEventListener('click', nextSlide);
 document.getElementById('prevBtn').addEventListener('click', prevSlide);
 playPauseBtn.addEventListener('click', togglePause);
 
-likeBtn.addEventListener('click', () => {
-  liked = !liked;
-  likeBtn.classList.toggle('liked', liked);
-  likeCount.textContent = liked ? 129 : 128;
-});
+if (homeBtn) {
+  homeBtn.addEventListener('click', () => {
+    window.location.href = '../index.html';
+  });
+}
 
 // Keyboard support
 window.addEventListener('keydown', (e) => {
