@@ -146,6 +146,17 @@ body {
   bottom: 52px;
   z-index: 15;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  background: transparent;
+}
+.tap-zone:focus,
+.tap-zone:active {
+  outline: none;
+  background: transparent;
 }
 .tap-left { left: 0; width: 32%; }
 .tap-right { right: 0; left: 32%; }
