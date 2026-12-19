@@ -148,7 +148,7 @@ body {
   cursor: pointer;
 }
 .tap-left { left: 0; width: 32%; }
-.tap-right { right: 56px; left: 32%; }
+.tap-right { right: 0; left: 32%; }
 
 /* Slides */
 .slides-viewport {
