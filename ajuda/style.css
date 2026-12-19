@@ -483,3 +483,21 @@ p {
     bottom: max(14px, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Floating Play/Pause button positioned at middle right */
+.floating-pause-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  z-index: 35;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.floating-pause-btn:hover {
+  transform: translateY(-50%) scale(1.08);
+  background: rgba(255, 255, 255, 0.24);
+}

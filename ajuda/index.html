@@ -25,10 +25,6 @@
           </div>
         </div>
         <div class="header-actions">
-          <button id="playPauseBtn" class="icon-btn" title="Pausar / Reproduzir" aria-label="Pausar ou reproduzir">
-            <svg id="pauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-            <svg id="playIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display:none;"><polygon points="5,3 19,12 5,21"/></svg>
-          </button>
           <span class="slide-counter" id="slideCounter">1 / 6</span>
         </div>
       </header>
@@ -196,6 +192,13 @@
           </div>
         </section>
       </main>
+
+
+      <!-- Floating Play/Pause Button (middle right) -->
+      <button id="playPauseBtn" class="icon-btn floating-pause-btn" title="Pausar / Reproduzir" aria-label="Pausar ou reproduzir">
+        <svg id="pauseIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg id="playIcon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="display:none;"><polygon points="5,3 19,12 5,21"/></svg>
+      </button>
 
       <!-- Side Action Rail (Instagram Reel vibes) -->
       <aside class="action-rail">
