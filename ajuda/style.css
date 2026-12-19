@@ -537,3 +537,21 @@ button:active,
   outline: none !important;
   box-shadow: none !important;
 }
+
+
+/* Reforço Android: impede qualquer retângulo/faixa azul ou foco residual após toque */
+.tap-zone,
+.tap-zone:link,
+.tap-zone:visited,
+.tap-zone:hover,
+.tap-zone:active,
+.tap-zone:focus,
+.tap-zone:focus-visible {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-focus-ring-color: transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}

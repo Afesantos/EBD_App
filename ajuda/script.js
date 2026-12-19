@@ -109,3 +109,46 @@ document.addEventListener('pointerdown', (e) => {
     requestAnimationFrame(() => el.blur());
   }
 }, { passive: true });
+
+
+// Bloqueio reforçado de destaque/retângulo de toque no Android (Chrome/WebView/PWA)
+(function () {
+  const styleId = 'no-tap-rect-style';
+  if (!document.getElementById(styleId)) {
+    const s = document.createElement('style');
+    s.id = styleId;
+    s.textContent = `
+      html, body, .app-backdrop, .phone-frame, .tap-zone, button, a, [role="button"] {
+        -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+        -webkit-tap-highlight-color: transparent !important;
+        -webkit-focus-ring-color: transparent !important;
+        -webkit-touch-callout: none !important;
+        -webkit-user-select: none !important;
+        user-select: none !important;
+      }
+      .tap-zone, .tap-zone * {
+        -webkit-tap-highlight-color: transparent !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  function clearTapArtifacts(e) {
+    const target = e.target && e.target.closest ? e.target.closest('button, a, [role="button"], .tap-zone') : null;
+    if (target && typeof target.blur === 'function') {
+      target.blur();
+    }
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (sel && sel.removeAllRanges) {
+      sel.removeAllRanges();
+    }
+  }
+
+  document.addEventListener('touchstart', clearTapArtifacts, { passive: true, capture: true });
+  document.addEventListener('touchend', clearTapArtifacts, { passive: true, capture: true });
+})();
