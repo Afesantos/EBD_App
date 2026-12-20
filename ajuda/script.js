@@ -93,15 +93,6 @@ showSlide(0);
 requestAnimationFrame(tick);
 
 
-// Fechar página de ajuda e retornar à tela inicial do aplicativo
-const closeHelpBtn = document.getElementById('closeHelpBtn');
-if (closeHelpBtn) {
-  closeHelpBtn.addEventListener('click', () => {
-    window.location.href = '../index.html';
-  });
-}
-
-
 // Evita retangulo de foco azul/cinza apos toque em dispositivos moveis
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('button, .tap-zone');

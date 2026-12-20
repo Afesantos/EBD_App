@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css" rel="stylesheet"/>
+<link href="styles.css?v=54" rel="stylesheet"/>
 <style>
     #manualDatesModal .editable-cell:empty::before {
       content: attr(data-placeholder);
@@ -302,7 +302,7 @@
 <span class="step-opt-num">4</span>
 <span class="step-opt-body">
 <strong>Criação da Grade e Temas</strong>
-<small>Grade Manual ou Grade Automática</small>
+<small>Associação Livre da Grade</small>
 </span>
 <span class="step-opt-status"></span>
 </button>
@@ -357,7 +357,7 @@
               <span>💡</span>
               <span>Clique aqui antes de começar!</span>
             </a>
-<button class="btn btn-primary btn-lg-welcome" id="btnStartWelcome" type="button">
+<button class="btn btn-primary btn-lg-welcome" id="btnStartWelcome" onclick="if(typeof goToStep==='function'){goToStep(2);}else{var s1=document.getElementById('step-1'),s2=document.getElementById('step-2');if(s1&&s2){s1.classList.remove('active');s2.classList.add('active');document.body.className='bg-theme-2';window.scrollTo(0,0);}else{alert('Não foi possível avançar: o arquivo app.js não carregou corretamente.');}}" type="button">
               Iniciar Planejamento Curricular →
             </button>
 </div>
@@ -456,7 +456,7 @@
 <div class="panel-footer">
 <button class="btn btn-ghost" onclick="handleGoHomeFromBrand()" type="button">← Voltar ao início</button>
 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-<button class="btn btn-primary" id="btnConfirmTeacherAndClass" type="button">
+<button class="btn btn-primary" id="btnConfirmTeacherAndClass" onclick="if(typeof handleStep2NextFallback==='function'){handleStep2NextFallback();}else{var n=document.getElementById('teacherName');if(!n||!n.value.trim()){alert('Informe o nome do(a) Professor(a).');if(n)n.focus();}else if(typeof goToStep==='function'){goToStep(3);}}" type="button">
                 Próximo →
               </button>
 </div>
@@ -719,8 +719,6 @@
 <div>
 <span class="eyebrow">Etapa 4 de 5 • Montagem da Grade &amp; Temas</span>
 <h2>Definição da Grade e Temas</h2>
-<p>Defina se deseja montar a grade no modo <strong>Manual</strong> ou <strong>Automático</strong> e cadastre
-              os temas que serão abordados nas aulas disponíveis.</p>
 </div>
 <div class="panel-header-actions">
 <button class="btn btn-soft" id="btnOpenCustomTopicsModal" onclick="openCustomTopicsModal()" type="button">
@@ -728,8 +726,19 @@
             </button>
 </div>
 </div>
+<p style="margin:12px 0 8px;"><strong>Resumo</strong></p>
+<div class="association-stats-grid">
+<div class="association-stat"><strong id="associationTotalDates">0</strong><span>Datas com aula</span>
+</div>
+<div class="association-stat"><strong id="associationAssignedCount">0</strong><span>Associadas</span>
+</div>
+<div class="association-stat"><strong id="associationPendingCount">0</strong><span>Pendentes</span></div>
+<div class="association-stat"><strong id="associationProgressPercent">0%</strong><span>Concluído</span>
+</div>
+</div>
 <!-- Seletor Principal: Grade Manual vs Grade Automática -->
 <div class="question-block">
+<p class="hint" style="margin:0 0 12px;">Defina se deseja montar a grade no modo <strong>Manual</strong> ou <strong>Automático</strong> e cadastre os temas que serão abordados nas aulas disponíveis.</p>
 <h3>1. Como deseja montar a Grade Curricular 2027?</h3>
 <div class="option-cards two-options" data-radio-group="gradeBuildMode">
 <label class="option-card selected" id="cardModeManual">
@@ -757,15 +766,6 @@
 </div>
 <button class="btn btn-primary" onclick="openCustomTopicsModal()" type="button">➕ Cadastrar / Gerenciar
                 Temas (<span id="manualThemesInlineCount">0</span>)</button>
-</div>
-<div class="association-stats-grid">
-<div class="association-stat"><strong id="associationTotalDates">0</strong><span>Datas com aula</span>
-</div>
-<div class="association-stat"><strong id="associationAssignedCount">0</strong><span>Associadas</span>
-</div>
-<div class="association-stat"><strong id="associationPendingCount">0</strong><span>Pendentes</span></div>
-<div class="association-stat"><strong id="associationProgressPercent">0%</strong><span>Concluído</span>
-</div>
 </div>
 <div class="association-toolbar">
 <input aria-label="Buscar associações" id="associationSearch" placeholder="Buscar por data, tema ou professor..." type="search"/>
@@ -863,11 +863,11 @@
               e salvar.</p>
 </div>
 <div class="review-actions review-actions-tiles" aria-label="Ações da grade curricular">
-<button class="btn btn-success review-action-tile" disabled="" id="btnSaveTeacherProfile" type="button" title="Salvar Registro do Professor">
+<button class="btn btn-success review-action-tile" disabled="" id="btnSaveTeacherProfile" onclick="if(typeof saveCurrentTeacher==='function'){saveCurrentTeacher(false);}" type="button" title="Salvar Registro do Professor">
   <span class="review-action-icon" aria-hidden="true">💾</span>
   <span class="review-action-label">Salvar Registro</span>
 </button>
-<button class="btn btn-whatsapp review-action-tile" disabled="" id="btnShareCurriculumWhatsApp" type="button" title="Enviar Grade Curricular via WhatsApp">
+<button class="btn btn-whatsapp review-action-tile" disabled="" id="btnShareCurriculumWhatsApp" onclick="if(typeof sendCurriculumViaWhatsAppDirect==='function'){sendCurriculumViaWhatsAppDirect();}" type="button" title="Enviar Grade Curricular via WhatsApp">
   <span class="review-action-icon" aria-hidden="true">📲</span>
   <span class="review-action-label">Enviar pelo WhatsApp</span>
 </button>
@@ -875,7 +875,11 @@
   <span class="review-action-icon" aria-hidden="true">📄</span>
   <span class="review-action-label">Relatórios &amp; PDF</span>
 </button>
-<button class="btn btn-danger review-action-tile" id="btnClearAllAppData" title="Excluir todos os registros e limpar o aplicativo" type="button">
+<button class="btn btn-outline review-action-tile review-home-tile" id="btnReturnHomeFromReview" onclick="if(typeof handleGoHomeFromBrand==='function'){handleGoHomeFromBrand();}else if(typeof goToStep==='function'){goToStep(1);}" type="button" title="Voltar à Tela Inicial">
+  <span class="review-action-icon" aria-hidden="true">🏠</span>
+  <span class="review-action-label">Início</span>
+</button>
+<button class="btn btn-danger review-action-tile" id="btnClearAllAppData" onclick="if(typeof clearAllAppData==='function'){clearAllAppData();}" title="Excluir todos os registros e limpar o aplicativo" type="button">
   <span class="review-action-icon" aria-hidden="true">🗑️</span>
   <span class="review-action-label">Limpar tudo</span>
 </button>
@@ -895,6 +899,9 @@
           </button>
 </div>
 <!-- Painel de Validação de Datas Truncadas ou Conflitos de Estudo -->
+<div class="empty-plan-warning" id="step6EmptyPlanWarning" style="display:none;margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-size:0.88rem;">
+  <strong>Nenhuma Grade Curricular Carregada ou Gerada.</strong> Volte à etapa anterior para montar ou importar uma grade antes de salvar ou exportar.
+</div>
 <div class="plan-summary-banner" id="planSummaryBanner"></div>
 <div class="quarter-tabs" id="quarterTabs">
 <button class="q-tab active" data-q="all" disabled="" id="btnViewAllScope" type="button">Ver Todo o Escopo
@@ -934,7 +941,7 @@
 <div class="panel-footer">
 <button class="btn btn-ghost" onclick="goToStep(5)" type="button">← Ajustar Modo &amp; Temas</button>
 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-<button class="btn btn-outline" disabled="" id="btnSaveAndReturnHome" onclick="saveCurrentTeacher(true)" type="button">
+<button class="btn btn-outline" id="btnSaveAndReturnHome" onclick="if(typeof handleGoHomeFromBrand==='function'){handleGoHomeFromBrand();}else if(typeof goToStep==='function'){goToStep(1);}" type="button">
               💾 Salvar e Voltar à Tela Inicial
             </button>
 <button class="btn btn-primary" onclick="goToStep(7)" type="button">
@@ -1129,7 +1136,7 @@
 <h3>Calendário Anual EBD 2027 • PIBJI (Primeira Igreja Batista em Jardim das Imbuias)</h3>
 <p>Domingos com aula confirmada, domingos em recesso/evento sem aula, feriados e datas internas da igreja.</p>
 </div>
-<button class="modal-close" data-close-modal="calendarModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="calendarModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('calendarModal');}else{var m=document.getElementById('calendarModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-legend">
 <span class="leg-item"><i class="dot blue"></i> Aula EBD Confirmada</span>
@@ -1148,12 +1155,12 @@
 <h3>📂 Importar Configurações EBD</h3>
 <p>Selecione uma pasta ou arquivos de configuração EBD. Marque o que deseja importar.</p>
 </div>
-<button class="modal-close" data-close-modal="importPlansModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="importPlansModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('importPlansModal');}else{var m=document.getElementById('importPlansModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body">
 <div class="import-dir-toolbar">
 <div class="import-dir-buttons">
-<button class="btn btn-primary btn-sm" id="btnPickImportDirectory" type="button">
+<button class="btn btn-primary btn-sm" id="btnPickImportDirectory" onclick="if(typeof selectImportDirectoryAndListFiles==='function'){selectImportDirectoryAndListFiles();}" type="button">
               📁 Selecionar Pasta / Diretório
             </button>
 </div>
@@ -1175,7 +1182,7 @@
 <strong>Arquivos e Grades Disponíveis (<span id="importDirFilesCount">0</span>)</strong>
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
 <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;">
-<input id="importSelectAllDirectoryFiles" type="checkbox"/> Marcar todos
+<input id="importSelectAllDirectoryFiles" onchange="if(typeof toggleAllImportFilesSelection==='function'){toggleAllImportFilesSelection(this.checked);}" type="checkbox"/> Marcar todos
 </label>
 
 </div>
@@ -1184,7 +1191,8 @@
 </div>
 </div>
 <div class="modal-footer" style="display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;">
-<button class="btn btn-primary" disabled id="btnImportSelectedDirectoryFiles" type="button">📥 Importar selecionados</button>
+<div id="importModalErrorBox" role="alert" style="display:none;flex:1 1 100%;margin-bottom:8px;padding:10px 12px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-size:0.84rem;line-height:1.4;white-space:pre-wrap;word-break:break-word;"></div>
+<button class="btn btn-primary" disabled id="btnImportSelectedDirectoryFiles" onclick="if(typeof importSelectedDirectoryFiles==='function'){importSelectedDirectoryFiles();}else{alert('Função importSelectedDirectoryFiles não encontrada no app.js.');}" type="button">📥 Importar selecionados</button>
 </div>
 </div>
 </div>
@@ -1196,7 +1204,7 @@
 <h3>💾 Salvar Registro</h3>
 <p>Escolha quais configurações deseja exportar. Os arquivos são gerados em JSON com nome iniciado por <strong>ebd_</strong>.</p>
 </div>
-<button class="modal-close" data-close-modal="saveConfigurationModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="saveConfigurationModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('saveConfigurationModal');}else{var m=document.getElementById('saveConfigurationModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
 <label class="btn btn-outline" style="min-height:76px;display:flex;align-items:center;gap:12px;white-space:normal;line-height:1.35;text-align:left;">
@@ -1239,7 +1247,7 @@
 <p id="teachersModalSubtitle">Gerencie, carregue para revisão ou exporte os planejamentos salvos da Primeira
             Igreja Batista em Jardim das Imbuias.</p>
 </div>
-<button class="modal-close" data-close-modal="teachersModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="teachersModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('teachersModal');}else{var m=document.getElementById('teachersModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body">
 <div class="saved-teachers-list" id="savedTeachersList"></div>
@@ -1262,7 +1270,7 @@
 <h3>🖨️ Central de Relatórios EBD 2027 • PIBJI</h3>
 <p>Escolha o modelo de relatório que deseja gerar em PDF e abrir para visualização ou impressão.</p>
 </div>
-<button class="modal-close" data-close-modal="reportsModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="reportsModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('reportsModal');}else{var m=document.getElementById('reportsModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body">
 <div class="reports-grid">
@@ -1331,7 +1339,7 @@
 <p>Cadastre novas salas/classes ou altere nomes existentes. Todas as classes são gravadas automaticamente no
             mesmo arquivo (.JSON) do planejador salvo na Etapa 6.</p>
 </div>
-<button class="modal-close" data-close-modal="classManagerModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="classManagerModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('classManagerModal');}else{var m=document.getElementById('classManagerModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body">
 <div class="class-manager-add-row">
@@ -1352,11 +1360,9 @@
 <div class="modal-header">
 <div>
 <h3>📚 Cadastrar Temas que Serão Abordados (2027)</h3>
-<p>Cadastre os temas da sua classe. No <strong>Modo Automático</strong>, eles serão divididos
-            proporcionalmente entre as aulas disponíveis. No <strong>Modo Manual</strong>, você escolherá exatamente em
-            qual(is) data(s) cada tema será dado.</p>
+<p>Cadastre os temas da sua classe que serão abordados nas aulas.</p>
 </div>
-<button class="modal-close" data-close-modal="customTopicsModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="customTopicsModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('customTopicsModal');}else{var m=document.getElementById('customTopicsModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body" style="padding:20px 22px;overflow-y:auto;">
 <form class="welcome-form-card" id="customTopicModalForm" style="margin-bottom:18px;">
@@ -1370,39 +1376,6 @@
 <input id="modalTopicRef" placeholder="Ex.: Efésios 5.22–6.4; Salmo 127" type="text"/>
 </div>
 </div>
-<div class="form-grid two-cols" style="margin-bottom:12px;">
-<div class="field-card">
-<label for="modalTopicPlacement">Modo de Alocação / Data</label>
-<select id="modalTopicPlacement">
-<option value="auto_divide">Dividir automaticamente com as aulas disponíveis (Modo Automático)</option>
-<option value="quarter">Alocar no Trimestre escolhido (Modo Automático)</option>
-<option value="sunday">Informar Data Específica (Modo Manual / Data Fixa)</option>
-</select>
-</div>
-<div class="field-card" id="modalTopicQuarterWrap" style="display:none;">
-<label for="modalTopicQuarter">Trimestre de Destino</label>
-<select id="modalTopicQuarter">
-<option value="0">1º Trimestre (Jan – Mar 2027)</option>
-<option value="1">2º Trimestre (Abr – Jun 2027)</option>
-<option value="2">3º Trimestre (Jul – Set 2027)</option>
-<option value="3">4º Trimestre (Out – Dez 2027)</option>
-</select>
-</div>
-<div class="field-card" id="modalTopicSundayWrap" style="display:none;">
-<label for="modalTopicSunday">Domingo Específico (2027)</label>
-<select id="modalTopicSunday"></select>
-</div>
-<div class="field-card" id="modalTopicAutoInfoWrap">
-<label>Distribuição Proporcional</label>
-<div style="font-size:0.8rem;color:#1e3a8a;background:#eff6ff;padding:8px 10px;border-radius:8px;font-weight:600;">
-                ✨ Este tema entrará na divisão automática das aulas disponíveis do período.
-              </div>
-</div>
-</div>
-<div class="field-card" style="margin-bottom:14px;">
-<label for="modalTopicDevotional">Foco Devocional &amp; Aplicação Prática</label>
-<input id="modalTopicDevotional" placeholder="Ex.: Desafio prático em família durante a semana e oração intercessória em classe." type="text"/>
-</div>
 <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
 <button class="btn btn-success" type="submit">
               + Adicionar Tema à Lista
@@ -1412,8 +1385,7 @@
 <div>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
 <strong style="font-size:0.92rem;color:#1e3a8a;">Temas Cadastrados (<span id="modalCustomTopicsTotal">0</span>)</strong>
-<span class="hint">No Modo Automático, todos os temas abaixo são divididos entre as aulas
-              disponíveis.</span>
+
 </div>
 <div id="modalCustomTopicsList" style="display:flex;flex-direction:column;gap:8px;"></div>
 </div>
@@ -1433,7 +1405,7 @@
 <p>Edite diretamente na tabela abaixo o professor, tema, texto bíblico e foco devocional de cada aula, no
             mesmo formato da Grade Curricular 2027 (Etapa 6).</p>
 </div>
-<button class="modal-close" data-close-modal="manualDatesModal" type="button">✕</button>
+<button class="modal-close" data-close-modal="manualDatesModal" type="button" onclick="if(typeof closeModal==='function'){closeModal('manualDatesModal');}else{var m=document.getElementById('manualDatesModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
 </div>
 <div class="modal-body" style="padding:18px 22px;overflow-y:auto;max-height:72vh;">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:10px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;">
@@ -1458,7 +1430,7 @@
   <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="schoolYearConfigAlertTitle" style="max-width:520px;">
     <div class="modal-header">
       <h3 id="schoolYearConfigAlertTitle">Configure o ano letivo</h3>
-      <button class="modal-close" data-close-modal="schoolYearConfigAlertModal" type="button" aria-label="Fechar">✕</button>
+      <button class="modal-close" data-close-modal="schoolYearConfigAlertModal" type="button" aria-label="Fechar" onclick="if(typeof closeModal==='function'){closeModal('schoolYearConfigAlertModal');}else{var m=document.getElementById('schoolYearConfigAlertModal');if(m){m.classList.remove('open');m.style.display='none';}}">✕</button>
     </div>
     <div class="modal-body">
       <p style="margin:0;line-height:1.65;">As datas do ano letivo ainda não foram configuradas. Na Etapa 2, selecione a data da primeira e da última aula para continuar.</p>
@@ -1470,7 +1442,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <script crossorigin="anonymous" defer="" referrerpolicy="no-referrer" src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

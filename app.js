@@ -195,12 +195,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Botão da Tela 1 (Boas-Vindas) -> Avança para a Tela 2 (Cadastro do Professor & Sala)
-  document.getElementById("btnStartWelcome").addEventListener("click", () => {
-    goToStep(2);
-    if (!isMobileDevice()) {
-      setTimeout(() => nameInput.focus(), 120);
-    }
-  });
+  const btnStartWelcome = document.getElementById("btnStartWelcome");
+  if (btnStartWelcome) {
+    btnStartWelcome.addEventListener("click", () => {
+      goToStep(2);
+      if (typeof isMobileDevice === "function" && !isMobileDevice()) {
+        const inputEl = document.getElementById("teacherName");
+        if (inputEl) setTimeout(() => inputEl.focus(), 120);
+      }
+    });
+  }
 
 
   // Botão na Etapa 2 para abrir janela com listagem dos arquivos disponíveis para importação (ebd_*.json)
@@ -254,12 +258,20 @@ document.addEventListener("DOMContentLoaded", () => {
       showToast("Por favor, informe o nome do(a) Professor(a) para continuar.");
       return;
     }
-    const pendingCoName = document.getElementById("coTeacherNameInput");
-    if (pendingCoName && pendingCoName.value.trim()) {
-      addCoTeacherFromInput();
+    try {
+      const pendingCoName = document.getElementById("coTeacherNameInput");
+      if (pendingCoName && pendingCoName.value.trim() && typeof addCoTeacherFromInput === "function") {
+        addCoTeacherFromInput();
+      }
+      if (typeof syncMainTeacherAndClassIntoPlan === "function") {
+        syncMainTeacherAndClassIntoPlan();
+      }
+      if (typeof updateSavedTeachersUI === "function") {
+        updateSavedTeachersUI();
+      }
+    } catch (err) {
+      console.warn("Aviso ao sincronizar professor/sala:", err);
     }
-    syncMainTeacherAndClassIntoPlan();
-    updateSavedTeachersUI();
     goToStep(3);
   });
 
@@ -474,9 +486,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".q-tab").forEach(t => t.classList.remove("active"));
       tab.classList.add("active");
       renderLessonsTable(tab.dataset.q);
-      const tableAnchor = document.getElementById("quarterTabs") || document.getElementById("lessonsContainer");
-      if (tableAnchor) {
-        scrollToStepBoxTop(tableAnchor);
+      const summaryAnchor = document.getElementById("planSummaryBanner") || document.getElementById("quarterTabs") || document.getElementById("lessonsContainer");
+      if (summaryAnchor) {
+        if (typeof scrollToStepBoxTop === "function") {
+          scrollToStepBoxTop(summaryAnchor);
+        } else {
+          summaryAnchor.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
     });
   });
@@ -875,6 +891,10 @@ function initClassRangeControls() {
 
   firstSel.value = step4DatesExplicitlySet ? String(scopeStartNum) : "";
   lastSel.value = step4DatesExplicitlySet ? String(scopeEndNum) : "";
+  if (typeof refreshDateRangeComboboxMenuItems === "function") {
+    refreshDateRangeComboboxMenuItems("firstClassSundaySelect");
+    refreshDateRangeComboboxMenuItems("lastClassSundaySelect");
+  }
 
   const onRangeChange = (event) => {
     event.currentTarget.dataset.userChanged = "true";
@@ -1895,6 +1915,12 @@ function renderValidationBanner() {
 }
 
 function updatePrintHeaderInfo() {
+  const gradeBuildYearLabel = document.getElementById("gradeBuildYearLabel");
+  if (gradeBuildYearLabel) {
+    const planYear = (currentPlan && currentPlan.year) || 2027;
+    gradeBuildYearLabel.textContent = String(planYear);
+  }
+
   const classEl = document.getElementById("printClassName");
   const teachersEl = document.getElementById("printTeachersList");
   if (!classEl || !teachersEl) return;
@@ -1932,13 +1958,24 @@ function renderReviewStep() {
   const coNames = (currentPlan.coTeachers && currentPlan.coTeachers.length)
     ? ` • Equipe: ${currentPlan.coTeachers.map(c => c.name).join(", ")}`
     : "";
-  document.getElementById("reviewTeacherHeader").textContent = `${currentPlan.teacherName} (${currentPlan.className}${coNames})`;
+  const reviewHeaderEl = document.getElementById("reviewTeacherHeader");
+  if (reviewHeaderEl) {
+    reviewHeaderEl.textContent = `${currentPlan.teacherName} (${currentPlan.className}${coNames})`;
+    let reviewHeaderPrintEl = document.getElementById("reviewTeacherHeaderPrint");
+    if (!reviewHeaderPrintEl) {
+      reviewHeaderPrintEl = document.createElement("span");
+      reviewHeaderPrintEl.id = "reviewTeacherHeaderPrint";
+      reviewHeaderPrintEl.className = "print-only-teacher-header";
+      reviewHeaderEl.insertAdjacentElement("afterend", reviewHeaderPrintEl);
+    }
+    reviewHeaderPrintEl.textContent = `${currentPlan.className} • Criado por: ${currentPlan.teacherName}`;
+  }
   renderValidationBanner();
   render12MonthCalendar();
 
   document.getElementById("planSummaryBanner").innerHTML = `
     <div class="summary-item">
-      <span>Tipo de Grade</span>
+      <span>RESUMO:</span>
       <strong class="summary-grade-value">${currentPlan.scopeDescription} • ${currentPlan.totalActiveLessons} aula(s)</strong>
     </div>
   `;
@@ -2681,7 +2718,7 @@ function loadSavedTeacher(idx) {
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
-  gradeBuildMode = currentPlan.gradeBuildMode || "automatica";
+  gradeBuildMode = "manual";
   manualYearDivision = currentPlan.manualYearDivision || "bimestre";
   manualLessonsData = currentPlan.manualLessonsData ? JSON.parse(JSON.stringify(currentPlan.manualLessonsData)) : {};
   document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
@@ -2947,14 +2984,51 @@ function render12MonthCalendar() {
   }
   if (grid) grid.innerHTML = html;
   if (printGrid) printGrid.innerHTML = html;
+
+  const printEventsEl = document.getElementById("printPibjiEventsList");
+  if (printEventsEl) {
+    const pibjiItems = (Array.isArray(sundaysState) ? sundaysState : [])
+      .filter(s => s && s.type === "pibji")
+      .sort((a, b) => (a.month - b.month) || (a.day - b.day));
+    const extraItems = (Array.isArray(unforeseenEvents) ? unforeseenEvents : [])
+      .map(ev => ({
+        dateStr: ev.date || ev.dateStr || "",
+        note: ev.title || ev.note || "Evento PIBJI",
+        hasClass: ev.hasClass !== false
+      }));
+
+    const rowsHtml = [];
+    pibjiItems.forEach(s => {
+      const dd = String(s.day).padStart(2, "0");
+      const mm = String(s.month + 1).padStart(2, "0");
+      const statusTxt = s.hasClass ? "Com aula EBD" : "Sem aula EBD";
+      rowsHtml.push(`<li><strong>${dd}/${mm}/2027</strong> — ${s.note || "Evento Interno PIBJI"} <span>(${statusTxt})</span></li>`);
+    });
+    extraItems.forEach(ev => {
+      const statusTxt = ev.hasClass ? "Com aula EBD" : "Sem aula EBD";
+      rowsHtml.push(`<li><strong>${ev.dateStr || "Data a confirmar"}</strong> — ${ev.note} <span>(${statusTxt})</span></li>`);
+    });
+
+    printEventsEl.innerHTML = rowsHtml.length
+      ? `<h4>Eventos Internos da PIBJI • 2027</h4><ul>${rowsHtml.join("")}</ul>`
+      : `<h4>Eventos Internos da PIBJI • 2027</h4><p>Nenhum evento interno cadastrado.</p>`;
+  }
 }
 
 function openModal(id) {
-  document.getElementById(id).classList.add("open");
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = "";
+  el.setAttribute("aria-hidden", "false");
+  el.classList.add("open");
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.remove("open");
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  el.setAttribute("aria-hidden", "true");
+  el.style.display = "";
 }
 
 function showToast(msg) {
@@ -3537,7 +3611,7 @@ function applyImportedPlanObject(planObj, sourceFilename = null) {
   unforeseenEvents = Array.isArray(currentPlan.unforeseenEvents)
     ? JSON.parse(JSON.stringify(currentPlan.unforeseenEvents))
     : [];
-  gradeBuildMode = currentPlan.gradeBuildMode || "automatica";
+  gradeBuildMode = "manual";
   manualYearDivision = currentPlan.manualYearDivision || "bimestre";
   manualLessonsData = currentPlan.manualLessonsData ? JSON.parse(JSON.stringify(currentPlan.manualLessonsData)) : {};
   document.querySelectorAll("input[name='gradeBuildMode']").forEach(r => {
@@ -3671,9 +3745,12 @@ async function importEbdJsonFiles(files, inputToReset = null) {
 
   if (inputToReset) inputToReset.value = "";
   if (imported && !failures.length) {
+    showImportModalError("");
     showToast(`${imported} arquivo(s) importado(s) com sucesso.`);
-  } else if (imported) {
-    showToast(`${imported} arquivo(s) importado(s); ${failures.length} falha(s). Confira o console para detalhes.`, "error");
+  } else if (failures.length) {
+    const failMsg = (imported ? `${imported} importado(s), ` : "") + `${failures.length} falha(s):\n` + failures.join("\n");
+    openModal("importPlansModal");
+    showImportModalError(failMsg);
   } else {
     showToast(`Nenhum arquivo foi importado. ${failures.join(" | ")}`, "error");
   }
@@ -3858,6 +3935,10 @@ function hasAnyAppDataOrChanges() {
 }
 
 function updateStep8ActionButtonsState() {
+  const warnEl = document.getElementById("step6EmptyPlanWarning");
+  if (warnEl) {
+    warnEl.style.display = currentPlan ? "none" : "block";
+  }
   const hasData = hasAnyAppDataOrChanges();
   const idsToToggle = [
     "btnSaveTeacherProfile",
@@ -4351,99 +4432,61 @@ async function generateReportPdf(reportType = "grade_completa") {
   }
   render12MonthCalendar();
 
-  const teacherSlug = currentPlan ? (sanitizeFilenamePart(currentPlan.teacherName || "professor") || "professor") : "pibji";
-  const classSlug = currentPlan ? (sanitizeFilenamePart(currentPlan.className || "sala") || "sala") : "geral";
+  // Para grade_completa, usa o mesmo layout da grade impresso pelo botão Gerar PDF + calendário na próxima página
+  if (reportType === "grade_completa") {
+    const allBlocks = Array.from(document.querySelectorAll("#lessonsContainer .quarter-block"));
+    const hiddenBlocks = [];
+    allBlocks.forEach((blk) => {
+      if (blk.style.display === "none") {
+        hiddenBlocks.push({ el: blk, prevDisplay: blk.style.display });
+        blk.style.display = "";
+      }
+    });
 
-  const prefixMap = {
-    grade_completa: `Grade_Curricular_EBD_2027_${teacherSlug}_${classSlug}`,
-    escala_professores: `Escala_Professores_EBD_2027_${classSlug}`,
-    calendario_eventos: `Calendario_Eventos_PIBJI_2027`,
-    guia_devocional: `Guia_Pedagogico_Devocional_2027_${classSlug}`,
-    consolidado_geral: `Consolidado_Geral_EBD_2027_PIBJI`
-  };
-  const pdfFilename = `${prefixMap[reportType] || prefixMap.grade_completa}.pdf`;
-
-  if (typeof html2pdf === "undefined") {
+    document.body.classList.add("printing-center-grade-calendar");
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove("printing-center-grade-calendar");
+      hiddenBlocks.forEach(({ el, prevDisplay }) => {
+        el.style.display = prevDisplay;
+      });
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
     window.print();
+    setTimeout(cleanup, 1200);
     return;
   }
 
-  // Abre a janela antes do await para evitar bloqueio de pop-up no navegador/celular
-  const previewWindow = window.open("", "_blank");
-  if (previewWindow) {
-    previewWindow.document.write(
-      `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Gerando PDF • ${pdfFilename}</title></head>` +
-      `<body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#1e3a8a;">` +
-      `<div style="text-align:center;padding:24px;"><h2>⏳ Gerando e abrindo o relatório PDF...</h2><p>${pdfFilename}</p></div>` +
-      `</body></html>`
-    );
-  }
+  const reportHost = document.createElement("div");
+  reportHost.id = "printCenterReportHost";
+  reportHost.className = "print-center-report-host";
 
   const exportWrapper = buildReportContainerElement(reportType);
-  if (exportWrapper.firstElementChild) {
-    exportWrapper.firstElementChild.style.pageBreakBefore = "auto";
-    exportWrapper.firstElementChild.style.breakBefore = "auto";
+  if (exportWrapper) {
+    reportHost.appendChild(exportWrapper);
   }
 
-  document.body.classList.add("pdf-export-mode");
-  const offscreenHost = document.createElement("div");
-  offscreenHost.style.position = "fixed";
-  offscreenHost.style.left = "0px";
-  offscreenHost.style.top = "0px";
-  offscreenHost.style.width = "1062px";
-  offscreenHost.style.maxWidth = "1062px";
-  offscreenHost.style.minWidth = "1062px";
-  offscreenHost.style.overflow = "visible";
-  offscreenHost.style.boxSizing = "border-box";
-  offscreenHost.style.zIndex = "-1";
-  offscreenHost.style.background = "#ffffff";
-  offscreenHost.style.pointerEvents = "none";
-  offscreenHost.appendChild(exportWrapper);
-  document.body.appendChild(offscreenHost);
+  document.body.appendChild(reportHost);
+  document.body.classList.add("printing-center-report");
 
-  try {
-    const opt = {
-      margin: [8, 8, 8, 8],
-      filename: pdfFilename,
-      image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1200, backgroundColor: "#ffffff" },
-      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
-    };
-
-    const worker = html2pdf().set(opt).from(exportWrapper);
-    const pdfDoc = await worker.toPdf().get("pdf");
-    removeLeadingBlankPdfPages(pdfDoc);
-    const pdfBlob = pdfDoc.output("blob");
-
-    // 1. Salva (baixa) o arquivo PDF
-    const blobUrl = URL.createObjectURL(pdfBlob);
-    const downloadLink = document.createElement("a");
-    downloadLink.href = blobUrl;
-    downloadLink.download = pdfFilename;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-
-    // 2. Abre o PDF automaticamente para visualização do conteúdo
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.location.href = blobUrl;
-    } else {
-      window.open(blobUrl, "_blank");
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.body.classList.remove("printing-center-report");
+    const host = document.getElementById("printCenterReportHost");
+    if (host && host.parentNode) {
+      host.parentNode.removeChild(host);
     }
+    window.removeEventListener("afterprint", cleanup);
+  };
 
-    showToast(`Relatório "${pdfFilename}" salvo e aberto para visualização!`);
-  } catch (err) {
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.close();
-    }
-    window.print();
-  } finally {
-    document.body.classList.remove("pdf-export-mode");
-    if (offscreenHost.parentNode) {
-      offscreenHost.parentNode.removeChild(offscreenHost);
-    }
-  }
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+  setTimeout(cleanup, 1200);
 }
 
 async function generateAndOpenCurriculumPdf() {
@@ -5470,230 +5513,36 @@ function syncQuarterPrintButtonState() {
   printBtn.disabled = !(hasPlanData || hasVisibleBlock);
 }
 
-async function generateSelectedQuarterPdf() {
-  const activeTab = document.querySelector("#quarterTabs .q-tab.active");
-  const selectedQ = activeTab ? activeTab.getAttribute("data-q") : "all";
 
-  if (!currentPlan && typeof generateCurriculumPlan === "function") {
-    generateCurriculumPlan(true);
+function printCalendarOnly() {
+  if (typeof render12MonthCalendar === "function") {
+    render12MonthCalendar();
   }
-
-  if (!currentPlan && !document.querySelectorAll("#lessonsContainer .quarter-block").length) {
-    if (typeof showToast === "function") {
-      showToast("Gere ou carregue uma grade curricular antes de gerar o PDF.");
-    }
+  const calendarSection = document.getElementById("printCalendarSection");
+  if (!calendarSection) {
+    window.print();
     return;
   }
-
-  if (typeof reapplyRotationIfNeeded === "function") {
-    reapplyRotationIfNeeded();
-  }
-  if (typeof updatePrintHeaderInfo === "function") {
-    updatePrintHeaderInfo();
-  }
-
-  const allBlocks = Array.from(document.querySelectorAll("#lessonsContainer .quarter-block"));
-  let targetBlocks = allBlocks;
-  let scopeLabel = "Todo_Escopo";
-  let scopeTitle = "Todo o Escopo Planejado";
-
-  if (selectedQ && selectedQ !== "all") {
-    const qIndex = parseInt(selectedQ, 10);
-    const qNamesShort = ["1T", "2T", "3T", "4T"];
-    const qNamesFull = [
-      "1º Trimestre (Jan–Mar 2027)",
-      "2º Trimestre (Abr–Jun 2027)",
-      "3º Trimestre (Jul–Set 2027)",
-      "4º Trimestre (Out–Dez 2027)"
-    ];
-    scopeLabel = qNamesShort[qIndex] || `Trimestre_${qIndex + 1}`;
-    scopeTitle = qNamesFull[qIndex] || `${qIndex + 1}º Trimestre`;
-    const matched = allBlocks.filter((blk) => String(blk.dataset.quarterIndex) === String(selectedQ));
-    if (matched.length > 0) {
-      targetBlocks = matched;
-    } else if (currentPlan && Array.isArray(currentPlan.lessons)) {
-      const qRows = currentPlan.lessons.filter((l) => l.q === qIndex);
-      if (!qRows.length && typeof showToast === "function") {
-        showToast(`Não há aulas no ${scopeTitle}; gerando PDF do escopo disponível.`);
-      }
-    }
-  }
-
-  const teacherSlug = currentPlan && typeof sanitizeFilenamePart === "function"
-    ? (sanitizeFilenamePart(currentPlan.teacherName || "professor") || "professor")
-    : "pibji";
-  const classSlug = currentPlan && typeof sanitizeFilenamePart === "function"
-    ? (sanitizeFilenamePart(currentPlan.className || "sala") || "sala")
-    : "geral";
-  const pdfFilename = `Grade_EBD_2027_${scopeLabel}_${teacherSlug}_${classSlug}.pdf`;
-
-  const wrapper = document.createElement("div");
-  wrapper.style.background = "#ffffff";
-  wrapper.style.padding = "14px";
-  wrapper.style.color = "#0f172a";
-  wrapper.style.fontFamily = "'Inter', Arial, sans-serif";
-  wrapper.style.width = "1062px";
-  wrapper.style.boxSizing = "border-box";
-
-  const printHeaderEl = document.getElementById("printPlanHeader");
-  if (printHeaderEl) {
-    const headerClone = printHeaderEl.cloneNode(true);
-    headerClone.style.display = "flex";
-    headerClone.style.pageBreakBefore = "auto";
-    headerClone.style.breakBefore = "auto";
-    wrapper.appendChild(headerClone);
-  }
-
-  const scopeBanner = document.createElement("div");
-  scopeBanner.style.cssText = "margin-bottom:10px;padding:6px 12px;background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;font-size:0.8rem;font-weight:700;color:#1e3a8a;";
-  scopeBanner.textContent = `Recorte da Grade Curricular: ${scopeTitle}`;
-  wrapper.appendChild(scopeBanner);
-
-  if (targetBlocks.length > 0) {
-    targetBlocks.forEach((blk) => {
-      const blkClone = blk.cloneNode(true);
-      blkClone.style.display = "block";
-      blkClone.querySelectorAll(".lesson-teacher-select").forEach((sel) => {
-        const selectedOpt = sel.options[sel.selectedIndex];
-        const cleanName = selectedOpt ? selectedOpt.textContent.replace(/^👤\s*/, "").trim() : "";
-        const span = document.createElement("span");
-        span.className = "print-teacher-name";
-        span.style.display = "inline-block";
-        span.textContent = cleanName;
-        sel.replaceWith(span);
-      });
-      blkClone.querySelectorAll("select, .lesson-teacher-tag, .screen-only-label").forEach((el) => el.remove());
-      blkClone.style.overflow = "visible";
-      blkClone.style.marginBottom = "10px";
-      blkClone.querySelectorAll(".table-responsive").forEach((trWrap) => {
-        trWrap.style.overflow = "visible";
-      });
-      blkClone.querySelectorAll(".print-teacher-name, .print-only-label").forEach((el) => {
-        el.style.display = "inline-block";
-      });
-      wrapper.appendChild(blkClone);
-    });
-  } else if (currentPlan && Array.isArray(currentPlan.lessons)) {
-    const fallbackRows = selectedQ && selectedQ !== "all"
-      ? currentPlan.lessons.filter((l) => String(l.q) === String(selectedQ))
-      : currentPlan.lessons;
-    const rowsToUse = fallbackRows.length ? fallbackRows : currentPlan.lessons;
-    const tableWrap = document.createElement("div");
-    tableWrap.innerHTML = `
-      <table class="lessons-table" style="width:100%;border-collapse:collapse;">
-        <thead>
-          <tr>
-            <th>Lição</th>
-            <th>Data</th>
-            <th>Professor</th>
-            <th>Tema</th>
-            <th>Texto Bíblico</th>
-            <th>Foco Devocional</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsToUse.map((r) => `
-            <tr>
-              <td>${r.hasClass ? `#${r.lessonInQ}` : "Recesso"}</td>
-              <td>${r.date}</td>
-              <td>${r.hasClass ? (r.teacher || currentPlan.teacherName || "—") : "—"}</td>
-              <td>${r.title}</td>
-              <td>${r.ref}</td>
-              <td>${r.devotional}</td>
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    `;
-    wrapper.appendChild(tableWrap);
-  }
-
-  normalizePdfTables(wrapper, 1034);
-
-  if (typeof html2pdf === "undefined") {
-    if (typeof printSelectedQuarterTable === "function") {
-      printSelectedQuarterTable();
-    } else {
-      window.print();
-    }
-    return;
-  }
-
-  const previewWindow = window.open("", "_blank");
-  if (previewWindow) {
-    previewWindow.document.write(
-      `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Gerando PDF • ${pdfFilename}</title></head>` +
-      `<body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;color:#1e3a8a;">` +
-      `<div style="text-align:center;padding:24px;"><h2>⏳ Gerando PDF da tabela selecionada...</h2><p>${pdfFilename}</p></div>` +
-      `</body></html>`
-    );
-  }
-
-  document.body.classList.add("pdf-export-mode");
-  const offscreenHost = document.createElement("div");
-  offscreenHost.style.position = "absolute";
-  offscreenHost.style.left = "0";
-  offscreenHost.style.top = "0";
-  offscreenHost.style.width = "1122px";
-  offscreenHost.style.maxWidth = "1122px";
-  offscreenHost.style.overflow = "visible";
-  offscreenHost.style.boxSizing = "border-box";
-  offscreenHost.style.zIndex = "-1";
-  offscreenHost.style.background = "#ffffff";
-  offscreenHost.style.pointerEvents = "none";
-  offscreenHost.appendChild(wrapper);
-  document.body.appendChild(offscreenHost);
-
-  try {
-    const opt = {
-      margin: [8, 8, 8, 8],
-      filename: pdfFilename,
-      image: { type: "jpeg", quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0, windowWidth: 1122, width: 1062, backgroundColor: "#ffffff" },
-      jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".cal-month-card"] }
-    };
-
-    const worker = html2pdf().set(opt).from(wrapper);
-    const pdfDoc = await worker.toPdf().get("pdf");
-    removeLeadingBlankPdfPages(pdfDoc);
-    const pdfBlob = pdfDoc.output("blob");
-    const blobUrl = URL.createObjectURL(pdfBlob);
-
-    const downloadLink = document.createElement("a");
-    downloadLink.href = blobUrl;
-    downloadLink.download = pdfFilename;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.location.href = blobUrl;
-    } else {
-      window.open(blobUrl, "_blank");
-    }
-
-    if (typeof showToast === "function") {
-      showToast(`PDF "${pdfFilename}" gerado e aberto!`);
-    }
-  } catch (err) {
-    if (previewWindow && !previewWindow.closed) {
-      previewWindow.close();
-    }
-    if (typeof printSelectedQuarterTable === "function") {
-      printSelectedQuarterTable();
-    } else {
-      window.print();
-    }
-  } finally {
-    document.body.classList.remove("pdf-export-mode");
-    if (offscreenHost.parentNode) {
-      offscreenHost.parentNode.removeChild(offscreenHost);
-    }
-  }
+  document.body.classList.add("printing-calendar-only");
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    document.body.classList.remove("printing-calendar-only");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+  setTimeout(cleanup, 1200);
 }
 
-
+async function generateSelectedQuarterPdf() {
+  if (typeof printSelectedQuarterTable === "function") {
+    printSelectedQuarterTable();
+  } else {
+    window.print();
+  }
+}
 
 // =========================================================
 // INSTALAÇÃO DO APLICATIVO (PWA / ATALHO NA TELA INICIAL)
@@ -5852,7 +5701,9 @@ async function collectCompatibleEbdFilesFromDirectory(dirHandle, parentPath = ""
         path: relativePath,
         size: fileObj.size,
         lastModified: fileObj.lastModified,
-        file: fileObj
+        file: fileObj,
+        handle: entry,
+        parentDirHandle: dirHandle
       });
     } else if (entry.kind === "directory") {
       found.push(...await collectCompatibleEbdFilesFromDirectory(entry, relativePath));
@@ -6081,6 +5932,9 @@ function renderDirectoryFilesList(filesList) {
             <span style="display:block;font-size:0.78rem;color:#64748b;">Tamanho: ${kbSize} KB${dtStr ? ` • Modificado em: ${dtStr}` : ""}</span>
           </span>
         </label>
+        <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:8px;">
+          <button type="button" class="btn btn-sm btn-outline" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;padding:6px 10px;" title="Excluir este arquivo da lista/pasta" onclick="event.stopPropagation(); deleteListedDirectoryFile(${idx});">🗑️ Excluir</button>
+        </div>
       </div>
     `;
   }).join("");
@@ -6099,6 +5953,9 @@ function renderDirectoryFilesList(filesList) {
             <span style="display:block;font-size:0.78rem;color:#64748b;">${escapeHtml(plan.scopeDescription || "Anual")} • ${Number(plan.totalActiveLessons) || 52} aula(s) • Atualizado em ${escapeHtml(updatedAt)}</span>
           </span>
         </label>
+        <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:8px;">
+          <button type="button" class="btn btn-sm btn-outline" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;padding:6px 10px;" title="Excluir esta grade salva do histórico local" onclick="event.stopPropagation(); deleteLocalPlanFromImportModal(${idx});">🗑️ Excluir</button>
+        </div>
       </div>
     `;
   }).join("");
@@ -6116,6 +5973,7 @@ function updateImportSelectedFilesControls() {
   const checkboxes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-item-checkbox"));
   const selectedCount = checkboxes.filter(box => box.checked).length;
   const button = document.getElementById("btnImportSelectedDirectoryFiles");
+  if (button && selectedCount > 0) button.disabled = false;
   const selectAll = document.getElementById("importSelectAllDirectoryFiles");
   if (button) {
     button.disabled = selectedCount === 0;
@@ -6127,33 +5985,97 @@ function updateImportSelectedFilesControls() {
   }
 }
 
-function importSelectedDirectoryFiles() {
-  const selectedFileIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-file-checkbox:checked"))
-    .map(box => Number(box.dataset.importFileIndex))
-    .filter(Number.isInteger);
-  const selectedLocalIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-local-plan-checkbox:checked"))
-    .map(box => Number(box.dataset.localPlanIndex))
-    .filter(Number.isInteger);
-  const files = selectedFileIndexes.map(index => listedDirectoryFiles[index]?.file).filter(Boolean);
+function showImportModalError(message) {
+  const box = document.getElementById("importModalErrorBox");
+  if (box) {
+    if (message) {
+      box.textContent = "⚠️ " + message;
+      box.style.display = "block";
+    } else {
+      box.textContent = "";
+      box.style.display = "none";
+    }
+  }
+  if (message) {
+    if (typeof showToast === "function") showToast(message, "error");
+    console.error("[Importar selecionados]", message);
+  }
+}
 
-  if (files.length && selectedLocalIndexes.length) {
-    showToast("Para evitar misturar a abertura de uma grade salva com a importação de arquivos, selecione os arquivos JSON ou uma grade do histórico por vez.", "error");
-    return;
+async function importSelectedDirectoryFiles() {
+  showImportModalError("");
+  if (window.__isImportingSelectedFiles) return;
+
+  try {
+    const selectedFileIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-file-checkbox:checked"))
+      .map(box => Number(box.dataset.importFileIndex))
+      .filter(Number.isInteger);
+    const selectedLocalIndexes = Array.from(document.querySelectorAll("#importDirectoryFilesList .import-local-plan-checkbox:checked"))
+      .map(box => Number(box.dataset.localPlanIndex))
+      .filter(Number.isInteger);
+
+    const files = [];
+    const readErrors = [];
+    for (const index of selectedFileIndexes) {
+      const item = listedDirectoryFiles[index];
+      if (!item) {
+        readErrors.push(`Índice de arquivo não encontrado (${index}).`);
+        continue;
+      }
+      if (item.file) {
+        files.push(item.file);
+      } else if (item.handle && typeof item.handle.getFile === "function") {
+        try {
+          const f = await item.handle.getFile();
+          item.file = f;
+          files.push(f);
+        } catch (err) {
+          readErrors.push(`${item.name || "arquivo"}: ${err && err.message ? err.message : "falha de permissão ao ler o arquivo"}`);
+        }
+      } else {
+        readErrors.push(`${item.name || "arquivo"}: referência do arquivo indisponível. Selecione a pasta novamente.`);
+      }
+    }
+
+    if (readErrors.length && !files.length) {
+      showImportModalError("Não foi possível ler o(s) arquivo(s) selecionado(s):\n" + readErrors.join("\n"));
+      return;
+    }
+
+    if (files.length && selectedLocalIndexes.length) {
+      showImportModalError("Para evitar misturar a abertura de uma grade salva com a importação de arquivos, selecione os arquivos JSON ou uma grade do histórico por vez.");
+      return;
+    }
+
+    if (files.length) {
+      window.__isImportingSelectedFiles = true;
+      try {
+        await importEbdJsonFiles(files);
+        if (readErrors.length) {
+          showImportModalError("Alguns arquivos não puderam ser lidos:\n" + readErrors.join("\n"));
+        }
+      } finally {
+        window.__isImportingSelectedFiles = false;
+      }
+      return;
+    }
+
+    if (selectedLocalIndexes.length > 1) {
+      showImportModalError("Selecione apenas uma grade do histórico local por vez para abri-la.");
+      return;
+    }
+    if (selectedLocalIndexes.length === 1) {
+      closeModal("importPlansModal");
+      loadSavedTeacher(selectedLocalIndexes[0]);
+      return;
+    }
+
+    showImportModalError("Marque ao menos um arquivo ou uma grade para importar.");
+  } catch (err) {
+    window.__isImportingSelectedFiles = false;
+    const msg = err && err.message ? err.message : String(err);
+    showImportModalError("Erro inesperado ao importar: " + msg);
   }
-  if (files.length) {
-    importEbdJsonFiles(files);
-    return;
-  }
-  if (selectedLocalIndexes.length > 1) {
-    showToast("Selecione apenas uma grade do histórico local por vez para abri-la.", "error");
-    return;
-  }
-  if (selectedLocalIndexes.length === 1) {
-    closeModal("importPlansModal");
-    loadSavedTeacher(selectedLocalIndexes[0]);
-    return;
-  }
-  showToast("Marque ao menos um arquivo ou uma grade para importar.", "error");
 }
 
 function importListedDirectoryFile(idx) {
@@ -6231,6 +6153,9 @@ function syncDateRangeComboUI(selectEl) {
   }
 
   if (menu) {
+    if (!menu.querySelector(".date-combo-option") && selectEl.id) {
+      refreshDateRangeComboboxMenuItems(selectEl.id);
+    }
     menu.querySelectorAll(".date-combo-option").forEach(opt => {
       const isSelected = String(opt.dataset.value || "") === val;
       opt.classList.toggle("active", isSelected);
@@ -6271,6 +6196,7 @@ function setupDateRangeCombobox(selectId, headerTitle) {
 
     wrap.appendChild(trigger);
     wrap.appendChild(menu);
+    refreshDateRangeComboboxMenuItems(selectId);
 
     const closeThis = () => {
       wrap.classList.remove("open");
@@ -6289,6 +6215,14 @@ function setupDateRangeCombobox(selectId, headerTitle) {
       });
       wrap.classList.toggle("open", willOpen);
       trigger.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        if (typeof refreshDateRangeComboboxMenuItems === "function") {
+          refreshDateRangeComboboxMenuItems(selectId);
+        }
+        menu.style.width = "";
+        menu.style.left = "";
+        menu.style.top = "";
+      }
       if (willOpen) {
         const activeOpt = menu.querySelector(".date-combo-option.active");
         if (activeOpt && typeof activeOpt.scrollIntoView === "function") {
@@ -6331,3 +6265,163 @@ function initAllDateRangeComboboxes() {
   setupDateRangeCombobox("firstClassSundaySelect", "Selecionar Data Inicial");
   setupDateRangeCombobox("lastClassSundaySelect", "Selecionar Data Final");
 }
+
+
+function handleStep2NextFallback() {
+  const nameInput = document.getElementById("teacherName");
+  const nameVal = nameInput ? nameInput.value.trim() : "";
+  if (!nameVal) {
+    if (nameInput && typeof nameInput.focus === "function") nameInput.focus();
+    if (typeof showToast === "function") {
+      showToast("Por favor, informe o nome do(a) Professor(a) para continuar.");
+    }
+    return;
+  }
+  const pendingCoName = document.getElementById("coTeacherNameInput");
+  if (pendingCoName && pendingCoName.value.trim() && typeof addCoTeacherFromInput === "function") {
+    addCoTeacherFromInput();
+  }
+  if (typeof syncMainTeacherAndClassIntoPlan === "function") syncMainTeacherAndClassIntoPlan();
+  if (typeof updateSavedTeachersUI === "function") updateSavedTeachersUI();
+  if (typeof goToStep === "function") goToStep(3);
+}
+
+function toggleAllImportFilesSelection(checked) {
+  document.querySelectorAll("#importDirectoryFilesList .import-item-checkbox").forEach(box => {
+    box.checked = Boolean(checked);
+  });
+  if (typeof updateImportSelectedFilesControls === "function") {
+    updateImportSelectedFilesControls();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const modalEl = document.getElementById("importPlansModal");
+  if (modalEl && !modalEl.dataset.delegationBound) {
+    modalEl.dataset.delegationBound = "true";
+    modalEl.addEventListener("change", (e) => {
+      if (e.target && e.target.closest("#importDirectoryFilesList")) {
+        updateImportSelectedFilesControls();
+      }
+    });
+  }
+});
+
+async function deleteListedDirectoryFile(idx) {
+  const item = listedDirectoryFiles[idx];
+  if (!item) return;
+
+  const canDeleteFromDisk = Boolean(item.parentDirHandle && typeof item.parentDirHandle.removeEntry === "function");
+  const confirmMsg = canDeleteFromDisk
+    ? `Deseja excluir o arquivo "${item.name}"?\n\n• Ele será removido da lista e o aplicativo tentará apagá-lo da pasta selecionada.`
+    : `Deseja remover o arquivo "${item.name}" desta lista?`;
+
+  if (!window.confirm(confirmMsg)) return;
+
+  let diskDeleted = false;
+  if (canDeleteFromDisk) {
+    try {
+      let permission = await item.parentDirHandle.queryPermission({ mode: "readwrite" });
+      if (permission !== "granted") {
+        permission = await item.parentDirHandle.requestPermission({ mode: "readwrite" });
+      }
+      if (permission === "granted") {
+        await item.parentDirHandle.removeEntry(item.name);
+        diskDeleted = true;
+      } else {
+        showImportModalError(`Sem permissão de escrita para apagar "${item.name}" da pasta. O item foi removido apenas da lista.`);
+      }
+    } catch (err) {
+      showImportModalError(`Não foi possível apagar "${item.name}" da pasta: ${err && err.message ? err.message : "erro desconhecido"}. O item foi removido apenas da lista.`);
+    }
+  }
+
+  listedDirectoryFiles.splice(idx, 1);
+  renderDirectoryFilesList(listedDirectoryFiles);
+  if (!listedDirectoryFiles.length && !getSavedTeachers().length) {
+    const dirSection = document.getElementById("importDirectoryFilesSection");
+    if (dirSection) dirSection.style.display = "none";
+    showImportEmptyState("Nenhum arquivo compatível foi encontrado na lista.");
+  }
+  showToast(diskDeleted ? `Arquivo "${item.name}" excluído da pasta e da lista.` : `Arquivo "${item.name}" removido da lista.`);
+}
+
+function deleteLocalPlanFromImportModal(idx) {
+  const list = getSavedTeachers();
+  const plan = list[idx];
+  if (!plan) return;
+  const label = plan.teacherName || enforceEbdJsonFilename(plan.importedFilename || buildTeacherBackupFilename(plan));
+  if (!window.confirm(`Deseja excluir a grade salva "${label}" do histórico local do aplicativo?`)) return;
+  deleteSavedTeacher(idx);
+  renderDirectoryFilesList(listedDirectoryFiles);
+  if (!listedDirectoryFiles.length && !getSavedTeachers().length) {
+    const dirSection = document.getElementById("importDirectoryFilesSection");
+    if (dirSection) dirSection.style.display = "none";
+    showImportEmptyState("Nenhum arquivo ou grade salva disponível.");
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const closeBtn = e.target && e.target.closest ? e.target.closest("[data-close-modal]") : null;
+  if (closeBtn) {
+    const targetId = closeBtn.getAttribute("data-close-modal");
+    if (targetId) {
+      e.preventDefault();
+      closeModal(targetId);
+    }
+  }
+}, true);
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal-backdrop.open").forEach(backdrop => {
+      closeModal(backdrop.id);
+    });
+  }
+});
+
+
+function refreshDateRangeComboboxMenuItems(selectId) {
+  const selectEl = document.getElementById(selectId);
+  if (!selectEl) return;
+  const wrap = selectEl.closest(".date-combo-wrap");
+  if (!wrap) return;
+  const menu = wrap.querySelector(".date-combo-menu");
+  if (!menu) return;
+  let optsContainer = menu.querySelector(".date-combo-options");
+  if (!optsContainer) {
+    optsContainer = document.createElement("div");
+    optsContainer.className = "date-combo-options";
+    menu.appendChild(optsContainer);
+  }
+  const currentVal = String(selectEl.value || "");
+  const list = Array.isArray(sundaysState) ? sundaysState : [];
+  const placeholderHtml = `
+    <button type="button" class="date-combo-option ${currentVal === "" ? "active" : ""}" role="option" aria-selected="${currentVal === ""}" data-value="">
+      <span><span class="date-combo-meta">Selecione</span></span>
+      <span class="date-combo-status">${currentVal === "" ? `<span class="date-combo-badge">Atual</span>` : ""}</span>
+    </button>
+  `;
+  const itemsHtml = list.map(s => {
+    const val = String(s.num);
+    const isSel = val === currentVal;
+    const sub = `${(Number(s.q) || 0) + 1}º Trim.${s.note ? " — " + escapeHtml(s.note) : ""}`;
+    return `
+      <button type="button" class="date-combo-option ${isSel ? "active" : ""}" role="option" aria-selected="${isSel}" data-value="${escapeHtml(val)}">
+        <span><strong>${escapeHtml(s.date)}</strong> <span class="date-combo-meta">(${sub})</span></span>
+        <span class="date-combo-status">${isSel ? `<span class="date-combo-badge">Atual</span>` : ""}</span>
+      </button>
+    `;
+  }).join("");
+  optsContainer.innerHTML = placeholderHtml + itemsHtml;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    if (typeof initClassRangeControls === "function") initClassRangeControls();
+    if (typeof refreshConventionLists === "function") refreshConventionLists();
+    if (typeof updateGlobalCounters === "function") updateGlobalCounters();
+  } catch (err) {
+    console.warn("Aviso na inicialização do calendário:", err);
+  }
+});

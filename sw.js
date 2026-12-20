@@ -1,4 +1,4 @@
-const CACHE_NAME = "ebd-pibji-2027-v3";
+const CACHE_NAME = "ebd-pibji-2027-v54";
 const ASSETS = ["./", "./index.html", "./sobre.html", "./styles.css", "./data.js", "./app.js", "./manifest.json", "./icon-ebd.svg"];
 
 self.addEventListener("install", (event) => {
