@@ -5035,7 +5035,7 @@ function initCustomTopicsModal() {
 
       const title = titleEl.value.trim();
       const ref = refEl.value.trim();
-      const devotional = devEl.value.trim() || "Aplicação prática e oração em classe sobre o tema estudado.";
+      const devotional = (devEl ? devEl.value.trim() : "") || "Aplicação prática e oração em classe sobre o tema estudado.";
       if (!title) {
         showToast("Preencha o título do tema.");
         return;
@@ -5072,7 +5072,7 @@ function initCustomTopicsModal() {
       hasUnsavedEdits = true;
       titleEl.value = "";
       refEl.value = "";
-      devEl.value = "";
+      if (devEl) devEl.value = "";
       updateCustomTopicsUI();
       if (gradeBuildMode === "manual") {
         renderManualModeDates();
