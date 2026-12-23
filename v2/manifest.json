@@ -1,0 +1,17 @@
+{
+  "name": "Planejador Curricular EBD 2027 • PIBJI",
+  "short_name": "EBD PIBJI 2027",
+  "description": "Planejador Curricular da Escola Bíblica Dominical 2027 — Primeira Igreja Batista em Jardim das Imbuias",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eff6ff",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "icon-ebd.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
