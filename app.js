@@ -3,6 +3,13 @@ let currentStep = 1;
 let ebdExportDirectoryHandle = null; // pasta de destino escolhida para exportações JSON nesta sessão
 let currentPlan = null;
 let hasUnsavedEdits = false;
+
+window.addEventListener("beforeunload", (e) => {
+  if (hasUnsavedEdits) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
 let sundaysState = deepClone(INITIAL_PIBJI_SUNDAYS_2027);
 let customTeacherTopics = [];
 let unforeseenEvents = [];

@@ -40,6 +40,8 @@
 .date-combo-wrap {
   position: relative;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 .date-combo-native-hidden {
   position: absolute !important;
@@ -55,6 +57,9 @@
 }
 .date-combo-trigger {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -91,8 +96,9 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
   font-weight: 400;
 }
 .date-combo-trigger-text .date-combo-date {
@@ -736,8 +742,8 @@
 <div class="association-stat"><strong id="associationProgressPercent">0%</strong><span>Concluído</span>
 </div>
 </div>
-<!-- Seletor Principal: Grade Manual vs Grade Automática -->
-<div class="question-block">
+<!-- Seletor Principal: Grade Manual vs Grade Automática (oculto; apenas Associação Livre ativa) -->
+<div class="question-block" style="display:none;">
 <p class="hint" style="margin:0 0 12px;">Defina se deseja montar a grade no modo <strong>Manual</strong> ou <strong>Automático</strong> e cadastre os temas que serão abordados nas aulas disponíveis.</p>
 <h3>1. Como deseja montar a Grade Curricular 2027?</h3>
 <div class="option-cards two-options" data-radio-group="gradeBuildMode">
@@ -760,11 +766,11 @@
 <div class="question-block">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
 <div>
-<h3 style="margin:0 0 4px 0;">2. Associe livremente as aulas às datas</h3>
+<h3 style="margin:0 0 4px 0;">1. Associe livremente as aulas às datas</h3>
 <p class="hint" style="margin:0;">Escolha qualquer data e preencha o tema, texto bíblico, foco
                   devocional e professor. Não é necessário seguir uma ordem.</p>
 </div>
-<button class="btn btn-primary" onclick="openCustomTopicsModal()" type="button">➕ Cadastrar / Gerenciar
+<button class="btn btn-primary" onclick="openCustomTopicsModal()" style="background:linear-gradient(135deg,#1d4ed8,#2563eb);padding:12px 20px;font-size:15px;font-weight:700;border-radius:12px;box-shadow:0 6px 18px rgba(37,99,235,0.35),0 0 0 3px rgba(59,130,246,0.2);letter-spacing:0.01em;" type="button">➕ Cadastrar / Gerenciar
                 Temas (<span id="manualThemesInlineCount">0</span>)</button>
 </div>
 <div class="association-toolbar">
