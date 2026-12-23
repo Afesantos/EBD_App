@@ -25,6 +25,10 @@ const fills = slides.map(() => {
 
 function showSlide(index) {
   currentIndex = (index + slides.length) % slides.length;
+  const footerLogo = document.getElementById('ajudaFooterLogo');
+  if (footerLogo) {
+    footerLogo.style.display = currentIndex === 5 ? 'none' : 'block';
+  }
   elapsed = 0;
   slides.forEach((slide, i) => {
     slide.classList.toggle('active', i === currentIndex);
